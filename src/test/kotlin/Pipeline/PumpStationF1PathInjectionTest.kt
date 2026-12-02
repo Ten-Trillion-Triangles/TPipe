@@ -53,10 +53,11 @@ class PumpStationF1PathInjectionTest
     fun tearDown()
     {
         server.stop(0)
-        if (previousInsecureBaseUrl == null)
+        if(previousInsecureBaseUrl == null)
         {
             System.clearProperty("tpipe.allowInsecureBaseUrl")
         }
+
         else
         {
             System.setProperty("tpipe.allowInsecureBaseUrl", previousInsecureBaseUrl!!)

@@ -165,6 +165,7 @@ class RemoteMemoryTest
                 {
                     ContextBank.getContextFromBankSuspend(key, skipRemote = false)
                 }
+
                 assertEquals("authorized remote value", fetched.contextElements.single())
 
                 val deniedReader = ContextAccess.issueRootScope(
@@ -189,6 +190,7 @@ class RemoteMemoryTest
                 {
                     ContextBank.getPageKeysSuspend()
                 }
+
                 assertTrue(key in visibleKeys)
 
                 val deleter = ContextAccess.issueRootScope(
@@ -208,6 +210,7 @@ class RemoteMemoryTest
                 val suppliedTodo = TodoList().apply {
                     tasks.tasks.add(TodoListTask(1, "authorized remote todo"))
                 }
+
                 val todoCreator = ContextAccess.issueRootScope(
                     ExecutionPrincipal("remote-todo-creator"),
                     ContextAccessRights(
@@ -245,6 +248,7 @@ class RemoteMemoryTest
                     "check deleted remote todo resource"
                 ))
             }
+
             finally
             {
                 ContextBank.deleteContextWindowSuspend(key)

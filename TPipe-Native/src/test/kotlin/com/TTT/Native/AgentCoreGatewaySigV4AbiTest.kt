@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * exact canonical-request + HMAC signature behavior (deterministic via a
  * fixed UTC clock).
  */
-class AgentCoreGatewaySigV4AbiTest {
+class AgentCoreGatewaySigV4AbiTest
+{
     private fun readJson(
         reader: (ByteArray?, IntArray) -> Int,
-    ): String {
+    ): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "codec size query failed")
@@ -39,12 +41,14 @@ class AgentCoreGatewaySigV4AbiTest {
     private val body = """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""".toByteArray(Charsets.UTF_8)
 
     @Test
-    fun signProducesDeterministicReferenceSignature() {
+    fun signProducesDeterministicReferenceSignature()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
                 NativeBridge.agentCoreGatewaySigV4Sign(doc, body, buffer, size)
             }
+
         assertTrue(
             out.contains("\"Host\":\"gateway.aws.us-east-1.amazonaws.com\""),
             "the signed headers must carry the host: $out",
@@ -74,7 +78,8 @@ class AgentCoreGatewaySigV4AbiTest {
     }
 
     @Test
-    fun signSurfacesSessionToken() {
+    fun signSurfacesSessionToken()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val tokenDoc =
             (String(doc, Charsets.UTF_8).dropLast(1) + ",\"sessionToken\":\"temp-token\"}")
@@ -83,6 +88,7 @@ class AgentCoreGatewaySigV4AbiTest {
             readJson { buffer, size ->
                 NativeBridge.agentCoreGatewaySigV4Sign(tokenDoc, body, buffer, size)
             }
+
         assertTrue(
             out.contains("\"x-amz-security-token\":\"temp-token\""),
             "a session token must surface as the security-token header: $out",
@@ -90,7 +96,8 @@ class AgentCoreGatewaySigV4AbiTest {
     }
 
     @Test
-    fun signRejectsNullDocument() {
+    fun signRejectsNullDocument()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(

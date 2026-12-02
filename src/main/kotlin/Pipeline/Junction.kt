@@ -78,8 +78,7 @@ internal enum class JunctionBindingKind
     ADJUSTER,
     OUTPUT;
 
-    companion object
-    {
+    companion object {
         /** ABI-stable ordinal count for the [JunctionBindingKind] enum. */
         const val COUNT: Int = 7
     }

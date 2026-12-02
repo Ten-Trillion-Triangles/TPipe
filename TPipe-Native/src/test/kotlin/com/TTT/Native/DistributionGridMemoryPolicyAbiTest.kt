@@ -40,12 +40,15 @@ class DistributionGridMemoryPolicyAbiTest
             assertEquals(0, entryPoint<Int>("TPipe_JunctionBuilder_release", null, builderHandle))
             builderHandle = 0L
         }
+
         finally
         {
-            if (bindingHandle.raw != 0L) {
+            if(bindingHandle.raw != 0L)
+            {
                 entryPoint<Int>("TPipe_JunctionBinding_release", null, bindingHandle.raw)
             }
-            if (builderHandle != 0L) entryPoint<Int>("TPipe_JunctionBuilder_release", null, builderHandle)
+
+            if(builderHandle != 0L) entryPoint<Int>("TPipe_JunctionBuilder_release", null, builderHandle)
             TpipeNative.shutdown()
         }
     }
@@ -197,16 +200,17 @@ class DistributionGridMemoryPolicyAbiTest
                 String(output, 0, outputSize[0] - 1, Charsets.UTF_8),
             )
         }
+
         finally
         {
-            if (!listingDefaultsHandle.isNull) NativeBridge.releasePublicListingDefaultsConfiguration(listingDefaultsHandle)
-            if (!trustedConfigurationHandle.isNull) NativeBridge.releaseTrustedRegistrySourceConfiguration(trustedConfigurationHandle)
-            if (admissionPolicyHandle != 0L) NativeBridge.releaseP2PTrustedRegistryAdmissionPolicy(admissionPolicyHandle)
-            if (!hostedConfigurationHandle.isNull) NativeBridge.releaseHostedRegistryConfiguration(hostedConfigurationHandle)
-            if (!agentDescriptorHandle.isNull) NativeBridge.releaseAgentDescriptor(agentDescriptorHandle)
-            if (!descriptorHandle.isNull) NativeBridge.releaseP2PDescriptor(descriptorHandle)
-            if (agentRequestHandle != 0L) entryPoint<Int>("TPipe_AgentRequest_release", null, agentRequestHandle)
-            if (transportHandle != 0L) entryPoint<Int>("TPipe_P2PTransport_release", null, transportHandle)
+            if(!listingDefaultsHandle.isNull) NativeBridge.releasePublicListingDefaultsConfiguration(listingDefaultsHandle)
+            if(!trustedConfigurationHandle.isNull) NativeBridge.releaseTrustedRegistrySourceConfiguration(trustedConfigurationHandle)
+            if(admissionPolicyHandle != 0L) NativeBridge.releaseP2PTrustedRegistryAdmissionPolicy(admissionPolicyHandle)
+            if(!hostedConfigurationHandle.isNull) NativeBridge.releaseHostedRegistryConfiguration(hostedConfigurationHandle)
+            if(!agentDescriptorHandle.isNull) NativeBridge.releaseAgentDescriptor(agentDescriptorHandle)
+            if(!descriptorHandle.isNull) NativeBridge.releaseP2PDescriptor(descriptorHandle)
+            if(agentRequestHandle != 0L) entryPoint<Int>("TPipe_AgentRequest_release", null, agentRequestHandle)
+            if(transportHandle != 0L) entryPoint<Int>("TPipe_P2PTransport_release", null, transportHandle)
             TpipeNative.shutdown()
         }
     }
@@ -311,21 +315,30 @@ class DistributionGridMemoryPolicyAbiTest
             assertEquals(0, entryPoint<Int>("TPipe_P2PTransport_release", null, transportHandle))
             transportHandle = 0L
         }
+
         finally
         {
-            if (listingOptionsHandle != 0L) {
+            if(listingOptionsHandle != 0L)
+            {
                 entryPoint<Int>("TPipe_DistributionGridPublicListingOptions_release", null, listingOptionsHandle)
             }
-            if (listingConfigurationHandle != 0L) {
+
+            if(listingConfigurationHandle != 0L)
+            {
                 entryPoint<Int>("TPipe_PublicListingDefaults_release", null, listingConfigurationHandle)
             }
-            if (bootstrapSourceHandle != 0L) {
+
+            if(bootstrapSourceHandle != 0L)
+            {
                 entryPoint<Int>("TPipe_DistributionGridBootstrapCatalogSource_release", null, bootstrapSourceHandle)
             }
-            if (bootstrapConfigurationHandle != 0L) {
+
+            if(bootstrapConfigurationHandle != 0L)
+            {
                 entryPoint<Int>("TPipe_DistributionGridBootstrapCatalog_release", null, bootstrapConfigurationHandle)
             }
-            if (transportHandle != 0L) entryPoint<Int>("TPipe_P2PTransport_release", null, transportHandle)
+
+            if(transportHandle != 0L) entryPoint<Int>("TPipe_P2PTransport_release", null, transportHandle)
             TpipeNative.shutdown()
         }
     }
@@ -364,6 +377,7 @@ class DistributionGridMemoryPolicyAbiTest
             assertEquals(-2L, NativeBridge.memoryPolicyGetSummaryAgentHandle(TpipeHandle.NULL))
             assertEquals(-2, NativeBridge.memoryPolicySetSummaryAgentHandle(TpipeHandle.NULL, agentHandle.raw))
         }
+
         finally
         {
             NativeBridge.releaseDistributionGridMemoryPolicy(invalidTypeHandle.raw)
@@ -430,6 +444,7 @@ class DistributionGridMemoryPolicyAbiTest
             assertEquals(-2L, NativeBridge.junctionMemoryPolicyGetSummaryAgentHandle(TpipeHandle.NULL))
             assertEquals(-2, NativeBridge.junctionMemoryPolicySetSummaryAgentHandle(TpipeHandle.NULL, agentHandle.raw))
         }
+
         finally
         {
             NativeBridge.releaseDistributionGridMemoryPolicy(wrongTypeHandle.raw)

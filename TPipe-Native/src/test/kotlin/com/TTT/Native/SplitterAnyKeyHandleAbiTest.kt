@@ -7,14 +7,17 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** Covers the JVM Splitter's Any-key contract through retained TPipe ABI object handles. */
-class SplitterAnyKeyHandleAbiTest {
-    private fun invokeBridge(name: String, vararg args: Any): Any? {
+class SplitterAnyKeyHandleAbiTest
+{
+    private fun invokeBridge(name: String, vararg args: Any): Any?
+    {
         val function = NativeBridge::class.memberFunctions.firstOrNull { it.name == name }
         assertNotNull(function, "Missing NativeBridge entrypoint $name")
         return function.call(NativeBridge, *args)
     }
 
-    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String {
+    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -23,7 +26,8 @@ class SplitterAnyKeyHandleAbiTest {
     }
 
     @Test
-    fun `one retained object key is shared by content pipeline and removal`() {
+    fun `one retained object key is shared by content pipeline and removal`()
+    {
         val initializedHere = !TpipeNative.isInitialized() && TpipeNative.init(null)
         assertTrue(initializedHere || TpipeNative.isInitialized())
         val splitter = NativeBridge.createSplitter()
@@ -45,16 +49,19 @@ class SplitterAnyKeyHandleAbiTest {
             val keysJson = readNativeString { buffer, size ->
                 splitterGetActivatorKeysJson(splitter, buffer, size)
             }
+
             assertTrue(keysJson.contains("opaque-key"), keysJson)
 
             assertEquals(0, NativeBridge.splitterRemoveKeyHandle(splitter, key))
             assertEquals(0, splitterGetActivatorKeyCount(splitter))
-        } finally {
-            if (pipeline.raw != 0L) assertEquals(0, NativeBridge.releasePipeline(pipeline))
-            if (content.raw != 0L) assertEquals(0, NativeBridge.releaseContent(content))
-            if (key.raw != 0L) assertEquals(0, NativeBridge.releaseContent(key))
-            if (splitter.raw != 0L) assertEquals(0, NativeBridge.releaseSplitter(splitter))
-            if (initializedHere) assertTrue(TpipeNative.shutdown())
+        }
+
+        finally {
+            if(pipeline.raw != 0L) assertEquals(0, NativeBridge.releasePipeline(pipeline))
+            if(content.raw != 0L) assertEquals(0, NativeBridge.releaseContent(content))
+            if(key.raw != 0L) assertEquals(0, NativeBridge.releaseContent(key))
+            if(splitter.raw != 0L) assertEquals(0, NativeBridge.releaseSplitter(splitter))
+            if(initializedHere) assertTrue(TpipeNative.shutdown())
         }
     }
 }

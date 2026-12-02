@@ -1175,6 +1175,7 @@ class GenericOpenAIPipe : Pipe()
                     activeStreamingConnection = null
                 }
             }
+
             catch(t: Throwable)
             {
                 cleanupFailure = t
@@ -1201,19 +1202,23 @@ class GenericOpenAIPipe : Pipe()
                         }
                     }
                 }
+
                 clientCleanupCompleted = true
             }
+
             catch(t: Throwable)
             {
                 if(cleanupFailure == null)
                 {
                     cleanupFailure = t
                 }
+
                 else
                 {
                     cleanupFailure.addSuppressed(t)
                 }
             }
+
             if(clientCleanupCompleted)
             {
                 httpClient = null

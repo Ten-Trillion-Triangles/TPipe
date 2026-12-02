@@ -266,6 +266,7 @@ class P2PRegistryTrustedRegistrySourceTest
                 assertTrue(refreshJob.isCompleted)
                 assertFalse(refreshScope.coroutineContext[Job]?.isActive == true)
             }
+
             finally
             {
                 P2PRegistry.clearTrustedRegistryImportState()
@@ -306,12 +307,13 @@ class P2PRegistryTrustedRegistrySourceTest
 
                 withTimeout(5_000L) { callbackReturned.await() }
                 withTimeout(5_000L) {
-                    while (refreshJob?.isCompleted != true) delay(5L)
+                    while(refreshJob?.isCompleted != true) delay(5L)
                 }
 
                 assertTrue(refreshJob?.isCompleted == true)
                 assertFalse(P2PRegistry.isTrustedRegistryAutoRefreshRunning())
             }
+
             finally
             {
                 P2PRegistry.clearTrustedRegistryImportState()
@@ -358,10 +360,12 @@ class P2PRegistryTrustedRegistrySourceTest
                     {
                         P2PRegistry.stopTrustedRegistryAutoRefresh()
                     }
-                    catch (failure: Throwable)
+
+                    catch(failure: Throwable)
                     {
                         stopperFailure.set(failure)
                     }
+
                     finally
                     {
                         stopperCompleted.countDown()
@@ -369,16 +373,19 @@ class P2PRegistryTrustedRegistrySourceTest
                 }.apply {
                     isDaemon = true
                 }
+
                 stopper = externalStopper
                 externalStopper.start()
 
                 val waitDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-                while (externalStopper.state != Thread.State.WAITING &&
+                while(externalStopper.state != Thread.State.WAITING &&
                     externalStopper.state != Thread.State.TIMED_WAITING &&
                     System.nanoTime() < waitDeadline
-                ) {
+                )
+                {
                     Thread.yield()
                 }
+
                 assertTrue(
                     externalStopper.state == Thread.State.WAITING ||
                         externalStopper.state == Thread.State.TIMED_WAITING,
@@ -394,6 +401,7 @@ class P2PRegistryTrustedRegistrySourceTest
                 assertNull(stopperFailure.get(), stopperFailure.get()?.message)
                 assertFalse(P2PRegistry.isTrustedRegistryAutoRefreshRunning())
             }
+
             finally
             {
                 allowCallbackToStop.countDown()

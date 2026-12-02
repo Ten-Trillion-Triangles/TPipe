@@ -62,7 +62,8 @@ As a default test string, that if a test string is not supplied. This is what ge
  * @param args Tuner command-line arguments.
  * @return The complete JSON-encoded [TruncationSettings] result.
  */
-fun runTuner(args: Array<String>): String {
+fun runTuner(args: Array<String>): String
+{
     var testString = ""
     var expectedTokens = -1
 
@@ -285,6 +286,7 @@ fun runTuner(args: Array<String>): String {
  *
  * @param args Tuner command-line arguments.
  */
-fun main(args: Array<String>) {
+fun main(args: Array<String>)
+{
     runTuner(args)
 }

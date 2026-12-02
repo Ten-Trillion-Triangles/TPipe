@@ -158,8 +158,7 @@ class ContextAccessScope private constructor(
     val enforcementMode: ContextAccessEnforcementMode
 )
 {
-    companion object
-    {
+    companion object {
         /** Create an immutable scope snapshot for TPipe's Kotlin implementation. */
         @JvmSynthetic
         internal fun create(

@@ -23,11 +23,13 @@ class ContextBankContextAccessTest
             {
                 ContextBank.getContextFromBank(key, copy = true, skipRemote = true)
             }
+
             assertFailsWith<ContextAccessDeniedException>
             {
                 ContextBank.emplace(key, ContextWindow(), StorageMode.MEMORY_ONLY, skipRemote = true)
             }
         }
+
         finally
         {
             ContextAccess.setUnscopedPolicy(previousPolicy)
@@ -60,8 +62,10 @@ class ContextBankContextAccessTest
                     }
                 }
             }
+
             assertFalse(callbackInvoked, "Authorization must precede retrieval callbacks")
         }
+
         finally
         {
             ContextBank.removeRetrievalFunction(key)
@@ -98,8 +102,10 @@ class ContextBankContextAccessTest
                     }
                 }
             }
+
             assertFalse(callbackInvoked, "Authorization must precede write-back callbacks")
         }
+
         finally
         {
             ContextBank.removeWriteBackFunction(key)
@@ -145,11 +151,13 @@ class ContextBankContextAccessTest
                     {
                         ContextBank.getContextFromBankSuspend(deniedKey, copy = true, skipRemote = true)
                     }
+
                     val visibleKeys = ContextBank.getPageKeysSuspend(skipRemote = true)
                     assertTrue(allowedKey in visibleKeys)
                     assertFalse(deniedKey in visibleKeys)
                 }
             }
+
             finally
             {
                 ContextAccess.setUnscopedPolicy(previousPolicy)
@@ -187,6 +195,7 @@ class ContextBankContextAccessTest
                     {
                         ContextBank.getContextFromBankSuspend(key, copy = false, skipRemote = true)
                     }
+
                     assertFailsWith<ContextAccessDeniedException>
                     {
                         ContextBank.deleteContextWindowSuspend(key, skipRemote = true)
@@ -202,11 +211,13 @@ class ContextBankContextAccessTest
                 {
                     assertTrue(ContextBank.deleteContextWindowSuspend(key, skipRemote = true))
                 }
+
                 assertFalse(ContextBank.contextWindowExistsSuspend(key))
                 assertTrue(
                     ContextBank.getResourceMetadataSuspend(key, ContextResourceKind.CONTEXT_WINDOW) == null
                 )
             }
+
             finally
             {
                 ContextAccess.setUnscopedPolicy(previousPolicy)
@@ -244,8 +255,10 @@ class ContextBankContextAccessTest
                 {
                     assertFailsWith<ContextAccessDeniedException> { ContextBank.evictFromMemory(key) }
                 }
+
                 assertEquals(cachedEntriesBeforeEviction, ContextBank.getCacheStatistics().memoryEntries)
             }
+
             finally
             {
                 ContextBank.deleteContextWindowSuspend(key, skipRemote = true)
@@ -281,6 +294,7 @@ class ContextBankContextAccessTest
                         ContextResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, resource)
                     )
                 }
+
                 val writeScope = ContextAccess.issueRootScope(
                     ExecutionPrincipal("cache-writer"),
                     ContextAccessRights(
@@ -303,6 +317,7 @@ class ContextBankContextAccessTest
                     "Only the specifically authorized page should leave the cache"
                 )
             }
+
             finally
             {
                 ContextBank.deleteContextWindowSuspend(writableKey, skipRemote = true)
@@ -349,6 +364,7 @@ class ContextBankContextAccessTest
                     "Cache clear without DELETE authority must retain the in-memory entry"
                 )
             }
+
             finally
             {
                 ContextBank.deleteContextWindowSuspend(key, skipRemote = true)
@@ -387,6 +403,7 @@ class ContextBankContextAccessTest
                 ContextAccess.setUnscopedPolicy(previousPolicy)
                 assertTrue(ContextBank.getBankedContextWindowSuspend().contextElements.isEmpty())
             }
+
             finally
             {
                 ContextAccess.setUnscopedPolicy(previousPolicy)
@@ -427,9 +444,11 @@ class ContextBankContextAccessTest
                         )
                     }
                 }
+
                 assertEquals(ContextAccessOperation.WRITE, denial.operation)
                 assertEquals(ContextAccessDenialReason.INVALID_METADATA, denial.reason)
             }
+
             finally
             {
                 sidecar.delete()
@@ -470,6 +489,7 @@ class ContextBankContextAccessTest
                 assertTrue(ContextBank.getContextFromBankSuspend(pageKey, skipRemote = true)
                     .metaData["isLocked"] == true)
             }
+
             finally
             {
                 ContextLock.removeLockSuspend(lockKey, skipRemote = true)
@@ -531,8 +551,10 @@ class ContextBankContextAccessTest
                         )
                     }
                 }
+
                 assertFalse(ContextBank.contextWindowExistsSuspend(deniedKey))
             }
+
             finally
             {
                 ContextBank.deleteContextWindowSuspend(key, skipRemote = true)
@@ -552,6 +574,7 @@ class ContextBankContextAccessTest
             val suppliedTodo = TodoList().apply {
                 tasks.tasks.add(TodoListTask(1, "initial"))
             }
+
             try
             {
                 val createScope = ContextAccess.issueRootScope(
@@ -596,8 +619,10 @@ class ContextBankContextAccessTest
                         )
                     }
                 }
+
                 assertFalse(ContextBank.todoListExistsSuspend(deniedKey))
             }
+
             finally
             {
                 ContextBank.deleteTodoListSuspend(key, skipRemote = true)

@@ -10,8 +10,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Guards JSON list bridges against erased/star-projected collection serializers. */
-class NativeCollectionJsonSerializationAbiTest {
-    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String {
+class NativeCollectionJsonSerializationAbiTest
+{
+    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -19,13 +21,16 @@ class NativeCollectionJsonSerializationAbiTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun withAbi(block: () -> Unit) {
+    private fun withAbi(block: () -> Unit)
+    {
         val initializedHere = !TpipeNative.isInitialized() && TpipeNative.init(null)
         assertTrue(initializedHere || TpipeNative.isInitialized())
         try {
             block()
-        } finally {
-            if (initializedHere) assertTrue(TpipeNative.shutdown())
+        }
+
+        finally {
+            if(initializedHere) assertTrue(TpipeNative.shutdown())
         }
     }
 
@@ -49,7 +54,9 @@ class NativeCollectionJsonSerializationAbiTest {
                 NativeBridge.pathDescriptionListGetPathsJson(handle, buffer, size)
             }).jsonArray.single().jsonObject
             assertEquals("planner\nprimary", roundTripped.getValue("name").jsonPrimitive.content)
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.pathDescriptionListRelease(handle))
         }
     }
@@ -72,7 +79,9 @@ class NativeCollectionJsonSerializationAbiTest {
             }).jsonArray.map { it.jsonPrimitive.content }
             assertEquals(listOf("first\nfix", "quoted \"fix\""), actualFixes)
             assertEquals(listOf("pipeline\nentry", "terminal"), actualPath)
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.failureAnalysisRelease(handle))
         }
     }
@@ -93,6 +102,7 @@ class NativeCollectionJsonSerializationAbiTest {
             val getterJson = readNativeString { buffer, size ->
                 NativeBridge.psisGetTurnHistoryCopyJson(handle, buffer, size)
             }
+
             val output = Json.parseToJsonElement(getterJson).jsonArray.single().jsonObject
             assertEquals("user", output.getValue("role").jsonPrimitive.content)
             assertEquals(
@@ -109,7 +119,9 @@ class NativeCollectionJsonSerializationAbiTest {
                 "snapshot line\ncontinued \"quoted\"",
                 roundTripped.getValue("content").jsonObject.getValue("text").jsonPrimitive.content,
             )
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.pumpStationInterruptSnapshotRelease(handle))
         }
     }

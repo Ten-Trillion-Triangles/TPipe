@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private class StatefulObjectP2PInterface : P2PInterface {
+private class StatefulObjectP2PInterface : P2PInterface
+{
     override var killSwitch: KillSwitch? = null
     var description: P2PDescriptor? = null
     var transport: P2PTransport? = null
@@ -31,9 +32,11 @@ private class StatefulObjectP2PInterface : P2PInterface {
     override fun setParentInterface(parent: P2PInterface) { this.parent = parent }
 }
 
-class P2PInterfaceObjectHandlesAbiTest {
+class P2PInterfaceObjectHandlesAbiTest
+{
     @Test
-    fun `generic P2P accessors preserve descriptor transport and requirements object identity`() {
+    fun `generic P2P accessors preserve descriptor transport and requirements object identity`()
+    {
         TpipeNative.init(null)
         try {
             val description = P2PDescriptor(
@@ -57,6 +60,7 @@ class P2PInterfaceObjectHandlesAbiTest {
                 this.transport = transport
                 this.requirements = requirements
             }
+
             val targetHandle = HandleRegistry.allocate(HandleKind.P2P_INTERFACE, target)
             val wrongKindDescriptionHandle = HandleRegistry.allocate(HandleKind.P2P_INTERFACE, description)
 
@@ -89,13 +93,16 @@ class P2PInterfaceObjectHandlesAbiTest {
             assertSame(replacementTransport, target.transport)
             assertSame(replacementRequirements, target.requirements)
             assertEquals(-2, p2pInterfaceSetP2pDescriptionHandle(targetHandle, replacementTransportHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P parent getter does not reuse a same-object handle of the wrong kind`() {
+    fun `P2P parent getter does not reuse a same-object handle of the wrong kind`()
+    {
         TpipeNative.init(null)
         try {
             val parent = Pipeline()
@@ -111,7 +118,9 @@ class P2PInterfaceObjectHandlesAbiTest {
             assertSame(parent, parentEntry?.target)
             assertEquals(HandleKind.PIPELINE, parentEntry?.kind)
             assertEquals(HandleKind.P2P_INTERFACE, HandleRegistry.lookup(wrongKindHandle)?.kind)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

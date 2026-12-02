@@ -14,9 +14,11 @@ import java.lang.invoke.MethodType
 import java.util.concurrent.atomic.AtomicReference
 
 /** JVM regression coverage for callback-bearing ContextBank ABI routes. */
-class ContextBankAbiMutationTest {
+class ContextBankAbiMutationTest
+{
 
-    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String {
+    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -28,22 +30,31 @@ class ContextBankAbiMutationTest {
         private val callbackFailure = AtomicReference<String?>(null)
 
         @JvmStatic
-        fun mutateContextWindow(token: Long, contextHandle: Long) {
+        fun mutateContextWindow(token: Long, contextHandle: Long)
+        {
             try {
                 val handle = TpipeHandle.fromRaw(contextHandle)
-                if (NativeBridge.contextAddElement(handle, "abi-callback") != 0) {
+                if(NativeBridge.contextAddElement(handle, "abi-callback") != 0)
+                {
                     callbackFailure.set("contextAddElement failed")
-                } else if (NativeBridge.contextWindowSetVersion(handle, 42L) != 0) {
+                }
+
+                else if(NativeBridge.contextWindowSetVersion(handle, 42L) != 0)
+                {
                     callbackFailure.set("contextWindowSetVersion failed")
                 }
-            } catch (error: Throwable) {
+            }
+
+            catch(error: Throwable)
+            {
                 callbackFailure.set(error.toString())
             }
         }
     }
 
     @Test
-    fun `ContextBank callback routes preserve reference and deep-copy semantics`() {
+    fun `ContextBank callback routes preserve reference and deep-copy semantics`()
+    {
         TpipeNative.init(null)
         val referenceKey = "abi-jvm-reference-${System.nanoTime()}"
         val mutationKey = "abi-jvm-mutation-${System.nanoTime()}"
@@ -89,6 +100,7 @@ class ContextBankAbiMutationTest {
                 val referenced = runBlocking {
                     ContextBank.getContextFromBankSuspend(referenceKey, copy = false, skipRemote = true)
                 }
+
                 assertTrue(referenced.contextElements.contains("abi-callback"))
                 assertEquals(42L, referenced.version)
 
@@ -104,6 +116,7 @@ class ContextBankAbiMutationTest {
                 val mutated = runBlocking {
                     ContextBank.getContextFromBankSuspend(mutationKey, copy = true, skipRemote = true)
                 }
+
                 assertTrue(mutated.contextElements.contains("before"))
                 assertTrue(mutated.contextElements.contains("abi-callback"))
                 assertEquals(42L, mutated.version)
@@ -127,7 +140,9 @@ class ContextBankAbiMutationTest {
                         NativeBridge.contextBankGetPagedTodoListWithMutexJson(todoKey.toByteArray(), 1, 1, buffer, size)
                     }.contains("tasks"),
                 )
-            } finally {
+            }
+
+            finally {
                 CallbackRegistry.release(callbackToken)
                 TpipeNative.shutdown()
             }

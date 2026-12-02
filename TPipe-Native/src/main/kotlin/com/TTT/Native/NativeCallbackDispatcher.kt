@@ -28,12 +28,14 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * @see Abi/specs/graalvm-abi-callback-bridge.md
  */
-object NativeCallbackDispatcher {
+object NativeCallbackDispatcher
+{
     private val linker: Linker = Linker.nativeLinker()
 
     /** Copy a null-terminated callback string within the configured ABI output limit. */
-    private fun readNullTerminatedString(resultPtr: Long): String? {
-        if (resultPtr == 0L) return null
+    private fun readNullTerminatedString(resultPtr: Long): String?
+    {
+        if(resultPtr == 0L) return null
         val maxBytes = TpipeNative.configuredMaxStringLength().coerceAtLeast(1L)
         return MemorySegment.ofAddress(resultPtr)
             .reinterpret(maxBytes + 1L)
@@ -627,13 +629,16 @@ object NativeCallbackDispatcher {
         entry: CallbackRegistry.CallbackEntry,
         args: Array<Any?>,
         functionPointer: Long = entry.function,
-    ): Any? {
+    ): Any?
+    {
         val invocation = CallbackRegistry.acquire(entry)
             ?: throw IllegalStateException("C callback was unregistered before its downcall began")
         try {
             val seg = MemorySegment.ofAddress(functionPointer)
             return handle.invokeWithArguments(seg, *args)
-        } finally {
+        }
+
+        finally {
             invocation.close()
         }
     }
@@ -642,12 +647,15 @@ object NativeCallbackDispatcher {
     internal fun <T> withCallbackInvocation(
         entry: CallbackRegistry.CallbackEntry,
         resultHandling: () -> T,
-    ): T {
+    ): T
+    {
         val invocation = CallbackRegistry.acquire(entry)
             ?: throw IllegalStateException("C callback was unregistered before its result was copied")
         try {
             return resultHandling()
-        } finally {
+        }
+
+        finally {
             invocation.close()
         }
     }
@@ -658,10 +666,11 @@ object NativeCallbackDispatcher {
      * unknown value must therefore be treated as a null result rather than
      * being allowed to escape into Kotlin object state.
      */
-    private fun liveCallbackHandle(raw: Long, expectedKind: HandleKind? = null): Long {
-        if (raw == 0L) return 0L
+    private fun liveCallbackHandle(raw: Long, expectedKind: HandleKind? = null): Long
+    {
+        if(raw == 0L) return 0L
         val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(raw)) ?: return 0L
-        return if (expectedKind == null || entry.kind == expectedKind) raw else 0L
+        return if(expectedKind == null || entry.kind == expectedKind) raw else 0L
     }
 
     // -- Fire helpers (one per callback kind) ------------------------------------
@@ -674,21 +683,28 @@ object NativeCallbackDispatcher {
      * @return true if the callback was fired, false if the token was not
      * found or the kind did not match.
      */
-    fun fireStreamingText(token: Long, chunk: String): Boolean {
+    fun fireStreamingText(token: Long, chunk: String): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.STREAMING_TEXT &&
-            entry.kind != CallbackRegistry.CallbackKind.STREAMING_REASONING) {
+        if(entry.kind != CallbackRegistry.CallbackKind.STREAMING_TEXT &&
+            entry.kind != CallbackRegistry.CallbackKind.STREAMING_REASONING)
+        {
             return false
         }
+
         return try {
             val bytes = chunk.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(bytes.size.toLong(), 1)
-                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 invokeDowncall(STREAMING_TEXT_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong()))
             }
+
             true
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -696,16 +712,22 @@ object NativeCallbackDispatcher {
     /**
      * Fire a PIPE_COMPLETION or PIPELINE_COMPLETION callback.
      */
-    fun fireCompletion(token: Long, sourceHandle: Long, contentHandle: Long): Boolean {
+    fun fireCompletion(token: Long, sourceHandle: Long, contentHandle: Long): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.PIPE_COMPLETION &&
-            entry.kind != CallbackRegistry.CallbackKind.PIPELINE_COMPLETION) {
+        if(entry.kind != CallbackRegistry.CallbackKind.PIPE_COMPLETION &&
+            entry.kind != CallbackRegistry.CallbackKind.PIPELINE_COMPLETION)
+        {
             return false
         }
+
         return try {
             invokeDowncall(COMPLETION_DOWNCALL, entry, arrayOf(entry.userData, sourceHandle, contentHandle))
             true
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -714,17 +736,22 @@ object NativeCallbackDispatcher {
      * Fire a GENERIC callback. `data` is a byte array; the C side
      * interprets it.
      */
-    fun fireGeneric(token: Long, data: ByteArray): Boolean {
+    fun fireGeneric(token: Long, data: ByteArray): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.GENERIC) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.GENERIC) return false
         return try {
             Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(data.size.toLong(), 1)
-                for ((i, b) in data.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in data.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 invokeDowncall(GENERIC_DOWNCALL, entry, arrayOf(entry.userData, seg, data.size.toLong()))
             }
+
             true
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -734,13 +761,17 @@ object NativeCallbackDispatcher {
      * produced, or 0 (null handle) if the token was not found / kind
      * mismatched / the C side returned 0.
      */
-    fun fireP2pRequest(token: Long, requestHandle: Long): Long {
+    fun fireP2pRequest(token: Long, requestHandle: Long): Long
+    {
         val entry = CallbackRegistry.lookup(token) ?: return 0L
-        if (entry.kind != CallbackRegistry.CallbackKind.P2P_REQUEST) return 0L
+        if(entry.kind != CallbackRegistry.CallbackKind.P2P_REQUEST) return 0L
         return try {
             val returnedHandle = invokeDowncall(P2P_REQUEST_DOWNCALL, entry, arrayOf(entry.userData, requestHandle)) as Long
             liveCallbackHandle(returnedHandle, HandleKind.CONTENT)
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             0L
         }
     }
@@ -749,12 +780,16 @@ object NativeCallbackDispatcher {
      * Fire a VALIDATION callback. Returns true (1) / false (0), or -1 on
      * kind-mismatch / exception.
      */
-    fun fireValidation(token: Long, contentHandle: Long): Int {
+    fun fireValidation(token: Long, contentHandle: Long): Int
+    {
         val entry = CallbackRegistry.lookup(token) ?: return -1
-        if (entry.kind != CallbackRegistry.CallbackKind.VALIDATION) return -1
+        if(entry.kind != CallbackRegistry.CallbackKind.VALIDATION) return -1
         return try {
-            (invokeDowncall(VALIDATION_DOWNCALL, entry, arrayOf(entry.userData, contentHandle)) as Int).let { if (it != 0) 1 else 0 }
-        } catch (t: Throwable) {
+            (invokeDowncall(VALIDATION_DOWNCALL, entry, arrayOf(entry.userData, contentHandle)) as Int).let { if(it != 0) 1 else 0 }
+        }
+
+        catch(t: Throwable)
+        {
             -1
         }
     }
@@ -763,9 +798,10 @@ object NativeCallbackDispatcher {
      * Fire a TRANSFORMATION callback. Returns the transformed-content
      * handle, or 0 on kind-mismatch / exception.
      */
-    fun fireTransformation(token: Long, contentHandle: Long): Long {
+    fun fireTransformation(token: Long, contentHandle: Long): Long
+    {
         val entry = CallbackRegistry.lookup(token) ?: return 0L
-        if (entry.kind != CallbackRegistry.CallbackKind.TRANSFORMATION) return 0L
+        if(entry.kind != CallbackRegistry.CallbackKind.TRANSFORMATION) return 0L
         return try {
             val returnedHandle = invokeDowncall(
                 TRANSFORMATION_DOWNCALL,
@@ -773,7 +809,10 @@ object NativeCallbackDispatcher {
                 arrayOf(entry.userData, contentHandle),
             ) as Long
             liveCallbackHandle(returnedHandle, HandleKind.CONTENT)
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             0L
         }
     }
@@ -783,18 +822,23 @@ object NativeCallbackDispatcher {
      * string argument and returns an int32_t (0 = false, non-zero = true).
      * Returns null on kind-mismatch / exception / token-not-found.
      */
-    fun fireBoolString(token: Long, arg: String): Boolean? {
+    fun fireBoolString(token: Long, arg: String): Boolean?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.BOOL_STRING_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.BOOL_STRING_CALLBACK) return null
         return try {
             val bytes = arg.toByteArray(Charsets.UTF_8)
             val result = Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(bytes.size.toLong(), 1)
-                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 invokeDowncall(BOOL_STRING_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong())) as Int
             }
+
             result != 0
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             null
         }
     }
@@ -805,17 +849,21 @@ object NativeCallbackDispatcher {
      *
      * @return The callback result, or null when the token/kind is invalid or the downcall fails.
      */
-    fun fireBpeEncoder(token: Long, text: String): Int? {
+    fun fireBpeEncoder(token: Long, text: String): Int?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.BPE_ENCODER_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.BPE_ENCODER_CALLBACK) return null
         return try {
             val bytes = text.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(bytes.size.toLong(), 1)
-                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 invokeDowncall(BPE_ENCODER_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong())) as Int
             }
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             null
         }
     }
@@ -826,21 +874,29 @@ object NativeCallbackDispatcher {
      * pointer with length zero; an empty string remains a non-null pointer with
      * length zero. This distinction is required by nullable TraceServer auth.
      */
-    fun fireBoolStringNullable(token: Long, arg: String?): Boolean? {
+    fun fireBoolStringNullable(token: Long, arg: String?): Boolean?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.BOOL_STRING_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.BOOL_STRING_CALLBACK) return null
         return try {
-            if (arg == null) {
+            if(arg == null)
+            {
                 (invokeDowncall(BOOL_STRING_DOWNCALL, entry, arrayOf(entry.userData, MemorySegment.NULL, 0L)) as Int) != 0
-            } else {
+            }
+
+            else
+            {
                 val bytes = arg.toByteArray(Charsets.UTF_8)
                 Arena.ofConfined().use { arena ->
                     val seg = arena.allocate(bytes.size.toLong(), 1)
-                    for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                    for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                     (invokeDowncall(BOOL_STRING_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong())) as Int) != 0
                 }
             }
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             null
         }
     }
@@ -850,18 +906,23 @@ object NativeCallbackDispatcher {
      * string argument and returns void.
      * Returns true on success, false on kind-mismatch / exception.
      */
-    fun fireVoidString(token: Long, arg: String): Boolean {
+    fun fireVoidString(token: Long, arg: String): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.VOID_STRING_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.VOID_STRING_CALLBACK) return false
         return try {
             val bytes = arg.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(bytes.size.toLong(), 1)
-                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 invokeDowncall(VOID_STRING_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong()))
             }
+
             true
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -871,27 +932,34 @@ object NativeCallbackDispatcher {
      * through a temporary handle valid only while the callback runs; null is
      * represented by handle zero.
      */
-    fun fireThrowableString(token: Long, throwable: Throwable?, text: String): Boolean {
+    fun fireThrowableString(token: Long, throwable: Throwable?, text: String): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.THROWABLE_STRING_VOID_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.THROWABLE_STRING_VOID_CALLBACK) return false
         val throwableHandle = throwable?.let { HandleRegistry.allocate(HandleKind.THROWABLE, it).raw } ?: 0L
-        if (throwable != null && throwableHandle == 0L) return false
+        if(throwable != null && throwableHandle == 0L) return false
         return try {
             val bytes = text.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(bytes.size.toLong(), 1)
-                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 invokeDowncall(
                     THROWABLE_STRING_VOID_DOWNCALL,
                     entry,
                     arrayOf(entry.userData, throwableHandle, seg, bytes.size.toLong()),
                 )
             }
+
             true
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             false
-        } finally {
-            if (throwableHandle != 0L) HandleRegistry.releaseByRaw(throwableHandle)
+        }
+
+        finally {
+            if(throwableHandle != 0L) HandleRegistry.releaseByRaw(throwableHandle)
         }
     }
 
@@ -903,13 +971,17 @@ object NativeCallbackDispatcher {
      * releasing it via TPipe_ReleaseXxx when done.
      */
     @JvmOverloads
-    fun fireHandleNoArgs(token: Long, expectedKind: HandleKind? = null): Long {
+    fun fireHandleNoArgs(token: Long, expectedKind: HandleKind? = null): Long
+    {
         val entry = CallbackRegistry.lookup(token) ?: return 0L
-        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_NOARGS_CALLBACK) return 0L
+        if(entry.kind != CallbackRegistry.CallbackKind.HANDLE_NOARGS_CALLBACK) return 0L
         return try {
             val returnedHandle = invokeDowncall(HANDLE_NOARGS_DOWNCALL, entry, arrayOf(entry.userData)) as Long
             liveCallbackHandle(returnedHandle, expectedKind)
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             0L
         }
     }
@@ -922,70 +994,95 @@ object NativeCallbackDispatcher {
      * Fire a STRING_HANDLE_STRING_CALLBACK for DITL message hooks:
      * `const char* fn(uint64_t user_data, const char* msg, size_t msg_len, tpipe_handle_t target_handle)`.
      */
-    fun fireStringHandleString(token: Long, message: String, targetHandle: Long): String? {
+    fun fireStringHandleString(token: Long, message: String, targetHandle: Long): String?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.STRING_HANDLE_STRING_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.STRING_HANDLE_STRING_CALLBACK) return null
         val callbackLease = CallbackRegistry.acquire(entry) ?: return null
         return try {
             val bytes = message.toByteArray(Charsets.UTF_8)
             val resultPtr = Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(bytes.size.toLong(), 1)
-                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 (invokeDowncall(
                     STRING_HANDLE_STRING_DOWNCALL,
                     entry,
                     arrayOf(entry.userData, seg, bytes.size.toLong(), targetHandle),
                 ) as MemorySegment).address()
             }
-            if (resultPtr == 0L) {
+
+            if(resultPtr == 0L)
+            {
                 null
-            } else {
+            }
+
+            else
+            {
                 try {
                     readNullTerminatedString(resultPtr)
-                } finally {
+                }
+
+                finally {
                     releaseCallbackResult(resultPtr, entry.resultDeallocator, entry.userData)
                 }
             }
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             null
-        } finally {
+        }
+
+        finally {
             callbackLease.close()
         }
     }
 
     /** Testable copy boundary; the supplied reader still runs under the callback's registration lease. */
-    internal fun fireStringNoArgs(token: Long, copyResult: (Long) -> String?): String? {
+    internal fun fireStringNoArgs(token: Long, copyResult: (Long) -> String?): String?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.STRING_NOARGS_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.STRING_NOARGS_CALLBACK) return null
         return try {
             withCallbackInvocation(entry) {
                 val resultPtr = (invokeDowncall(STRING_NOARGS_DOWNCALL, entry, arrayOf(entry.userData)) as MemorySegment).address()
                 copyResult(resultPtr)
             }
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             null
         }
     }
 
     /** Fire a no-argument Boolean callback, returning null on dispatch failure. */
-    fun fireBoolNoArgs(token: Long): Boolean? {
+    fun fireBoolNoArgs(token: Long): Boolean?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.BOOL_NOARGS_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.BOOL_NOARGS_CALLBACK) return null
         return try {
             (invokeDowncall(BOOL_NOARGS_DOWNCALL, entry, arrayOf(entry.userData)) as Int) != 0
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             null
         }
     }
 
     /** Fire a no-argument streaming completion callback. */
-    fun fireStreamingComplete(token: Long): Boolean {
+    fun fireStreamingComplete(token: Long): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.STREAMING_COMPLETE) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.STREAMING_COMPLETE) return false
         return try {
             invokeDowncall(STREAMING_COMPLETE_DOWNCALL, entry, arrayOf(entry.userData))
             true
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             false
         }
     }
@@ -997,37 +1094,46 @@ object NativeCallbackDispatcher {
      * falling back to libc free() for legacy registrations.
      * Returns null on kind-mismatch / exception / token-not-found.
      */
-    fun fireStringString(token: Long, arg: String): String? {
+    fun fireStringString(token: Long, arg: String): String?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.STRING_STRING_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.STRING_STRING_CALLBACK) return null
         val callbackLease = CallbackRegistry.acquire(entry) ?: return null
         return try {
             val bytes = arg.toByteArray(Charsets.UTF_8)
             val resultPtr = Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(bytes.size.toLong(), 1)
-                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 // ADDRESS returns a MemorySegment on the Java 24 FFM API,
                 // not a boxed Long. Convert it explicitly before reading and
                 // reading the malloc-owned C string.
                 (invokeDowncall(STRING_STRING_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong())) as MemorySegment).address()
             }
-            if (resultPtr == 0L) {
+
+            if(resultPtr == 0L)
+            {
                 null
-            } else {
+            }
+
+            else
+            {
                 try {
                     // The default kind-11 contract requires malloc ownership. An
                     // explicitly registered deallocator lets hosts retain the
                     // same behavior with a distinct allocator domain (for
                     // example, an ASan-instrumented C host).
                     readNullTerminatedString(resultPtr)
-                } finally {
-                    if (!releaseCallbackResult(
+                }
+
+                finally {
+                    if(!releaseCallbackResult(
                             resultPtr,
                             entry.resultDeallocator,
                             entry.userData,
                             callbackEntry = entry,
                         )
-                    ) {
+                    )
+                    {
                         // The copied value is not reported as a successful
                         // callback result when ownership could not be
                         // discharged; otherwise the C side would see success
@@ -1036,9 +1142,14 @@ object NativeCallbackDispatcher {
                     }
                 }
             }
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             null
-        } finally {
+        }
+
+        finally {
             callbackLease.close()
         }
     }
@@ -1050,31 +1161,45 @@ object NativeCallbackDispatcher {
      * a live returned handle transfers to the caller, which must release it
      * after retaining the referenced Kotlin value.
      */
-    internal fun fireStringContentHandle(token: Long, arg: String): Long? {
+    internal fun fireStringContentHandle(token: Long, arg: String): Long?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.STRING_CONTENT_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.STRING_CONTENT_CALLBACK) return null
         val callbackLease = CallbackRegistry.acquire(entry) ?: return null
         return try {
             val bytes = arg.toByteArray(Charsets.UTF_8)
             val result = Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(bytes.size.toLong(), 1)
-                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 invokeDowncall(
                     STRING_CONTENT_DOWNCALL,
                     entry,
                     arrayOf(entry.userData, seg, bytes.size.toLong()),
                 ) as Long
             }
-            if (result == 0L) {
+
+            if(result == 0L)
+            {
                 0L
-            } else if (liveCallbackHandle(result, HandleKind.CONTENT) == 0L) {
+            }
+
+            else if(liveCallbackHandle(result, HandleKind.CONTENT) == 0L)
+            {
                 null
-            } else {
+            }
+
+            else
+            {
                 result
             }
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             null
-        } finally {
+        }
+
+        finally {
             callbackLease.close()
         }
     }
@@ -1091,9 +1216,13 @@ object NativeCallbackDispatcher {
         userData: Long,
         callbackEntry: CallbackRegistry.CallbackEntry? = null,
         release: (Long, Long, Long) -> Unit = { pointer, deallocator, data ->
-            if (deallocator == 0L) {
+            if(deallocator == 0L)
+    {
                 LIBC_FREE_DOWNCALL.invokeWithArguments(MemorySegment.ofAddress(pointer))
-            } else {
+            }
+
+            else
+            {
                 val entry = callbackEntry
                     ?: throw IllegalStateException("STRING_STRING callback result has no active registration")
                 invokeDowncall(
@@ -1110,7 +1239,10 @@ object NativeCallbackDispatcher {
     ): Boolean = try {
         release(resultPtr, resultDeallocator, userData)
         true
-    } catch (t: Throwable) {
+    }
+
+    catch(t: Throwable)
+    {
         TpipeNative.setLastError(
             -1,
             "STRING_STRING callback result deallocator failed: ${t.message ?: t::class.simpleName}",
@@ -1123,23 +1255,27 @@ object NativeCallbackDispatcher {
      * The callback returns an existing serializer handle; the provider retains that serializer target through
      * the serializers module, so the caller must keep the returned serializer handle alive while the module is used.
      */
-    fun fireSerializerProvider(token: Long, argumentsJson: String): Long {
+    fun fireSerializerProvider(token: Long, argumentsJson: String): Long
+    {
         val entry = CallbackRegistry.lookup(token) ?: return 0L
-        if (entry.kind != CallbackRegistry.CallbackKind.SERIALIZER_PROVIDER_CALLBACK) return 0L
+        if(entry.kind != CallbackRegistry.CallbackKind.SERIALIZER_PROVIDER_CALLBACK) return 0L
         return try {
             val bytes = argumentsJson.toByteArray(Charsets.UTF_8)
             val raw = Arena.ofConfined().use { arena ->
                 val seg = arena.allocate(bytes.size.toLong(), 1)
-                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 invokeDowncall(
                     SERIALIZER_PROVIDER_DOWNCALL,
                     entry,
                     arrayOf(entry.userData, seg, bytes.size.toLong())
                 ) as Long
             }
+
             liveCallbackHandle(raw, HandleKind.SERIALIZER)
         }
-        catch (_: Throwable) {
+
+        catch(_: Throwable)
+        {
             0L
         }
     }
@@ -1149,48 +1285,57 @@ object NativeCallbackDispatcher {
      * their byte lengths across the ABI boundary. Returns null when the token
      * is missing, has the wrong kind, or the downcall fails.
      */
-    fun fireTwoStringBool(token: Long, first: String, second: String): Boolean? {
+    fun fireTwoStringBool(token: Long, first: String, second: String): Boolean?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.TWO_STRING_BOOL_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.TWO_STRING_BOOL_CALLBACK) return null
         return try {
             val firstBytes = first.toByteArray(Charsets.UTF_8)
             val secondBytes = second.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
                 val firstSeg = arena.allocate(firstBytes.size.toLong(), 1)
-                for ((i, b) in firstBytes.withIndex()) firstSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in firstBytes.withIndex()) firstSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 val secondSeg = arena.allocate(secondBytes.size.toLong(), 1)
-                for ((i, b) in secondBytes.withIndex()) secondSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in secondBytes.withIndex()) secondSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 (invokeDowncall(
                     TWO_STRING_BOOL_DOWNCALL,
                     entry,
                     arrayOf(entry.userData, firstSeg, firstBytes.size.toLong(), secondSeg, secondBytes.size.toLong())
                 ) as Int) != 0
             }
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             null
         }
     }
 
     /** Fires a two-string void callback for resource-change notifications. */
-    fun fireVoidTwoString(token: Long, first: String, second: String): Boolean {
+    fun fireVoidTwoString(token: Long, first: String, second: String): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.VOID_TWO_STRING_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.VOID_TWO_STRING_CALLBACK) return false
         return try {
             val firstBytes = first.toByteArray(Charsets.UTF_8)
             val secondBytes = second.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
                 val firstSeg = arena.allocate(firstBytes.size.toLong(), 1)
-                for ((i, b) in firstBytes.withIndex()) firstSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in firstBytes.withIndex()) firstSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 val secondSeg = arena.allocate(secondBytes.size.toLong(), 1)
-                for ((i, b) in secondBytes.withIndex()) secondSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                for((i, b) in secondBytes.withIndex()) secondSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                 invokeDowncall(
                     VOID_TWO_STRING_DOWNCALL,
                     entry,
                     arrayOf(entry.userData, firstSeg, firstBytes.size.toLong(), secondSeg, secondBytes.size.toLong())
                 )
             }
+
             true
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             false
         }
     }
@@ -1203,22 +1348,33 @@ object NativeCallbackDispatcher {
      * Returns true on success, false on kind-mismatch / exception /
      * token-not-found.
      */
-    fun fireVoidMmc(token: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean {
+    fun fireVoidMmc(token: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.VOID_MMC_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.VOID_MMC_CALLBACK) return false
         return try {
-            if (mmc == null) {
+            if(mmc == null)
+            {
                 invokeDowncall(VOID_MMC_DOWNCALL, entry, arrayOf(entry.userData, 0L))
-            } else {
+            }
+
+            else
+            {
                 val mmcHandle = HandleRegistry.allocate(HandleKind.CONTENT, mmc).raw
                 try {
                     invokeDowncall(VOID_MMC_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle))
-                } finally {
+                }
+
+                finally {
                     HandleRegistry.releaseByRaw(mmcHandle)
                 }
             }
+
             true
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -1228,25 +1384,36 @@ object NativeCallbackDispatcher {
      * MultimodalContent handle and returns 0 (false) or non-zero (true).
      * Returns null on kind-mismatch / exception / token-not-found.
      */
-    fun fireBoolMmc(token: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean? {
+    fun fireBoolMmc(token: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.BOOL_MMC_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.BOOL_MMC_CALLBACK) return null
         return try {
             val mmcHandle: Long
-            if (mmc == null) {
+            if(mmc == null)
+            {
                 mmcHandle = 0L
                 val result = invokeDowncall(BOOL_MMC_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle)) as Int
                 return result != 0
-            } else {
+            }
+
+            else
+            {
                 mmcHandle = HandleRegistry.allocate(HandleKind.CONTENT, mmc).raw
             }
+
             try {
                 val result = invokeDowncall(BOOL_MMC_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle)) as Int
                 result != 0
-            } finally {
+            }
+
+            finally {
                 HandleRegistry.releaseByRaw(mmcHandle)
             }
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             null
         }
     }
@@ -1257,25 +1424,36 @@ object NativeCallbackDispatcher {
      * a handle for the input MMC, invokes the downcall, releases the
      * input, and returns the validated ABI handle selected by the callback.
      */
-    fun fireMmcMmc(token: Long, mmc: com.TTT.Pipe.MultimodalContent?): Long {
+    fun fireMmcMmc(token: Long, mmc: com.TTT.Pipe.MultimodalContent?): Long
+    {
         val entry = CallbackRegistry.lookup(token) ?: return 0L
-        if (entry.kind != CallbackRegistry.CallbackKind.MMC_MMC_CALLBACK) return 0L
+        if(entry.kind != CallbackRegistry.CallbackKind.MMC_MMC_CALLBACK) return 0L
         return try {
             val mmcHandle: Long
-            if (mmc == null) {
+            if(mmc == null)
+            {
                 mmcHandle = 0L
                 val newPtr = invokeDowncall(MMC_MMC_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle)) as Long
                 return liveCallbackHandle(newPtr, HandleKind.CONTENT)
-            } else {
+            }
+
+            else
+            {
                 mmcHandle = HandleRegistry.allocate(HandleKind.CONTENT, mmc).raw
             }
+
             try {
                 val newPtr = invokeDowncall(MMC_MMC_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle)) as Long
                 liveCallbackHandle(newPtr, HandleKind.CONTENT)
-            } finally {
+            }
+
+            finally {
                 HandleRegistry.releaseByRaw(mmcHandle)
             }
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             0L
         }
     }
@@ -1286,20 +1464,26 @@ object NativeCallbackDispatcher {
      * returns a new MMC handle (or 0 for pass-through). Returns 0L on
      * kind-mismatch / exception / token-not-found.
      */
-    fun fireMmcMmcMmc(token: Long, original: com.TTT.Pipe.MultimodalContent?, processed: com.TTT.Pipe.MultimodalContent?): Long {
+    fun fireMmcMmcMmc(token: Long, original: com.TTT.Pipe.MultimodalContent?, processed: com.TTT.Pipe.MultimodalContent?): Long
+    {
         val entry = CallbackRegistry.lookup(token) ?: return 0L
-        if (entry.kind != CallbackRegistry.CallbackKind.MMC_MMC_MMC_CALLBACK) return 0L
+        if(entry.kind != CallbackRegistry.CallbackKind.MMC_MMC_MMC_CALLBACK) return 0L
         return try {
             val origHandle = original?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
             val procHandle = processed?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
             try {
                 val newPtr = invokeDowncall(MMC_MMC_MMC_DOWNCALL, entry, arrayOf(entry.userData, origHandle, procHandle)) as Long
                 liveCallbackHandle(newPtr, HandleKind.CONTENT)
-            } finally {
-                if (origHandle != 0L) HandleRegistry.releaseByRaw(origHandle)
-                if (procHandle != 0L) HandleRegistry.releaseByRaw(procHandle)
             }
-        } catch (t: Throwable) {
+
+            finally {
+                if(origHandle != 0L) HandleRegistry.releaseByRaw(origHandle)
+                if(procHandle != 0L) HandleRegistry.releaseByRaw(procHandle)
+            }
+        }
+
+        catch(t: Throwable)
+        {
             0L
         }
     }
@@ -1308,27 +1492,38 @@ object NativeCallbackDispatcher {
      * Cycle 151: Fire a MMC_STRING_VOID_CALLBACK for
      * [com.TTT.Pipe.Pipe.reasoningCaptureFunction]. Returns true on success.
      */
-    fun fireMmcStringVoid(token: Long, mmc: com.TTT.Pipe.MultimodalContent?, text: String?): Boolean {
+    fun fireMmcStringVoid(token: Long, mmc: com.TTT.Pipe.MultimodalContent?, text: String?): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.MMC_STRING_VOID_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.MMC_STRING_VOID_CALLBACK) return false
         return try {
             val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
             try {
-                if (text == null) {
+                if(text == null)
+                {
                     invokeDowncall(MMC_STRING_VOID_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle, MemorySegment.NULL, 0L))
-                } else {
+                }
+
+                else
+                {
                     val bytes = text.toByteArray(Charsets.UTF_8)
                     Arena.ofConfined().use { arena ->
                         val seg = arena.allocate(bytes.size.toLong(), 1)
-                        for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                        for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                         invokeDowncall(MMC_STRING_VOID_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle, seg, bytes.size.toLong()))
                     }
                 }
+
                 true
-            } finally {
-                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
             }
-        } catch (t: Throwable) {
+
+            finally {
+                if(mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -1344,16 +1539,19 @@ object NativeCallbackDispatcher {
         token: Long,
         mmc: com.TTT.Pipe.MultimodalContent?,
         throwable: Throwable,
-    ): Boolean {
+    ): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.THROWABLE_MMC_VOID_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.THROWABLE_MMC_VOID_CALLBACK) return false
         val throwableHandle = HandleRegistry.allocate(HandleKind.THROWABLE, throwable).raw
-        if (throwableHandle == 0L) return false
+        if(throwableHandle == 0L) return false
         val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
-        if (mmc != null && mmcHandle == 0L) {
+        if(mmc != null && mmcHandle == 0L)
+        {
             HandleRegistry.releaseByRaw(throwableHandle)
             return false
         }
+
         return try {
             invokeDowncall(
                 THROWABLE_MMC_VOID_DOWNCALL,
@@ -1361,10 +1559,15 @@ object NativeCallbackDispatcher {
                 arrayOf(entry.userData, mmcHandle, throwableHandle),
             )
             true
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             false
-        } finally {
-            if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+        }
+
+        finally {
+            if(mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
             HandleRegistry.releaseByRaw(throwableHandle)
         }
     }
@@ -1373,13 +1576,17 @@ object NativeCallbackDispatcher {
      * Cycle 151: Fire a BOOL_INT_VOID_CALLBACK for
      * [com.TTT.Pipe.Pipe.onContextTruncated]. Returns true on success.
      */
-    fun fireBoolIntVoid(token: Long, wasTruncated: Boolean, remainingFreeSpace: Int): Boolean {
+    fun fireBoolIntVoid(token: Long, wasTruncated: Boolean, remainingFreeSpace: Int): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.BOOL_INT_VOID_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.BOOL_INT_VOID_CALLBACK) return false
         return try {
-            invokeDowncall(BOOL_INT_VOID_DOWNCALL, entry, arrayOf(entry.userData, if (wasTruncated) 1 else 0, remainingFreeSpace))
+            invokeDowncall(BOOL_INT_VOID_DOWNCALL, entry, arrayOf(entry.userData, if(wasTruncated) 1 else 0, remainingFreeSpace))
             true
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -1391,19 +1598,25 @@ object NativeCallbackDispatcher {
      * takes the input handle and an MMC handle, returns a validated new
      * handle (or the same one).
      */
-    fun fireHandleMmcHandle(token: Long, inputHandle: Long, mmc: com.TTT.Pipe.MultimodalContent?): Long {
+    fun fireHandleMmcHandle(token: Long, inputHandle: Long, mmc: com.TTT.Pipe.MultimodalContent?): Long
+    {
         val entry = CallbackRegistry.lookup(token) ?: return 0L
-        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_HANDLE_CALLBACK) return 0L
+        if(entry.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_HANDLE_CALLBACK) return 0L
         val expectedKind = HandleRegistry.lookup(TpipeHandle.fromRaw(inputHandle))?.kind ?: return 0L
         return try {
             val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
             try {
                 val newPtr = invokeDowncall(HANDLE_MMC_HANDLE_DOWNCALL, entry, arrayOf(entry.userData, inputHandle, mmcHandle)) as Long
                 liveCallbackHandle(newPtr, expectedKind)
-            } finally {
-                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
             }
-        } catch (t: Throwable) {
+
+            finally {
+                if(mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        }
+
+        catch(t: Throwable)
+        {
             0L
         }
     }
@@ -1413,18 +1626,24 @@ object NativeCallbackDispatcher {
      * [com.TTT.Pipe.Pipe.pipeRetryFunction]. Returns null on kind-mismatch
      * / exception / token-not-found.
      */
-    fun fireHandleMmcBool(token: Long, inputHandle: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean? {
+    fun fireHandleMmcBool(token: Long, inputHandle: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_BOOL_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_BOOL_CALLBACK) return null
         return try {
             val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
             try {
                 val result = invokeDowncall(HANDLE_MMC_BOOL_DOWNCALL, entry, arrayOf(entry.userData, inputHandle, mmcHandle)) as Int
                 result != 0
-            } finally {
-                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
             }
-        } catch (t: Throwable) {
+
+            finally {
+                if(mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        }
+
+        catch(t: Throwable)
+        {
             null
         }
     }
@@ -1434,7 +1653,8 @@ object NativeCallbackDispatcher {
      * nullable UTF-8 rejection string. The returned C string is copied without
      * taking ownership across the host/native allocator boundary.
      */
-    fun fireHandleHandleString(token: Long, firstHandle: Long, secondHandle: Long): String? {
+    fun fireHandleHandleString(token: Long, firstHandle: Long, secondHandle: Long): String?
+    {
         return fireHandleHandleString(token, firstHandle, secondHandle, ::readNullTerminatedString)
     }
 
@@ -1444,9 +1664,10 @@ object NativeCallbackDispatcher {
         firstHandle: Long,
         secondHandle: Long,
         copyResult: (Long) -> String?,
-    ): String? {
+    ): String?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_HANDLE_STRING_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.HANDLE_HANDLE_STRING_CALLBACK) return null
         return try {
             withCallbackInvocation(entry) {
                 val resultPtr = (invokeDowncall(
@@ -1456,7 +1677,10 @@ object NativeCallbackDispatcher {
                 ) as MemorySegment).address()
                 copyResult(resultPtr)
             }
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             null
         }
     }
@@ -1465,18 +1689,24 @@ object NativeCallbackDispatcher {
      * Cycle 152: Fire a HANDLE_MMC_VOID_CALLBACK for Pipeline
      * pause/resume/completion callbacks. Returns true on success.
      */
-    fun fireHandleMmcVoid(token: Long, inputHandle: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean {
+    fun fireHandleMmcVoid(token: Long, inputHandle: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_VOID_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_VOID_CALLBACK) return false
         return try {
             val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
             try {
                 invokeDowncall(HANDLE_MMC_VOID_DOWNCALL, entry, arrayOf(entry.userData, inputHandle, mmcHandle))
                 true
-            } finally {
-                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
             }
-        } catch (t: Throwable) {
+
+            finally {
+                if(mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -1486,18 +1716,24 @@ object NativeCallbackDispatcher {
      * [com.TTT.Pipeline.Pipeline.preValidationFunction] which takes a
      * ContextWindow + MiniBank + MMC. Returns true on success.
      */
-    fun fireHandleHandleMmcVoid(token: Long, h1: Long, h2: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean {
+    fun fireHandleHandleMmcVoid(token: Long, h1: Long, h2: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_HANDLE_MMC_VOID_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.HANDLE_HANDLE_MMC_VOID_CALLBACK) return false
         return try {
             val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
             try {
                 invokeDowncall(HANDLE_HANDLE_MMC_VOID_DOWNCALL, entry, arrayOf(entry.userData, h1, h2, mmcHandle))
                 true
-            } finally {
-                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
             }
-        } catch (t: Throwable) {
+
+            finally {
+                if(mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -1508,13 +1744,17 @@ object NativeCallbackDispatcher {
      * handle and returns Unit. Returns true on success, false on
      * kind-mismatch / exception / token-not-found.
      */
-    fun fireHandleVoid(token: Long, inputHandle: Long): Boolean {
+    fun fireHandleVoid(token: Long, inputHandle: Long): Boolean
+    {
         val entry = CallbackRegistry.lookup(token) ?: return false
-        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_VOID_CALLBACK) return false
+        if(entry.kind != CallbackRegistry.CallbackKind.HANDLE_VOID_CALLBACK) return false
         return try {
             invokeDowncall(HANDLE_VOID_DOWNCALL, entry, arrayOf(entry.userData, inputHandle))
             true
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             false
         }
     }
@@ -1525,23 +1765,31 @@ object NativeCallbackDispatcher {
      * state ordinal and a JSON-encoded context map, returns Boolean.
      * Returns null on kind-mismatch / exception / token-not-found.
      */
-    fun fireIntStringBool(token: Long, taskStateOrdinal: Int, contextJson: String?): Boolean? {
+    fun fireIntStringBool(token: Long, taskStateOrdinal: Int, contextJson: String?): Boolean?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.INT_STRING_BOOL_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.INT_STRING_BOOL_CALLBACK) return null
         return try {
-            if (contextJson == null) {
+            if(contextJson == null)
+            {
                 val result = invokeDowncall(INT_STRING_BOOL_DOWNCALL, entry, arrayOf(entry.userData, taskStateOrdinal, MemorySegment.NULL, 0L)) as Int
                 result != 0
-            } else {
+            }
+
+            else
+            {
                 val bytes = contextJson.toByteArray(Charsets.UTF_8)
                 Arena.ofConfined().use { arena ->
                     val seg = arena.allocate(bytes.size.toLong(), 1)
-                    for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                    for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
                     val result = invokeDowncall(INT_STRING_BOOL_DOWNCALL, entry, arrayOf(entry.userData, taskStateOrdinal, seg, bytes.size.toLong())) as Int
                     result != 0
                 }
             }
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             null
         }
     }
@@ -1551,18 +1799,24 @@ object NativeCallbackDispatcher {
      * [com.TTT.Pipeline.Manifold.manifoldInitFunctionRef]. Returns null
      * on kind-mismatch / exception / token-not-found.
      */
-    fun fireMmcHandleBool(token: Long, mmc: com.TTT.Pipe.MultimodalContent?, manifoldHandle: Long): Boolean? {
+    fun fireMmcHandleBool(token: Long, mmc: com.TTT.Pipe.MultimodalContent?, manifoldHandle: Long): Boolean?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.MMC_HANDLE_BOOL_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.MMC_HANDLE_BOOL_CALLBACK) return null
         return try {
             val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
             try {
                 val result = invokeDowncall(MMC_HANDLE_BOOL_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle, manifoldHandle)) as Int
                 result != 0
-            } finally {
-                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
             }
-        } catch (t: Throwable) {
+
+            finally {
+                if(mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        }
+
+        catch(t: Throwable)
+        {
             null
         }
     }
@@ -1573,18 +1827,24 @@ object NativeCallbackDispatcher {
      * [com.TTT.Pipeline.Manifold.failureFunction]. Returns null on
      * kind-mismatch / exception / token-not-found.
      */
-    fun fireMmcHandleHandleBool(token: Long, mmc: com.TTT.Pipe.MultimodalContent?, agentHandle: Long, manifoldHandle: Long): Boolean? {
+    fun fireMmcHandleHandleBool(token: Long, mmc: com.TTT.Pipe.MultimodalContent?, agentHandle: Long, manifoldHandle: Long): Boolean?
+    {
         val entry = CallbackRegistry.lookup(token) ?: return null
-        if (entry.kind != CallbackRegistry.CallbackKind.MMC_HANDLE_HANDLE_BOOL_CALLBACK) return null
+        if(entry.kind != CallbackRegistry.CallbackKind.MMC_HANDLE_HANDLE_BOOL_CALLBACK) return null
         return try {
             val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
             try {
                 val result = invokeDowncall(MMC_HANDLE_HANDLE_BOOL_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle, agentHandle, manifoldHandle)) as Int
                 result != 0
-            } finally {
-                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
             }
-        } catch (t: Throwable) {
+
+            finally {
+                if(mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        }
+
+        catch(t: Throwable)
+        {
             null
         }
     }

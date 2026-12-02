@@ -10,8 +10,10 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * [codexPipe.auth.CodexJwtClaims] parse, [codexPipe.auth.CodexAccountInfo]
  * defaults, and [codexPipe.model.CodexModelCatalog] construction.
  */
-class CodexValuesAbiTest {
-    private fun readJson(doc: String): String {
+class CodexValuesAbiTest
+{
+    private fun readJson(doc: String): String
+    {
         val size = intArrayOf(0)
         val bytes = doc.toByteArray(Charsets.UTF_8)
         val queryStatus = NativeBridge.codexValuesNormalize(bytes, null, size)
@@ -21,13 +23,15 @@ class CodexValuesAbiTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun reject(doc: String, expected: Int) {
+    private fun reject(doc: String, expected: Int)
+    {
         val size = intArrayOf(0)
         assertEquals(expected, NativeBridge.codexValuesNormalize(doc.toByteArray(Charsets.UTF_8), null, size), "expected $expected for: $doc")
     }
 
     @Test
-    fun jwtClaimsParseThroughTheCompanionParser() {
+    fun jwtClaimsParseThroughTheCompanionParser()
+    {
         assumeTrue(TpipeAbiFeature.CODEX, "Codex feature group is disabled")
         val payload = """{"email":"a@b.c","https://api.openai.com/auth.chatgpt_plan_type":"pro","exp":1234567890}"""
         val b64 = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(payload.toByteArray())
@@ -42,7 +46,8 @@ class CodexValuesAbiTest {
     }
 
     @Test
-    fun accountInfoFillsNullablesAndDefaults() {
+    fun accountInfoFillsNullablesAndDefaults()
+    {
         assumeTrue(TpipeAbiFeature.CODEX, "Codex feature group is disabled")
         val full = readJson("""{"op":"accountInfo","accountId":"acc-1","planType":"pro","isFedramp":true,"workspaceId":"ws-1"}""")
         assertTrue(full.contains("\"accountId\":\"acc-1\""), "the account id must round-trip: $full")
@@ -55,7 +60,8 @@ class CodexValuesAbiTest {
     }
 
     @Test
-    fun modelCatalogRoundTripsNestedTiersAndDefaults() {
+    fun modelCatalogRoundTripsNestedTiersAndDefaults()
+    {
         assumeTrue(TpipeAbiFeature.CODEX, "Codex feature group is disabled")
         val out = readJson(
             """{"op":"modelCatalog","fetchedAtMillis":1700000000000,"etag":"e-1","models":[
@@ -79,7 +85,8 @@ class CodexValuesAbiTest {
     }
 
     @Test
-    fun chatResponseQuartetRoundTripsThroughTheGeneratedSerializer() {
+    fun chatResponseQuartetRoundTripsThroughTheGeneratedSerializer()
+    {
         assumeTrue(TpipeAbiFeature.PIPE, "Pipe feature group is disabled")
         val chatJson =
             """{"id":"chatcmpl-1","created":1700000000,"model":"gpt-x",
@@ -107,7 +114,8 @@ class CodexValuesAbiTest {
     }
 
     @Test
-    fun codexConstantsEnumeratesTheTransportContract() {
+    fun codexConstantsEnumeratesTheTransportContract()
+    {
         assumeTrue(TpipeAbiFeature.CODEX, "Codex feature group is disabled")
         val out = readJson("""{"op":"codexConstants"}""")
         assertTrue(out.contains("\"AUTH_BASE_URL\":\"https://auth.openai.com\""), "the auth issuer must round-trip: $out")
@@ -118,7 +126,8 @@ class CodexValuesAbiTest {
     }
 
     @Test
-    fun codexPathsResolveOverrideAndDefaultLocations() {
+    fun codexPathsResolveOverrideAndDefaultLocations()
+    {
         assumeTrue(TpipeAbiFeature.CODEX, "Codex feature group is disabled")
         val overridden = readJson("""{"op":"codexPaths","userHome":"/home/u","environment":{"TPIPE_CODEX_AUTH_FILE":"/opt/tpipe/auth.json","CODEX_HOME":"/opt/codex"}}""")
         assertTrue(overridden.contains("\"tpipeAuthFile\":\"/opt/tpipe/auth.json\""), "the explicit auth-file override must win: $overridden")
@@ -130,7 +139,8 @@ class CodexValuesAbiTest {
     }
 
     @Test
-    fun rejectsUnknownOpsAndNullDocs() {
+    fun rejectsUnknownOpsAndNullDocs()
+    {
         assumeTrue(TpipeAbiFeature.CODEX, "Codex feature group is disabled")
         reject("""{"op":"nope"}""", -1)
         val size = intArrayOf(0)

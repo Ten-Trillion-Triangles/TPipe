@@ -24,18 +24,22 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class MainCatchupSliceEAbiTest {
+class MainCatchupSliceEAbiTest
+{
     @Before
-    fun setUp() {
+    fun setUp()
+    {
         TpipeNative.init(null)
     }
 
     @After
-    fun tearDown() {
+    fun tearDown()
+    {
         TpipeNative.shutdown()
     }
 
-    private fun readStr(fn: (ByteArray?, IntArray) -> Int): Pair<Int, String> {
+    private fun readStr(fn: (ByteArray?, IntArray) -> Int): Pair<Int, String>
+    {
         val buf = ByteArray(16384)
         val sz = intArrayOf(buf.size)
         val rc = fn(buf, sz)
@@ -43,7 +47,8 @@ class MainCatchupSliceEAbiTest {
     }
 
     @Test
-    fun `MultimodalContent forceTargets and gatewayRequests routes round-trip`() {
+    fun `MultimodalContent forceTargets and gatewayRequests routes round-trip`()
+    {
         val mc = MultimodalContent(text = "hello")
         val h = HandleRegistry.allocate(HandleKind.CONTENT, mc)
         try {
@@ -63,13 +68,16 @@ class MainCatchupSliceEAbiTest {
             assertTrue(json3.contains("gate-alpha"))
             assertEquals(0, multimodalContentSetGatewayRequestsJson(h, "[\"gate-beta\"]".toByteArray(), 1))
             assertEquals(-5, multimodalContentRequestGateway(h, "  ".toByteArray()))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(h)
         }
     }
 
     @Test
-    fun `PathRequest gatewayRequest and inputData routes round-trip`() {
+    fun `PathRequest gatewayRequest and inputData routes round-trip`()
+    {
         val pr = PathRequest(pathName = "worker")
         val h = HandleRegistry.allocate(HandleKind.PATH_REQUEST, pr)
         try {
@@ -88,13 +96,16 @@ class MainCatchupSliceEAbiTest {
             val (rc2, data) = readStr { b, s -> pathRequestGetInputDataJson(h, b, s) }
             assertEquals(0, rc2)
             assertTrue(data.contains("42"))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(h)
         }
     }
 
     @Test
-    fun `PumpStation waitUntil cancelAllWait WaitConfiguration rejected flags and gateway prompt work`() {
+    fun `PumpStation waitUntil cancelAllWait WaitConfiguration rejected flags and gateway prompt work`()
+    {
         val ps = PumpStation()
         val h = HandleRegistry.allocate(HandleKind.PUMP_STATION, ps)
         val cfgH = TpipeHandle.fromRaw(pumpStationWaitConfigurationCreate())
@@ -113,20 +124,24 @@ class MainCatchupSliceEAbiTest {
             val (rcWait, waitJson) = readStr { b, s ->
                 pumpStationWaitUntilAllPathsSettledJson(h, "settled-now".toByteArray(), null, 0, 50L, 1, b, s)
             }
+
             assertEquals(0, rcWait)
             assertTrue(waitJson.contains("Resolved"))
 
             val (rcPrompt, prompt) = readStr { b, s -> pumpStationGetDefaultGatewayPrompt(b, s) }
             assertEquals(0, rcPrompt)
             assertTrue(prompt.isNotBlank())
-        } finally {
+        }
+
+        finally {
             pumpStationWaitConfigurationRelease(cfgH)
             HandleRegistry.release(h)
         }
     }
 
     @Test
-    fun `SuperPath bulk paths visibility schema and constants work`() {
+    fun `SuperPath bulk paths visibility schema and constants work`()
+    {
         val sp = SuperPath().apply { pathName = "bundle" }
         val p1 = PathObject().apply { pathName = "alpha"; pathSchema = "{\"type\":\"object\"}" }
         val p2 = PathObject().apply { pathName = "beta" }
@@ -151,7 +166,9 @@ class MainCatchupSliceEAbiTest {
             val (rcConsts, consts) = readStr { b, s -> superPathGetProtocolConstantsJson(b, s) }
             assertEquals(0, rcConsts)
             assertTrue(consts.contains("maxRecursionDepth") && consts.contains("disambiguate"))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(p1H)
             HandleRegistry.release(p2H)
             HandleRegistry.release(spH)
@@ -205,10 +222,14 @@ class MainCatchupSliceEAbiTest {
                         1,
                     ),
                 )
-            } finally {
+            }
+
+            finally {
                 HandleRegistry.release(scopeH)
             }
-        } finally {
+        }
+
+        finally {
             ContextBank.deleteContextWindowSuspend(key, skipRemote = true)
             ContextBank.deleteResourceMetadataSuspend(key, ContextResourceKind.CONTEXT_WINDOW)
             HandleRegistry.release(pipeH)

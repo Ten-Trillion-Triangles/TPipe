@@ -42,7 +42,8 @@ class UtilCloneInstanceTest
     }
 
     @Test
-    fun `cloneInstance preserves deepCopy aliasing when a data class also implements a collection`() {
+    fun `cloneInstance preserves deepCopy aliasing when a data class also implements a collection`()
+    {
         val element = CollectionElement().apply { value = "shared-by-deepCopy" }
         val original = CollectionDataClassHolder().apply {
             value = CollectionDataClass(mutableListOf(element))

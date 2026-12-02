@@ -9,10 +9,12 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * Verifies the AgentCore shell-codec C route reproduces the JVM's exact
  * frame encoding/decoding and status parsing.
  */
-class AgentCoreShellCodecAbiTest {
+class AgentCoreShellCodecAbiTest
+{
     private fun readJson(
         reader: (ByteArray?, IntArray) -> Int,
-    ): String {
+    ): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "shell-codec size query failed")
@@ -22,7 +24,8 @@ class AgentCoreShellCodecAbiTest {
     }
 
     @Test
-    fun encodeProducesChannelPrefixPlusPayload() {
+    fun encodeProducesChannelPrefixPlusPayload()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
@@ -32,6 +35,7 @@ class AgentCoreShellCodecAbiTest {
                     size,
                 )
             }
+
         assertTrue(out.contains("\"channelCode\":1"), "the frame must carry its channel code: $out")
         assertTrue(
             out.contains("\"encodedBase64\":\"AWhp\""),
@@ -41,7 +45,8 @@ class AgentCoreShellCodecAbiTest {
     }
 
     @Test
-    fun decodeRetainsTheCloseChannel() {
+    fun decodeRetainsTheCloseChannel()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
@@ -51,12 +56,14 @@ class AgentCoreShellCodecAbiTest {
                     size,
                 )
             }
+
         assertTrue(out.contains("\"channelCode\":255"), "a close frame must decode to channel 255: $out")
         assertTrue(out.contains("\"payloadBase64\":\"eg==\""), "the payload bytes must survive the decode: $out")
     }
 
     @Test
-    fun statusParsesJsonAndPlainTextPayloads() {
+    fun statusParsesJsonAndPlainTextPayloads()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val json =
             readJson { buffer, size ->
@@ -66,6 +73,7 @@ class AgentCoreShellCodecAbiTest {
                     size,
                 )
             }
+
         assertTrue(json.contains("\"status\":\"done\""), "the JSON payload must parse the status: $json")
         assertTrue(json.contains("\"exitCode\":0"), "the JSON payload must parse the exit code: $json")
         assertTrue(json.contains("\"message\":\"ok\""), "the JSON payload must parse the message: $json")
@@ -78,12 +86,14 @@ class AgentCoreShellCodecAbiTest {
                     size,
                 )
             }
+
         assertTrue(plain.contains("\"status\":\"plain-text\""), "a plain payload must become the status: $plain")
         assertTrue(plain.contains("\"exitCode\":null"), "a plain payload must leave the exit code absent: $plain")
     }
 
     @Test
-    fun shellCodecRejectsNullDocument() {
+    fun shellCodecRejectsNullDocument()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(

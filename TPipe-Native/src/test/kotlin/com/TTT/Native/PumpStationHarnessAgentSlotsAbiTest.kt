@@ -9,9 +9,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicInteger
 
-class PumpStationHarnessAgentSlotsAbiTest {
+class PumpStationHarnessAgentSlotsAbiTest
+{
     @Test
-    fun `slots json propagates failure to materialize a direct agent handle`() {
+    fun `slots json propagates failure to materialize a direct agent handle`()
+    {
         assertTrue(TpipeNative.init(TpipeInitOptions(maxHandles = 1L)))
         try {
             val agent = Pipeline()
@@ -31,13 +33,16 @@ class PumpStationHarnessAgentSlotsAbiTest {
             assertEquals(0, bufferSize[0])
             assertEquals(1, HandleRegistry.size())
             assertNull(HandleRegistry.findByTarget(agent))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `slots json does not strand handles when a later slot exceeds capacity`() {
+    fun `slots json does not strand handles when a later slot exceeds capacity`()
+    {
         assertTrue(TpipeNative.init(TpipeInitOptions(maxHandles = 2L)))
         try {
             val firstAgent = Pipeline()
@@ -46,6 +51,7 @@ class PumpStationHarnessAgentSlotsAbiTest {
                 addHarnessAgent(firstAgent)
                 addHarnessAgent(secondAgent)
             }
+
             val stationHandle = HandleRegistry.allocate(HandleKind.PUMP_STATION, station)
             assertFalse(stationHandle.isNull)
             assertEquals(1, HandleRegistry.size())
@@ -64,17 +70,21 @@ class PumpStationHarnessAgentSlotsAbiTest {
             assertEquals(1, HandleRegistry.size())
             assertNull(HandleRegistry.findByTarget(firstAgent))
             assertNull(HandleRegistry.findByTarget(secondAgent))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `slots json accepts a live handle with the sign bit set`() {
+    fun `slots json accepts a live handle with the sign bit set`()
+    {
         assertTrue(TpipeNative.init(TpipeInitOptions(maxHandles = 2L)))
         val generationField = HandleRegistry::class.java.getDeclaredField("generation").apply {
             isAccessible = true
         }
+
         val generation = generationField.get(HandleRegistry) as AtomicInteger
         val originalGeneration = generation.get()
         try {
@@ -107,14 +117,17 @@ class PumpStationHarnessAgentSlotsAbiTest {
             assertTrue(agentHandle < 0L)
             val json = String(buffer, 0, bufferSize[0] - 1, Charsets.UTF_8)
             assertTrue(json.contains("\"agentHandle\":$agentHandle"), json)
-        } finally {
+        }
+
+        finally {
             generation.set(originalGeneration)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `slots json length failure does not strand newly materialized handles`() {
+    fun `slots json length failure does not strand newly materialized handles`()
+    {
         assertTrue(TpipeNative.init(TpipeInitOptions(maxHandles = 2L, maxStringLength = 1L)))
         try {
             val agent = Pipeline()
@@ -136,7 +149,9 @@ class PumpStationHarnessAgentSlotsAbiTest {
             assertEquals(0, bufferSize[0])
             assertEquals(1, HandleRegistry.size())
             assertNull(HandleRegistry.findByTarget(agent))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

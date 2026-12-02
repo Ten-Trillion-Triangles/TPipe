@@ -62,27 +62,33 @@ class OverloadedBoundReceiver
     fun choose(value: String): String = "string:$value"
 }
 
-private class RecordingMcpTransport : AbstractTransport() {
+private class RecordingMcpTransport : AbstractTransport()
+{
     val sentMessages = mutableListOf<Pair<JSONRPCMessage, TransportSendOptions?>>()
     var closeCount: Int = 0
         private set
 
-    override suspend fun start() {
+    override suspend fun start()
+    {
     }
 
-    override suspend fun send(message: JSONRPCMessage, options: TransportSendOptions?) {
+    override suspend fun send(message: JSONRPCMessage, options: TransportSendOptions?)
+    {
         sentMessages += message to options
-        if (message is JSONRPCRequest) {
+        if(message is JSONRPCRequest)
+        {
             emit(JSONRPCResponse(id = message.id, result = EmptyResult()))
         }
     }
 
-    override suspend fun close() {
+    override suspend fun close()
+    {
         closeCount += 1
         invokeOnCloseCallback()
     }
 
-    suspend fun emit(message: JSONRPCMessage) {
+    suspend fun emit(message: JSONRPCMessage)
+    {
         _onMessage(message)
     }
 }
@@ -95,9 +101,11 @@ private class RecordingMcpTransport : AbstractTransport() {
  * The C test (`test/native/c/test_tpipe_abi.c`) is the gate; this is the
  * fast feedback loop during development.
  */
-class NativeBridgeTest {
+class NativeBridgeTest
+{
 
-    private fun readContentText(handle: TpipeHandle): String {
+    private fun readContentText(handle: TpipeHandle): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, NativeBridge.contentGetText(handle, null, size))
         val buffer = ByteArray(size[0])
@@ -105,7 +113,8 @@ class NativeBridgeTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String {
+    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -144,7 +153,8 @@ class NativeBridgeTest {
         private val transformationResultHandle = AtomicReference<Long?>(null)
 
         @JvmStatic
-        fun executionFunctionCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment {
+        fun executionFunctionCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment
+        {
             executionCallbackPayload.set(
                 argument.reinterpret(length).toArray(ValueLayout.JAVA_BYTE).toString(Charsets.UTF_8),
             )
@@ -157,14 +167,16 @@ class NativeBridgeTest {
             taskState: Int,
             argument: MemorySegment,
             length: Long,
-        ): Int {
+        ): Int
+        {
             val context = argument.reinterpret(length).toArray(ValueLayout.JAVA_BYTE).toString(Charsets.UTF_8)
             revealCallbackPayload.set("$taskState:$context")
             return 1
         }
 
         @JvmStatic
-        fun nullableBoolStringCallback(token: Long, argument: MemorySegment, length: Long): Int {
+        fun nullableBoolStringCallback(token: Long, argument: MemorySegment, length: Long): Int
+        {
             nullableCallbackArguments.set(listOf(argument.address(), length))
             return 1
         }
@@ -175,7 +187,8 @@ class NativeBridgeTest {
             mmcHandle: Long,
             argument: MemorySegment,
             length: Long,
-        ) {
+        )
+        {
             nullableCallbackArguments.set(listOf(mmcHandle, argument.address(), length))
         }
 
@@ -185,20 +198,23 @@ class NativeBridgeTest {
             taskState: Int,
             argument: MemorySegment,
             length: Long,
-        ): Int {
+        ): Int
+        {
             nullableCallbackArguments.set(listOf(taskState.toLong(), argument.address(), length))
             return 1
         }
 
         @JvmStatic
-        fun eventObserverCallback(token: Long, argument: MemorySegment, length: Long) {
+        fun eventObserverCallback(token: Long, argument: MemorySegment, length: Long)
+        {
             eventCallbackPayload.set(
                 argument.reinterpret(length).toArray(ValueLayout.JAVA_BYTE).toString(Charsets.UTF_8),
             )
         }
 
         @JvmStatic
-        fun externalContextCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment {
+        fun externalContextCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment
+        {
             externalContextCallbackPayload.set(
                 argument.reinterpret(length).toArray(ValueLayout.JAVA_BYTE).toString(Charsets.UTF_8),
             )
@@ -211,7 +227,8 @@ class NativeBridgeTest {
         }
 
         @JvmStatic
-        fun contextBankRetrievalCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment {
+        fun contextBankRetrievalCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment
+        {
             contextBankRetrievalCallbackPayload.set(
                 argument.reinterpret(length).toArray(ValueLayout.JAVA_BYTE).toString(Charsets.UTF_8),
             )
@@ -222,11 +239,13 @@ class NativeBridgeTest {
             response.forEachIndexed { index, byte ->
                 writable.set(ValueLayout.JAVA_BYTE, index.toLong(), byte)
             }
+
             return result
         }
 
         @JvmStatic
-        fun contextBankWriteBackCallback(token: Long, argument: MemorySegment, length: Long): Int {
+        fun contextBankWriteBackCallback(token: Long, argument: MemorySegment, length: Long): Int
+        {
             contextBankWriteBackCallbackPayload.set(
                 argument.reinterpret(length).toArray(ValueLayout.JAVA_BYTE).toString(Charsets.UTF_8),
             )
@@ -234,14 +253,16 @@ class NativeBridgeTest {
         }
 
         @JvmStatic
-        fun contextBankMutationCallback(token: Long, contextHandle: Long) {
+        fun contextBankMutationCallback(token: Long, contextHandle: Long)
+        {
             val handle = TpipeHandle.fromRaw(contextHandle)
             assertEquals(0, NativeBridge.contextAddElement(handle, "abi-callback"))
             assertEquals(0, NativeBridge.contextWindowSetVersion(handle, 42L))
         }
 
         @JvmStatic
-        fun throwableCallback(token: Long, mmcHandle: Long, throwableHandle: Long) {
+        fun throwableCallback(token: Long, mmcHandle: Long, throwableHandle: Long)
+        {
             val classSize = intArrayOf(0)
             val messageSize = intArrayOf(0)
             NativeBridge.throwableGetClassName(throwableHandle, null, classSize)
@@ -281,7 +302,8 @@ class NativeBridgeTest {
             throwableHandle: Long,
             argument: MemorySegment,
             length: Long,
-        ) {
+        )
+        {
             val classSize = intArrayOf(0)
             NativeBridge.throwableGetClassName(throwableHandle, null, classSize)
             val classBuffer = ByteArray(classSize[0])
@@ -297,7 +319,8 @@ class NativeBridgeTest {
             token: Long,
             argument: MemorySegment,
             length: Long,
-        ): MemorySegment {
+        ): MemorySegment
+        {
             pumpStationContentCallbackPayload.set(
                 argument.reinterpret(length).toArray(ValueLayout.JAVA_BYTE).toString(Charsets.UTF_8),
             )
@@ -309,17 +332,20 @@ class NativeBridgeTest {
         }
 
         @JvmStatic
-        fun pumpStationTruncatedCallback(token: Long, wasTruncated: Int, remaining: Int) {
+        fun pumpStationTruncatedCallback(token: Long, wasTruncated: Int, remaining: Int)
+        {
             pumpStationTruncatedCallbackPayload.set("$wasTruncated:$remaining")
         }
 
         @JvmStatic
-        fun mcpSessionLifecycleCallback(token: Long) {
+        fun mcpSessionLifecycleCallback(token: Long)
+        {
             mcpSessionLifecycleCallbackCount.incrementAndGet()
         }
 
         @JvmStatic
-        fun prePruneTransformCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment {
+        fun prePruneTransformCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment
+        {
             val input = argument.reinterpret(length).toArray(ValueLayout.JAVA_BYTE).toString(Charsets.UTF_8)
             assertTrue(input.startsWith("["), "pre-prune callback must receive a JSON list")
             val response = "[]\u0000".toByteArray(Charsets.UTF_8)
@@ -330,12 +356,14 @@ class NativeBridgeTest {
         }
 
         @JvmStatic
-        fun outputCaptureCallback(token: Long, contentHandle: Long) {
+        fun outputCaptureCallback(token: Long, contentHandle: Long)
+        {
             outputCaptureHandle.set(contentHandle)
         }
 
         @JvmStatic
-        fun functionCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment {
+        fun functionCallback(token: Long, argument: MemorySegment, length: Long): MemorySegment
+        {
             val payload = argument.reinterpret(length).toArray(ValueLayout.JAVA_BYTE).toString(Charsets.UTF_8)
             functionCallbackPayload.set(payload)
             val response = "handled:$payload\u0000".toByteArray(Charsets.UTF_8)
@@ -346,14 +374,16 @@ class NativeBridgeTest {
         }
 
         @JvmStatic
-        fun callbackResultDeallocator(result: MemorySegment, userData: MemorySegment) {
+        fun callbackResultDeallocator(result: MemorySegment, userData: MemorySegment)
+        {
             callbackResultDeallocatorCalls.incrementAndGet()
             callbackResultDeallocatorUserData.set(userData.address())
             libcFree.invokeWithArguments(result)
         }
 
         @JvmStatic
-        fun transformationCallback(token: Long, inputHandle: Long): Long {
+        fun transformationCallback(token: Long, inputHandle: Long): Long
+        {
             val result = HandleRegistry.allocate(
                 HandleKind.CONTENT,
                 com.TTT.Pipe.MultimodalContent(text = "native-transformed"),
@@ -365,19 +395,22 @@ class NativeBridgeTest {
         private val wrongKindCallbackResultHandle = AtomicReference<Long?>(null)
 
         @JvmStatic
-        fun wrongKindTransformationCallback(token: Long, inputHandle: Long): Long {
+        fun wrongKindTransformationCallback(token: Long, inputHandle: Long): Long
+        {
             val result = HandleRegistry.allocate(HandleKind.PIPELINE, Any())
             wrongKindCallbackResultHandle.set(result.raw)
             return result.raw
         }
 
         @JvmStatic
-        fun userDataStreamingCallback(userData: Long, argument: MemorySegment, length: Long) {
+        fun userDataStreamingCallback(userData: Long, argument: MemorySegment, length: Long)
+        {
             callbackUserData.set(userData)
         }
 
         @JvmStatic
-        fun pcpTaskCallback(token: Long): MemorySegment {
+        fun pcpTaskCallback(token: Long): MemorySegment
+        {
             val response = "pool-result\u0000".toByteArray(Charsets.UTF_8)
             val result = libcMalloc.invokeWithArguments(response.size.toLong()) as MemorySegment
             val writable = result.reinterpret(response.size.toLong())
@@ -386,7 +419,8 @@ class NativeBridgeTest {
         }
 
         @JvmStatic
-        fun admissionFilterCallback(token: Long, sourceHandle: Long, listingHandle: Long): MemorySegment {
+        fun admissionFilterCallback(token: Long, sourceHandle: Long, listingHandle: Long): MemorySegment
+        {
             val sourceEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(sourceHandle))
             val listingEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(listingHandle))
             admissionFilterCallbackPayload.set(
@@ -401,7 +435,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `feature gate returns disabled when feature is off`() {
+    fun `feature gate returns disabled when feature is off`()
+    {
         // For cycle 1 PIPE and PIPELINE are always on, so requirePipe returns 0.
         // We can't toggle them at runtime; we just verify the function returns
         // an integer in the valid range.
@@ -410,7 +445,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `pipe create and release round-trips through the handle registry`() {
+    fun `pipe create and release round-trips through the handle registry`()
+    {
         TpipeNative.init(null)
         try {
             val handle = NativeBridge.createPipe()
@@ -424,13 +460,16 @@ class NativeBridgeTest {
             val rc = NativeBridge.releasePipe(handle)
             assertEquals(0, rc, "release should return 0")
             assertNull(HandleRegistry.lookup(handle), "released handle must not resolve")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `pipe name getter and setter round-trip`() {
+    fun `pipe name getter and setter round-trip`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createPipe()
@@ -450,13 +489,16 @@ class NativeBridgeTest {
             assertEquals("round-trip-pipe", text)
 
             NativeBridge.releasePipe(pipe)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `pipe fluent mutators retain original side effects through the ABI bridge`() {
+    fun `pipe fluent mutators retain original side effects through the ABI bridge`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createPipe()
@@ -600,13 +642,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releasePipeline(pipeline))
             assertEquals(0, NativeBridge.releasePipe(child))
             assertEquals(0, NativeBridge.releasePipe(pipe))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Pipe cleanup hooks preserve provider dispatch and content identity`() {
+    fun `Pipe cleanup hooks preserve provider dispatch and content identity`()
+    {
         TpipeNative.init(null)
         try {
             val dummy = NativeBridge.createPipe()
@@ -771,13 +816,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseGenericOpenAIPipe(generic))
             assertEquals(0, NativeBridge.releasePipe(dummy))
             assertEquals(0, NativeBridge.releaseContent(content))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `DistributionGrid multimodal route returns independently owned content`() {
+    fun `DistributionGrid multimodal route returns independently owned content`()
+    {
         TpipeNative.init(null)
         try {
             val grid = NativeBridge.createDistributionGrid()
@@ -792,13 +840,16 @@ class NativeBridgeTest {
             assertEquals("grid input", readContentText(content))
             assertEquals(0, NativeBridge.releaseContent(content))
             assertEquals(0, NativeBridge.releaseDistributionGrid(grid))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `AgentDescriptor and Pipe P2P list retain the complete serializable shape`() {
+    fun `AgentDescriptor and Pipe P2P list retain the complete serializable shape`()
+    {
         TpipeNative.init(null)
         try {
             val descriptor = NativeBridge.createAgentDescriptor()
@@ -834,13 +885,16 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.releasePipe(pipe))
             assertEquals(0, NativeBridge.releaseAgentDescriptor(descriptor))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Pipe utility entrypoints preserve JVM token truncation attachment and PCP behavior`() {
+    fun `Pipe utility entrypoints preserve JVM token truncation attachment and PCP behavior`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createPipe()
@@ -934,19 +988,23 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseContextWindow(context))
             assertEquals(0, NativeBridge.releaseContent(content))
             assertEquals(0, NativeBridge.releasePipe(pipe))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `ContextWindow selection routes preserve synchronous and suspend JVM behavior`() {
+    fun `ContextWindow selection routes preserve synchronous and suspend JVM behavior`()
+    {
         TpipeNative.init(null)
         try {
             val context = NativeBridge.createContextWindow()
             assertEquals(0, NativeBridge.contextAddLoreBook(context, "alpha", "alpha context", 10))
 
-            fun readJson(route: (ByteArray, ByteArray?, IntArray) -> Int, request: String): String {
+            fun readJson(route: (ByteArray, ByteArray?, IntArray) -> Int, request: String): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, route(request.toByteArray(), null, size))
                 val buffer = ByteArray(size[0])
@@ -1160,13 +1218,16 @@ class NativeBridgeTest {
                 intArrayOf(0),
             ))
             assertEquals(0, NativeBridge.releaseContextWindow(context))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `ContextLock complete overloads preserve JVM lock and mutex semantics`() {
+    fun `ContextLock complete overloads preserve JVM lock and mutex semantics`()
+    {
         TpipeNative.init(null)
         try {
             assertEquals(0, NativeBridge.contextLockClearAllLocks())
@@ -1234,13 +1295,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.contextLockRemoveLockWithSkipRemote("abi-callback-lock".toByteArray(), 1))
             assertEquals(0, NativeBridge.contextLockClearAllLocks())
             assertEquals(0, NativeBridge.releaseContextWindow(context))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MetadataBank complete blocking and suspend surface preserves JVM state`() {
+    fun `MetadataBank complete blocking and suspend surface preserves JVM state`()
+    {
         TpipeNative.init(null)
         try {
             assertEquals(0, NativeBridge.metadataBankClear())
@@ -1263,6 +1327,7 @@ class NativeBridgeTest {
             val merged = readNativeString { buffer, size ->
                 NativeBridge.metadataBankGetMetaJson("abi-meta".toByteArray(), buffer, size)
             }
+
             assertTrue(merged.contains("alpha") && merged.contains("beta"))
 
             assertEquals(0, NativeBridge.metadataBankSwapMeta("abi-meta".toByteArray()))
@@ -1282,6 +1347,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(pulled.contains("seed") && pulled.contains("alpha") && pulled.contains("beta"))
             val pulledSuspend = readNativeString { buffer, size ->
                 NativeBridge.metadataBankPullMetaPageKeysIntoSuspendJson(
@@ -1290,6 +1356,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(pulledSuspend.contains("alpha"))
             assertTrue(readNativeString { buffer, size -> NativeBridge.metadataBankKeysJson(buffer, size) }.contains("abi-meta"))
             assertTrue(readNativeString { buffer, size -> NativeBridge.metadataBankKeysSuspendJson(buffer, size) }.contains("abi-meta"))
@@ -1313,13 +1380,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.metadataBankSetMetaJson("abi-delete".toByteArray(), "{\"x\":1}".toByteArray()))
             assertEquals(1, NativeBridge.metadataBankDeleteSuspend("abi-delete".toByteArray()))
             assertEquals(0, NativeBridge.metadataBankDelete("abi-delete".toByteArray()))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PipeSettings ABI snapshot and apply preserve detached serializable state`() {
+    fun `PipeSettings ABI snapshot and apply preserve detached serializable state`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createPipe()
@@ -1361,13 +1431,16 @@ class NativeBridgeTest {
             assertEquals(-5, NativeBridge.pipeApplySettingsJson(pipe, "not-json".toByteArray()))
             assertEquals(-2, NativeBridge.pipeGetSettingsJson(TpipeHandle.fromRaw(0xdeadbeefL), null, intArrayOf(0)))
             assertEquals(0, NativeBridge.releasePipe(pipe))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Tuner ABI runs the provider search and returns complete settings JSON`() {
+    fun `Tuner ABI runs the provider search and returns complete settings JSON`()
+    {
         TpipeNative.init(null)
         try {
             assertEquals(-5, NativeBridge.tunerRunJson("hello".toByteArray(), 0, null, intArrayOf(0)))
@@ -1379,13 +1452,16 @@ class NativeBridgeTest {
             val json = String(buffer, 0, size[0] - 1, Charsets.UTF_8)
             assertTrue(json.contains("countSubWordsInFirstWord"))
             assertTrue(json.contains("tokenCountingBias"))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Dictionary utility routes preserve provider truncation and chunking behavior`() {
+    fun `Dictionary utility routes preserve provider truncation and chunking behavior`()
+    {
         TpipeNative.init(null)
         try {
             val settings = NativeBridge.createTruncationSettings()
@@ -1396,6 +1472,7 @@ class NativeBridgeTest {
             val instanceJson = readNativeString { buffer, size ->
                 NativeBridge.dictionaryGetDefaultInstanceJson(buffer, size)
             }
+
             assertTrue(instanceJson.contains("words"))
             val resolvedJson = readNativeString { buffer, size -> NativeBridge.dictionaryResolveJson(settings, buffer, size) }
             assertTrue(resolvedJson.contains("wordsSet"))
@@ -1406,6 +1483,7 @@ class NativeBridgeTest {
             val textResult = readNativeString { buffer, size ->
                 NativeBridge.dictionaryTruncateTextJson(textRequest, buffer, size)
             }
+
             val expectedText = com.TTT.Context.Dictionary.truncate(
                 text = "alpha beta gamma",
                 windowSize = 2,
@@ -1419,6 +1497,7 @@ class NativeBridgeTest {
             val messagesResult = readNativeString { buffer, size ->
                 NativeBridge.dictionaryTruncateMessagesJson(messagesRequest, buffer, size)
             }
+
             assertEquals(
                 Json.parseToJsonElement(com.TTT.Util.serialize(com.TTT.Context.Dictionary.truncate(
                     listOf("one", "two", "three"),
@@ -1486,13 +1565,16 @@ class NativeBridgeTest {
             )
             assertEquals(-5, NativeBridge.dictionaryTruncateTextJson("not-json".toByteArray(), null, intArrayOf(0)))
             assertEquals(0, NativeBridge.releaseTruncationSettings(settings))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Bedrock performance configuration invokes the provider public method`() {
+    fun `Bedrock performance configuration invokes the provider public method`()
+    {
         TpipeNative.init(null)
         try {
             val bedrock = NativeBridge.createBedrockPipe()
@@ -1516,13 +1598,16 @@ class NativeBridgeTest {
            assertEquals(-5, bedrockPipeSetPerformanceConfig(bedrock, "invalid".toByteArray()))
             assertEquals(-2, bedrockPipeSetPerformanceConfig(TpipeHandle.fromRaw(0xdeadbeefL), "standard".toByteArray()))
             assertEquals(0, NativeBridge.releaseBedrockPipe(bedrock))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `HashedPassword helpers preserve provider URL-safe and legacy base64 behavior`() {
+    fun `HashedPassword helpers preserve provider URL-safe and legacy base64 behavior`()
+    {
         TpipeNative.init(null)
         try {
             val raw = byteArrayOf(0xfb.toByte(), 0xef.toByte(), 0xff.toByte())
@@ -1537,13 +1622,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.hashedPasswordDecode("++//".toByteArray(), decoded, decodedSize))
             assertArrayEquals(raw, decoded)
             assertEquals(raw.size, decodedSize[0])
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `TraceServer public helper methods stay provider authoritative`() {
+    fun `TraceServer public helper methods stay provider authoritative`()
+    {
         TpipeNative.init(null)
         try {
             assertEquals(1, NativeBridge.corsConfigIsWildcardJson("{\"allowedHosts\":[\"*\"]}".toByteArray()))
@@ -1569,13 +1657,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.traceServerConfigGetJson(legacy, json, size))
             assertTrue(String(json, 0, size[0] - 1, Charsets.UTF_8).contains("0.0.0.0"))
             assertEquals(0, NativeBridge.releaseTraceServerConfig(legacy))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `TraceServer tenant rate bucket retains provider mutable-list behavior`() {
+    fun `TraceServer tenant rate bucket retains provider mutable-list behavior`()
+    {
         TpipeNative.init(null)
         try {
             val bucket = NativeBridge.traceServerRegistryTenantRateBucket("abi-cycle-368".toByteArray())
@@ -1594,13 +1685,16 @@ class NativeBridgeTest {
             assertEquals(-5, NativeBridge.traceServerRateBucketRemoveAt(bucket, 9))
             assertEquals(-2, NativeBridge.traceServerRateBucketSize(TpipeHandle.fromRaw(0xdeadbeefL)))
             assertEquals(0, NativeBridge.traceServerRateBucketRelease(bucket))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `TraceServer registry collections retain provider map and set behavior`() {
+    fun `TraceServer registry collections retain provider map and set behavior`()
+    {
         TpipeNative.init(null)
         try {
             val sessions = NativeBridge.traceServerRegistrySessionsFor("abi-cycle-369".toByteArray())
@@ -1650,13 +1744,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.traceServerWebSocketSetRelease(connections))
             assertEquals(0, NativeBridge.traceServerRegistryRemoveConnection(session, "abi-cycle-369".toByteArray()))
             assertEquals(0, NativeBridge.releaseTraceServerWebSocketSession(session))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `TraceServer registry configuration preserves provider state and callback nullability`() {
+    fun `TraceServer registry configuration preserves provider state and callback nullability`()
+    {
         TpipeNative.init(null)
         try {
             assertEquals(0, NativeBridge.traceServerRegistrySetAuthMode("BOTH".toByteArray()))
@@ -1721,18 +1818,22 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.traceServerRegistryUseInMemoryStore(10))
             assertEquals(0, NativeBridge.traceServerRegistrySetAuthMode("KEY".toByteArray()))
             assertEquals(0, NativeBridge.traceServerRegistrySetAuthConfigJson("{}".toByteArray()))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `TraceServer public constants preserve provider values`() {
+    fun `TraceServer public constants preserve provider values`()
+    {
         TpipeNative.init(null)
         try {
             assertEquals(500, NativeBridge.inMemoryTraceStoreMaxLimit())
 
-            fun readString(read: (ByteArray?, IntArray) -> Int): String {
+            fun readString(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -1748,13 +1849,16 @@ class NativeBridgeTest {
                 readString(NativeBridge::pbkdf2PasswordHasherAlgorithm),
             )
             assertEquals("default", readString(NativeBridge::traceStoreDefaultTenant))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `TraceServer broadcast scope remains provider owned`() {
+    fun `TraceServer broadcast scope remains provider owned`()
+    {
         TpipeNative.init(null)
         try {
             val scope = NativeBridge.traceServerRegistryGetBroadcastScope()
@@ -1762,23 +1866,29 @@ class NativeBridgeTest {
             assertTrue(NativeBridge.traceServerCoroutineScopeIsActive(scope) in 0..1)
             assertEquals(0, NativeBridge.traceServerCoroutineScopeRelease(scope))
             assertEquals(-2, NativeBridge.traceServerCoroutineScopeIsActive(scope))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `TraceServer deprecated traces getter preserves provider throwing contract`() {
+    fun `TraceServer deprecated traces getter preserves provider throwing contract`()
+    {
         TpipeNative.init(null)
         try {
             assertEquals(-1, NativeBridge.traceServerRegistryGetTraces())
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `TraceServer legacy mutable config preserves provider singleton state`() {
+    fun `TraceServer legacy mutable config preserves provider singleton state`()
+    {
         TpipeNative.init(null)
         val originalPort = NativeBridge.traceServerConfigLegacyGetPort()
         val hostSize = intArrayOf(0)
@@ -1806,7 +1916,9 @@ class NativeBridgeTest {
             assertTrue(bridgedJson.contains("\"port\":9191"))
             assertTrue(bridgedJson.contains("\"host\":\"abi-cycle-373\""))
             assertEquals(0, NativeBridge.releaseTraceServerConfig(bridged))
-        } finally {
+        }
+
+        finally {
             NativeBridge.traceServerConfigLegacySetPort(originalPort)
             NativeBridge.traceServerConfigLegacySetHost(originalHost.toByteArray())
             TpipeNative.shutdown()
@@ -1814,7 +1926,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `buffer too small returns BUFFER_TOO_SMALL and required size`() {
+    fun `buffer too small returns BUFFER_TOO_SMALL and required size`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createPipe()
@@ -1827,13 +1940,16 @@ class NativeBridgeTest {
             assertTrue(sizeHolder[0] > 2, "required size should be reported as larger than the buffer")
 
             NativeBridge.releasePipe(pipe)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `pipeline create and add round-trips through the handle registry`() {
+    fun `pipeline create and add round-trips through the handle registry`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createPipe()
@@ -1858,21 +1974,26 @@ class NativeBridgeTest {
             NativeBridge.releasePipeline(pipeline)
             NativeBridge.releasePipe(pipe)
             NativeBridge.releasePipe(pipelineAsPipe)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `pipeline public surface routes preserve JVM helper behavior`() {
+    fun `pipeline public surface routes preserve JVM helper behavior`()
+    {
         TpipeNative.init(null)
-        fun readString(getter: (ByteArray?, IntArray) -> Int): String {
+        fun readString(getter: (ByteArray?, IntArray) -> Int): String
+        {
             val required = intArrayOf(0)
             assertEquals(0, getter(null, required))
             val bytes = ByteArray(required[0])
             assertEquals(0, getter(bytes, intArrayOf(bytes.size)))
             return String(bytes, 0, required[0] - 1, Charsets.UTF_8)
         }
+
         var pipeline = TpipeHandle.NULL
         var first = TpipeHandle.NULL
         var second = TpipeHandle.NULL
@@ -1944,44 +2065,53 @@ class NativeBridgeTest {
             assertTrue(NativeBridge.pipelineCanPause(pipeline) >= 0)
             assertEquals(-5, NativeBridge.pipelineSetPausePoint(pipeline, 99))
             assertEquals(0, NativeBridge.pipelineResume(pipeline))
-        } finally {
-            if (!content.isNull) NativeBridge.releaseContent(content)
-            if (!miniBank.isNull) NativeBridge.releaseMiniBank(miniBank)
-            if (!context.isNull) NativeBridge.releaseContextWindow(context)
-            if (!second.isNull) NativeBridge.releasePipe(second)
-            if (!first.isNull) NativeBridge.releasePipe(first)
-            if (!pipeline.isNull) NativeBridge.releasePipeline(pipeline)
+        }
+
+        finally {
+            if(!content.isNull) NativeBridge.releaseContent(content)
+            if(!miniBank.isNull) NativeBridge.releaseMiniBank(miniBank)
+            if(!context.isNull) NativeBridge.releaseContextWindow(context)
+            if(!second.isNull) NativeBridge.releasePipe(second)
+            if(!first.isNull) NativeBridge.releasePipe(first)
+            if(!pipeline.isNull) NativeBridge.releasePipeline(pipeline)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `release on stale handle returns INVALID_HANDLE`() {
+    fun `release on stale handle returns INVALID_HANDLE`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createPipe()
             NativeBridge.releasePipe(pipe)
             val secondReleaseRc = NativeBridge.releasePipe(pipe)
             assertEquals(-2, secondReleaseRc, "second release should be TPIPE_ERR_INVALID_HANDLE")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `invalid handle bits fail lookup`() {
+    fun `invalid handle bits fail lookup`()
+    {
         TpipeNative.init(null)
         try {
             val bogus = TpipeHandle.fromRaw(0xdeadbeefL)
             val entry = HandleRegistry.lookup(bogus)
             assertNull(entry, "garbage handle should not resolve")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `callback registration round-trips and release cleans up`() {
+    fun `callback registration round-trips and release cleans up`()
+    {
         TpipeNative.init(null)
         try {
             // Use a static address as a fake function pointer. We're only testing
@@ -2002,13 +2132,16 @@ class NativeBridgeTest {
             val released = CallbackRegistry.release(token)
             assertTrue(released, "release should succeed")
             assertNull(CallbackRegistry.lookup(token), "released token should not resolve")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `callback dispatch passes original user data rather than registration token`() {
+    fun `callback dispatch passes original user data rather than registration token`()
+    {
         Arena.ofShared().use { arena ->
             val callbackMethod = MethodHandles.lookup().findStatic(
                 NativeBridgeTest::class.java,
@@ -2035,13 +2168,16 @@ class NativeBridgeTest {
                 callbackUserData.set(null)
                 assertTrue(NativeCallbackDispatcher.fireStreamingText(token, "payload"))
                 assertEquals(userData, callbackUserData.get())
-            } finally {
+            }
+
+            finally {
                 CallbackRegistry.release(token)
         }
     }
 
     @Test
-    fun `ContextBank routes preserve explicit storage and todo-list operations`() {
+    fun `ContextBank routes preserve explicit storage and todo-list operations`()
+    {
         TpipeNative.init(null)
         val key = "abi-context-bank-${System.nanoTime()}"
         val todoKey = "abi-todo-bank-${System.nanoTime()}"
@@ -2113,7 +2249,9 @@ class NativeBridgeTest {
             assertEquals("http://127.0.0.1:1", com.TTT.Config.TPipeConfig.remoteMemoryUrl)
             assertEquals("native-token", com.TTT.Config.TPipeConfig.remoteMemoryAuthToken)
             assertTrue(com.TTT.Config.TPipeConfig.useRemoteMemoryGlobally)
-        } finally {
+        }
+
+        finally {
             com.TTT.Config.TPipeConfig.remoteMemoryEnabled = previousRemoteEnabled
             com.TTT.Config.TPipeConfig.remoteMemoryUrl = previousRemoteUrl
             com.TTT.Config.TPipeConfig.remoteMemoryAuthToken = previousRemoteToken
@@ -2123,7 +2261,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `native lifecycle preserves pre-existing JVM remote-memory configuration`() {
+    fun `native lifecycle preserves pre-existing JVM remote-memory configuration`()
+    {
         val previousRemoteEnabled = com.TTT.Config.TPipeConfig.remoteMemoryEnabled
         com.TTT.Config.TPipeConfig.remoteMemoryEnabled = true
         try {
@@ -2131,14 +2270,17 @@ class NativeBridgeTest {
             assertTrue(com.TTT.Config.TPipeConfig.remoteMemoryEnabled)
             assertTrue(TpipeNative.shutdown())
             assertTrue(com.TTT.Config.TPipeConfig.remoteMemoryEnabled)
-        } finally {
-            if (TpipeNative.isInitialized()) TpipeNative.shutdown()
+        }
+
+        finally {
+            if(TpipeNative.isInitialized()) TpipeNative.shutdown()
             com.TTT.Config.TPipeConfig.remoteMemoryEnabled = previousRemoteEnabled
         }
     }
 
     @Test
-    fun `ContextBank mutex and suspend overloads retain JVM semantics`() {
+    fun `ContextBank mutex and suspend overloads retain JVM semantics`()
+    {
         TpipeNative.init(null)
         val key = "abi-context-mutex-${System.nanoTime()}"
         val todoKey = "abi-todo-mutex-${System.nanoTime()}"
@@ -2281,6 +2423,7 @@ class NativeBridgeTest {
             val copiedBanked = readNativeString { buffer, size ->
                 NativeBridge.contextBankCopyBankedContextWindowJson(buffer, size)
             }
+
             assertTrue(copiedBanked.contains("contextElements"))
 
             val mutexHandles = listOf(
@@ -2299,7 +2442,9 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.contextBankMutexRelease(mutex))
                 assertEquals(-2, NativeBridge.contextBankMutexIsLocked(mutex))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -2307,7 +2452,8 @@ class NativeBridgeTest {
 }
 
     @Test
-    fun `ContextBank callback routes preserve callback payloads and prior JVM functions`() {
+    fun `ContextBank callback routes preserve callback payloads and prior JVM functions`()
+    {
         TpipeNative.init(null)
         val retrievalKey = "abi-context-retrieval-callback-${System.nanoTime()}"
         val writeBackKey = "abi-context-writeback-callback-${System.nanoTime()}"
@@ -2357,6 +2503,7 @@ class NativeBridgeTest {
                 com.TTT.Context.ContextBank.registerRetrievalFunction(retrievalKey) {
                     com.TTT.Context.ContextWindow().apply { contextElements += "jvm-retrieval" }
                 }
+
                 assertEquals(
                     0,
                     NativeBridge.contextBankRegisterRetrievalFunction(
@@ -2367,6 +2514,7 @@ class NativeBridgeTest {
                 val callbackWindow = runBlocking {
                     com.TTT.Context.ContextBank.getContextFromBankSuspend(retrievalKey)
                 }
+
                 assertEquals(listOf("callback-context"), callbackWindow.contextElements)
                 assertEquals(retrievalKey, contextBankRetrievalCallbackPayload.get())
 
@@ -2374,12 +2522,14 @@ class NativeBridgeTest {
                 val restoredWindow = runBlocking {
                     com.TTT.Context.ContextBank.getContextFromBankSuspend(retrievalKey)
                 }
+
                 assertEquals(listOf("jvm-retrieval"), restoredWindow.contextElements)
 
                 com.TTT.Context.ContextBank.registerWriteBackFunction(writeBackKey) { _, _ ->
                     originalWriteBackCalls.incrementAndGet()
                     true
                 }
+
                 assertEquals(
                     0,
                     NativeBridge.contextBankRegisterWriteBackFunction(
@@ -2397,6 +2547,7 @@ class NativeBridgeTest {
                         skipRemote = true,
                     )
                 }
+
                 val writeBackPayload = contextBankWriteBackCallbackPayload.get()
                 assertNotNull(writeBackPayload)
                 assertTrue(writeBackPayload!!.contains("\"key\":\"$writeBackKey\""))
@@ -2411,6 +2562,7 @@ class NativeBridgeTest {
                         skipRemote = true,
                     )
                 }
+
                 assertEquals(1, originalWriteBackCalls.get())
 
                 assertEquals(
@@ -2424,6 +2576,7 @@ class NativeBridgeTest {
                 val clearRestoredWindow = runBlocking {
                     com.TTT.Context.ContextBank.getContextFromBankSuspend(retrievalKey)
                 }
+
                 assertEquals(listOf("jvm-retrieval"), clearRestoredWindow.contextElements)
 
                 assertEquals(
@@ -2442,8 +2595,11 @@ class NativeBridgeTest {
                         skipRemote = true,
                     )
                 }
+
                 assertEquals(2, originalWriteBackCalls.get())
-            } finally {
+            }
+
+            finally {
                 CallbackRegistry.release(retrievalToken)
                 CallbackRegistry.release(writeBackToken)
                 NativeBridge.contextBankRemoveRetrievalFunction(retrievalKey.toByteArray())
@@ -2454,7 +2610,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `capabilities reflect configured limits across init and reinit`() {
+    fun `capabilities reflect configured limits across init and reinit`()
+    {
         val before = TpipeNative.capabilitiesJson()
         assertTrue(before.contains("\"maxHandleCount\":"))
         TpipeNative.init(TpipeInitOptions(maxHandles = 3, maxStringLength = 1234L))
@@ -2462,22 +2619,28 @@ class NativeBridgeTest {
             val configured = Json.parseToJsonElement(TpipeNative.capabilitiesJson()).jsonObject
             assertEquals(3L, configured["limits"]!!.jsonObject["maxHandleCount"]!!.jsonPrimitive.long)
             assertEquals(1234L, configured["limits"]!!.jsonObject["maxStringLength"]!!.jsonPrimitive.long)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
+
         TpipeNative.init(TpipeInitOptions(maxHandles = 7, maxStringLength = 5678L))
         try {
             val reconfigured = Json.parseToJsonElement(TpipeNative.capabilitiesJson()).jsonObject
             assertEquals(7L, reconfigured["limits"]!!.jsonObject["maxHandleCount"]!!.jsonPrimitive.long)
             assertEquals(5678L, reconfigured["limits"]!!.jsonObject["maxStringLength"]!!.jsonPrimitive.long)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `invalid init options do not partially initialize the runtime`() {
-        if (TpipeNative.isInitialized()) TpipeNative.shutdown()
+    fun `invalid init options do not partially initialize the runtime`()
+    {
+        if(TpipeNative.isInitialized()) TpipeNative.shutdown()
         assertFalse(TpipeNative.init(TpipeInitOptions(maxHandles = 0L)))
         assertFalse(TpipeNative.isInitialized())
         assertTrue(TpipeNative.lastErrorJson().contains("\"code\":-5"))
@@ -2486,13 +2649,16 @@ class NativeBridgeTest {
         try {
             val size = intArrayOf(0)
             assertEquals(-5, copyStringOut("12345", null, size))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PCP callback function preserves JVM conversion and restores prior registration`() {
+    fun `PCP callback function preserves JVM conversion and restores prior registration`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -2577,7 +2743,9 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.pcpCtxGetTPipeOptionCount(context))
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releasePcpContext(context))
-            } finally {
+            }
+
+            finally {
                 FunctionRegistry.clear()
                 TpipeNative.shutdown()
             }
@@ -2585,7 +2753,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `FunctionRegistry clear prevents callback rebind from restoring a pre-clear function`() {
+    fun `FunctionRegistry clear prevents callback rebind from restoring a pre-clear function`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             var context = 0L
@@ -2656,10 +2825,12 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.pcpContextUnbindCallbackFunction(context, name.toByteArray()))
                 assertNull(FunctionRegistry.getFunction(name))
                 assertEquals(0, NativeBridge.pcpCtxGetTPipeOptionCount(context))
-            } finally {
-                if (context != 0L) NativeBridge.releasePcpContext(context)
-                if (firstToken != 0L) CallbackRegistry.release(firstToken)
-                if (secondToken != 0L) CallbackRegistry.release(secondToken)
+            }
+
+            finally {
+                if(context != 0L) NativeBridge.releasePcpContext(context)
+                if(firstToken != 0L) CallbackRegistry.release(firstToken)
+                if(secondToken != 0L) CallbackRegistry.release(secondToken)
                 FunctionRegistry.clear()
                 TpipeNative.shutdown()
             }
@@ -2667,7 +2838,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `Pipe PCP callback binding preserves the live context and JVM conversion`() {
+    fun `Pipe PCP callback binding preserves the live context and JVM conversion`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -2743,7 +2915,9 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.pcpCtxGetTPipeOptionCount(context))
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releasePipe(pipe))
-            } finally {
+            }
+
+            finally {
                 FunctionRegistry.clear()
                 TpipeNative.shutdown()
             }
@@ -2751,7 +2925,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `PathObject callback binding preserves PCP signature conversion and lifecycle`() {
+    fun `PathObject callback binding preserves PCP signature conversion and lifecycle`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -2840,7 +3015,9 @@ class NativeBridgeTest {
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.pathObjectRelease(path))
                 assertEquals(0, NativeBridge.releasePcpContext(schema))
-            } finally {
+            }
+
+            finally {
                 FunctionRegistry.clear()
                 TpipeNative.shutdown()
             }
@@ -2848,7 +3025,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `PumpStation execution callback is invoked with the full four argument contract`() {
+    fun `PumpStation execution callback is invoked with the full four argument contract`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -2920,14 +3098,17 @@ class NativeBridgeTest {
 
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releasePumpStation(station))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `PumpStation execution callback clear without ABI binding preserves JVM function`() {
+    fun `PumpStation execution callback clear without ABI binding preserves JVM function`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -2946,13 +3127,16 @@ class NativeBridgeTest {
             assertSame(original, field.get(stationTarget))
 
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation agent builder callback clear without ABI binding preserves JVM function`() {
+    fun `PumpStation agent builder callback clear without ABI binding preserves JVM function`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -2966,13 +3150,16 @@ class NativeBridgeTest {
             assertSame(original, field.get(stationTarget))
 
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation named agent builder callbacks clear without ABI binding preserve JVM functions`() {
+    fun `PumpStation named agent builder callbacks clear without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -3006,17 +3193,23 @@ class NativeBridgeTest {
                     assertEquals(0, clearCallback(station))
                     assertSame(original, field.get(stationTarget))
                 }
-            } finally {
+            }
+
+            finally {
                 tokens.forEach { CallbackRegistry.release(it) }
             }
+
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation public judge dispatch goal and post-goal builders preserve typed callbacks`() {
+    fun `PumpStation public judge dispatch goal and post-goal builders preserve typed callbacks`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -3050,11 +3243,16 @@ class NativeBridgeTest {
                 cases.forEach { (fieldName, setCallback, clearCallback) ->
                     val field = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField(fieldName)
                     field.isAccessible = true
-                    val original = if (fieldName == "judgeAgentBuilderFunction" || fieldName == "dispatchAgentBuilderFunction") {
+                    val original = if(fieldName == "judgeAgentBuilderFunction" || fieldName == "dispatchAgentBuilderFunction")
+                    {
                         pipelineOriginal
-                    } else {
+                    }
+
+                    else
+                    {
                         p2pOriginal
                     }
+
                     field.set(stationTarget, original)
 
                     assertEquals(0, setCallback(station, 0L))
@@ -3072,17 +3270,23 @@ class NativeBridgeTest {
                     assertEquals(0, clearCallback(station))
                     assertSame(original, field.get(stationTarget))
                 }
-            } finally {
+            }
+
+            finally {
                 tokens.forEach { CallbackRegistry.release(it) }
             }
+
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation content transformation callbacks preserve original functions`() {
+    fun `PumpStation content transformation callbacks preserve original functions`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -3120,17 +3324,23 @@ class NativeBridgeTest {
                     assertEquals(0, clearCallback(station))
                     assertSame(original, field.get(stationTarget))
                 }
-            } finally {
+            }
+
+            finally {
                 tokens.forEach { CallbackRegistry.release(it) }
             }
+
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation remaining DITL callback routes validate kinds and restore clears`() {
+    fun `PumpStation remaining DITL callback routes validate kinds and restore clears`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -3157,17 +3367,23 @@ class NativeBridgeTest {
                     assertEquals(0, clearCallback(station))
                     assertEquals(0, clearCallback(station))
                 }
-            } finally {
+            }
+
+            finally {
                 tokens.forEach { CallbackRegistry.release(it) }
             }
+
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation DITL callback routes invoke through original typed JVM signatures`() {
+    fun `PumpStation DITL callback routes invoke through original typed JVM signatures`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -3207,6 +3423,7 @@ class NativeBridgeTest {
                 val transformed = runBlocking {
                     preInit(com.TTT.Pipe.MultimodalContent(text = "input"), stationTarget)
                 }
+
                 assertEquals("native-transformed", transformed.text)
                 assertTrue(pumpStationContentCallbackPayload.get()?.contains("contentHandle") == true)
                 assertEquals(0, NativeBridge.pumpStationClearPreInitFunctionCallback(station))
@@ -3245,14 +3462,17 @@ class NativeBridgeTest {
                 assertTrue(CallbackRegistry.release(truncatedToken))
 
                 assertEquals(0, NativeBridge.releasePumpStation(station))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `PumpStation compaction callback clears without ABI binding preserve JVM functions`() {
+    fun `PumpStation compaction callback clears without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -3281,13 +3501,16 @@ class NativeBridgeTest {
             assertSame(rollbackOriginal, rollbackField.get(stationTarget))
 
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Pipeline callback clears without ABI binding preserve JVM functions`() {
+    fun `Pipeline callback clears without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val pipelineHandle = NativeBridge.createPipeline()
@@ -3344,13 +3567,16 @@ class NativeBridgeTest {
             assertSame(preValidationOriginal, preValidationField.get(pipeline))
 
             assertEquals(0, NativeBridge.releasePipeline(pipelineHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Pipe simple callback clears without ABI binding preserve JVM functions`() {
+    fun `Pipe simple callback clears without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val pipeHandle = NativeBridge.createPipe()
@@ -3394,13 +3620,16 @@ class NativeBridgeTest {
             assertSame(validatorOriginal, validatorField.get(pipe))
 
             assertEquals(0, NativeBridge.releasePipe(pipeHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Pipe multi argument callback clears without ABI binding preserve JVM functions`() {
+    fun `Pipe multi argument callback clears without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val pipeHandle = NativeBridge.createPipe()
@@ -3467,13 +3696,16 @@ class NativeBridgeTest {
             assertSame(exceptionOriginal, exceptionField.get(pipe))
 
             assertEquals(0, NativeBridge.releasePipe(pipeHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Pipe transformation callback consumes the native result handle after copying its target`() {
+    fun `Pipe transformation callback consumes the native result handle after copying its target`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -3520,14 +3752,17 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.pipeClearTransformationFunctionCallback(pipeHandle))
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releasePipe(pipeHandle))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `typed callback result rejects a live handle of the wrong kind`() {
+    fun `typed callback result rejects a live handle of the wrong kind`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -3560,17 +3795,22 @@ class NativeBridgeTest {
                         HandleRegistry.lookup(TpipeHandle.fromRaw(wrongKindHandle!!))?.kind,
                     )
                     assertNotNull(HandleRegistry.release(TpipeHandle.fromRaw(wrongKindHandle)))
-                } finally {
+                }
+
+                finally {
                     assertTrue(CallbackRegistry.release(token))
                 }
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `Throwable callback exposes the original throwable and cause through temporary handles`() {
+    fun `Throwable callback exposes the original throwable and cause through temporary handles`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -3619,14 +3859,17 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.pipeClearExceptionFunctionThrowableCallback(pipeHandle))
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releasePipe(pipeHandle))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `Streaming manager Throwable error callback preserves exception identity`() {
+    fun `Streaming manager Throwable error callback preserves exception identity`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -3672,14 +3915,17 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.streamingCallbackManagerClearErrorThrowableCallback(managerHandle))
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releaseStreamingCallbackManager(managerHandle))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `Manifold callback clears without ABI binding preserve JVM functions`() {
+    fun `Manifold callback clears without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val manifoldHandle = NativeBridge.createManifold()
@@ -3735,13 +3981,16 @@ class NativeBridgeTest {
             assertSame(transformationOriginal, transformationField.get(manifold))
 
             assertEquals(0, NativeBridge.releaseManifold(manifoldHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Splitter callback clears without ABI binding preserve JVM functions`() {
+    fun `Splitter callback clears without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val splitterHandle = NativeBridge.createSplitter()
@@ -3768,13 +4017,16 @@ class NativeBridgeTest {
             assertSame(splitterFinishOriginal, splitterFinishField.get(splitter))
 
             assertEquals(0, NativeBridge.releaseSplitter(splitterHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `JunctionMemoryPolicy summarizer clear without ABI binding preserves JVM function`() {
+    fun `JunctionMemoryPolicy summarizer clear without ABI binding preserves JVM function`()
+    {
         TpipeNative.init(null)
         try {
             val junctionHandle = NativeBridge.createJunction()
@@ -3801,13 +4053,16 @@ class NativeBridgeTest {
             assertSame(original, field.get(policy))
 
             assertEquals(0, NativeBridge.releaseJunction(junctionHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P callback clears without ABI binding preserve JVM functions`() {
+    fun `P2P callback clears without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val requirementsHandle = TpipeHandle.fromRaw(NativeBridge.createP2pRequirements())
@@ -3835,6 +4090,7 @@ class NativeBridgeTest {
                     override var killSwitch: com.TTT.P2P.KillSwitch? = null
                 }
             }
+
             factoryField.set(listing, factoryOriginal)
 
             val listingTpipeHandle = TpipeHandle.fromRaw(listingHandle)
@@ -3843,13 +4099,16 @@ class NativeBridgeTest {
             assertEquals(-5, NativeBridge.p2pAgentListingSetFactoryCallback(listingTpipeHandle, 123L))
             assertSame(factoryOriginal, factoryField.get(listing))
             assertEquals(0, NativeBridge.releaseP2pAgentListing(listingHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P agent listing exposes its container interface`() {
+    fun `P2P agent listing exposes its container interface`()
+    {
         TpipeNative.init(null)
         try {
             val listingHandle = TpipeHandle.fromRaw(NativeBridge.createP2pAgentListing())
@@ -3880,13 +4139,16 @@ class NativeBridgeTest {
 
             assertEquals(0, p2pInterfaceRelease(containerHandle))
             assertEquals(0, NativeBridge.releaseP2pAgentListing(listingHandle.raw))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P trusted source admission filter exposes live source and copied listing handles`() {
+    fun `P2P trusted source admission filter exposes live source and copied listing handles`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -3945,14 +4207,17 @@ class NativeBridgeTest {
                 assertSame(original, filterField.get(source))
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releaseP2pTrustedRegistrySource(sourceHandle.raw))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `P2P registry accepts a trusted source through its ABI handle`() {
+    fun `P2P registry accepts a trusted source through its ABI handle`()
+    {
         TpipeNative.init(null)
         try {
             runBlocking { P2PRegistry.clearTrustedRegistryImportState() }
@@ -3972,18 +4237,23 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.trustedSourceSetTransportHandle(sourceHandle.raw, transportHandle))
                 assertEquals(0, NativeBridge.p2pRegistryAddTrustedRegistrySource(sourceHandle))
                 assertEquals(1, NativeBridge.p2pRegistryGetTrustedRegistrySourceCount())
-            } finally {
+            }
+
+            finally {
                 runBlocking { P2PRegistry.clearTrustedRegistryImportState() }
                 assertEquals(0, NativeBridge.releaseP2pTrustedRegistrySource(sourceHandle.raw))
                 assertEquals(0, NativeBridge.releaseP2PTransport(transportHandle))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P registry trusted source diagnostics preserve singleton state`() {
+    fun `P2P registry trusted source diagnostics preserve singleton state`()
+    {
         TpipeNative.init(null)
         try {
             runBlocking { P2PRegistry.clearTrustedRegistryImportState() }
@@ -4003,7 +4273,8 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.trustedSourceSetTransportHandle(sourceHandle.raw, transportHandle))
                 assertEquals(0, NativeBridge.p2pRegistryAddTrustedRegistrySource(sourceHandle))
 
-                fun readJson(call: (ByteArray?, IntArray) -> Int): String {
+                fun readJson(call: (ByteArray?, IntArray) -> Int): String
+                {
                     val size = intArrayOf(0)
                     assertEquals(0, call(null, size))
                     val buffer = ByteArray(size[0])
@@ -4027,18 +4298,23 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.p2pRegistryRemoveTrustedRegistrySource("source-diagnostics".toByteArray()))
                 assertEquals(0, NativeBridge.p2pRegistryGetTrustedRegistrySourceCount())
                 assertEquals(0, NativeBridge.p2pRegistryRemoveTrustedRegistrySource("source-diagnostics".toByteArray()))
-            } finally {
+            }
+
+            finally {
                 runBlocking { P2PRegistry.clearTrustedRegistryImportState() }
                 assertEquals(0, NativeBridge.releaseP2pTrustedRegistrySource(sourceHandle.raw))
                 assertEquals(0, NativeBridge.releaseP2PTransport(transportHandle))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P registry exposes hosted registration lookup and listing parity`() {
+    fun `P2P registry exposes hosted registration lookup and listing parity`()
+    {
         TpipeNative.init(null)
         try {
             P2PRegistry.clearClientAgents()
@@ -4087,7 +4363,8 @@ class NativeBridgeTest {
                     ),
                 )
 
-                fun readJson(call: (ByteArray?, IntArray) -> Int): String {
+                fun readJson(call: (ByteArray?, IntArray) -> Int): String
+                {
                     val size = intArrayOf(0)
                     assertEquals(0, call(null, size))
                     val buffer = ByteArray(size[0])
@@ -4098,6 +4375,7 @@ class NativeBridgeTest {
                 val globalJson = readJson { buffer, size ->
                     NativeBridge.p2pRegistryListGlobalAgentsJson(buffer, size)
                 }
+
                 assertTrue(globalJson.contains("abi-registry-agent"))
                 assertEquals(agentHandle.raw, NativeBridge.p2pRegistryFindAgentByNameHandle("abi-registry-agent".toByteArray()))
                 assertEquals(0, NativeBridge.p2pRegistryListLocalAgentsJson(agentHandle, null, intArrayOf(0)))
@@ -4123,21 +4401,26 @@ class NativeBridgeTest {
                 assertEquals(agentHandle.raw, NativeBridge.p2pRegistryFindAgentByNameHandle("abi-registry-agent".toByteArray()))
                 assertEquals(0, NativeBridge.p2pRegistryRemoveAgentHandle(agentHandle))
                 assertEquals(0L, NativeBridge.p2pRegistryFindAgentByNameHandle("abi-registry-agent".toByteArray()))
-            } finally {
+            }
+
+            finally {
                 NativeBridge.p2pRegistryRemoveAgentByTransportHandle(transportHandle)
                 assertEquals(0, p2pInterfaceRelease(agentHandle))
                 assertEquals(0, NativeBridge.releaseP2PDescriptor(descriptorHandle))
                 assertEquals(0, NativeBridge.releaseP2PTransport(transportHandle.raw))
                 assertEquals(0, NativeBridge.releaseP2pRequirements(requirementsHandle.raw))
             }
-        } finally {
+        }
+
+        finally {
             P2PRegistry.clearClientAgents()
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P registry exposes requirement checks and simplified request dispatch`() {
+    fun `P2P registry exposes requirement checks and simplified request dispatch`()
+    {
         TpipeNative.init(null)
         try {
             val requestHandle = NativeBridge.createP2PRequest()
@@ -4154,7 +4437,8 @@ class NativeBridgeTest {
             assertFalse(agentHandle.isNull)
             assertNotEquals(0L, agentRequestHandle)
             try {
-                fun readJson(call: (ByteArray?, IntArray) -> Int): String {
+                fun readJson(call: (ByteArray?, IntArray) -> Int): String
+                {
                     val size = intArrayOf(0)
                     assertEquals(0, call(null, size))
                     val buffer = ByteArray(size[0])
@@ -4171,6 +4455,7 @@ class NativeBridgeTest {
                         size,
                     )
                 }
+
                 assertTrue(checkJson.contains("\"accepted\":false"))
                 assertTrue(checkJson.contains("Agent does not allow external connections"))
 
@@ -4195,23 +4480,31 @@ class NativeBridgeTest {
                     val rejectionJson = readJson { buffer, size ->
                         NativeBridge.p2pResponseGetRejectionJson(responseHandle, buffer, size)
                     }
+
                     assertTrue(rejectionJson.contains("Agent not found as remote"))
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseP2PResponse(responseHandle))
                 }
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseP2PRequest(requestHandle))
                 assertEquals(0, NativeBridge.releaseP2pRequirements(requirementsHandle.raw))
                 assertEquals(0, p2pInterfaceRelease(agentHandle))
                 assertEquals(0, NativeBridge.releaseAgentRequest(agentRequestHandle))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P prompt copying retains content state and isolates mutable collections`() {
+    fun `P2P prompt copying retains content state and isolates mutable collections`()
+    {
         TpipeNative.init(null)
         val content = NativeBridge.createContent()
         val request = NativeBridge.createP2PRequest()
@@ -4254,10 +4547,14 @@ class NativeBridgeTest {
                 assertEquals("prompt", source.text)
                 assertFalse(source.metadata.containsKey("copied-only"))
                 assertEquals(1, source.binaryContent.size)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseContent(prompt))
             }
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releaseP2PRequest(request))
             assertEquals(0, NativeBridge.releaseContent(content))
             TpipeNative.shutdown()
@@ -4265,7 +4562,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `P2P descriptor request template preserves the P2P request handle identity`() {
+    fun `P2P descriptor request template preserves the P2P request handle identity`()
+    {
         TpipeNative.init(null)
         val descriptor = NativeBridge.createP2PDescriptor()
         val request = NativeBridge.createP2PRequest()
@@ -4277,7 +4575,9 @@ class NativeBridgeTest {
             assertEquals(-1, NativeBridge.p2pDescriptorSetRequestTemplateHandle(descriptor.raw, wrongKind))
             assertEquals(0, NativeBridge.p2pDescriptorSetRequestTemplateHandle(descriptor.raw, request.raw))
             assertEquals(request.raw, NativeBridge.p2pDescriptorGetRequestTemplateHandle(descriptor.raw))
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releaseP2PTransport(wrongKind))
             assertEquals(0, NativeBridge.releaseP2PRequest(request))
             assertEquals(0, NativeBridge.releaseP2PDescriptor(descriptor))
@@ -4286,7 +4586,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `AgentRequest builders preserve live request template map behavior`() {
+    fun `AgentRequest builders preserve live request template map behavior`()
+    {
         TpipeNative.init(null)
         val agentRequestHandle = NativeBridge.createAgentRequest()
         val templateHandle = NativeBridge.createP2PRequest()
@@ -4397,7 +4698,9 @@ class NativeBridgeTest {
             assertEquals(1, NativeBridge.p2pRegistryRequestTemplatesRemoveKeyHandle(templateMapHandle, TpipeHandle.fromRaw(agentRequestHandle)))
             assertEquals(1, NativeBridge.p2pRegistryRequestTemplatesRemoveString(templateMapHandle, "template-agent".toByteArray()))
             assertEquals(0, NativeBridge.p2pRegistryRequestTemplatesSize(templateMapHandle))
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.p2pRegistryRequestTemplatesRelease(templateMapHandle))
             assertEquals(0, NativeBridge.releaseP2PRequest(templateHandle))
             assertEquals(0, NativeBridge.releaseAgentRequest(agentRequestHandle))
@@ -4406,7 +4709,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `P2P registry external call preserves unsupported transport rejection`() {
+    fun `P2P registry external call preserves unsupported transport rejection`()
+    {
         TpipeNative.init(null)
         try {
             val requestHandle = NativeBridge.createP2PRequest()
@@ -4420,16 +4724,21 @@ class NativeBridgeTest {
                     ),
                 )
                 assertEquals(-5L, NativeBridge.p2pRegistryExternalP2PCall(requestHandle))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseP2PRequest(requestHandle))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `DSL builder factories retain JVM-owned builder handles`() {
+    fun `DSL builder factories retain JVM-owned builder handles`()
+    {
         TpipeNative.init(null)
         val handles = mutableListOf<Long>()
         try {
@@ -4446,7 +4755,9 @@ class NativeBridgeTest {
             assertEquals(HandleKind.DISTRIBUTION_GRID_BUILDER, TpipeHandle.kindOf(TpipeHandle.fromRaw(grid)))
             assertEquals(HandleKind.PUMP_STATION_BUILDER, TpipeHandle.kindOf(TpipeHandle.fromRaw(pumpStation)))
             assertEquals(HandleKind.PATH_BUILDER, TpipeHandle.kindOf(TpipeHandle.fromRaw(path)))
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releaseManifoldBuilder(handles[0]))
             assertEquals(0, NativeBridge.releaseJunctionBuilder(handles[1]))
             assertEquals(0, NativeBridge.releaseDistributionGridBuilder(handles[2]))
@@ -4457,7 +4768,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `DSL JSON operation transport invokes original fluent builder methods`() {
+    fun `DSL JSON operation transport invokes original fluent builder methods`()
+    {
         TpipeNative.init(null)
         var builder = 0L
         var updatedBuilder = 0L
@@ -4489,19 +4801,26 @@ class NativeBridgeTest {
             assertEquals(3, maxIterations)
             assertEquals("ISOLATED", (concurrency as Enum<*>).name)
             assertTrue((history as HistoryConfiguration).enableAutoTruncate)
-        } finally {
-            if (updatedBuilder != 0L && updatedBuilder != builder) {
+        }
+
+        finally {
+            if(updatedBuilder != 0L && updatedBuilder != builder)
+            {
                 assertEquals(0, NativeBridge.releaseManifoldBuilder(updatedBuilder))
             }
-            if (builder != 0L) {
+
+            if(builder != 0L)
+            {
                 assertEquals(0, NativeBridge.releaseManifoldBuilder(builder))
             }
+
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `DSL JSON operation transport preserves Kotlin default arguments`() {
+    fun `DSL JSON operation transport preserves Kotlin default arguments`()
+    {
         TpipeNative.init(null)
         var builder = 0L
         var updatedBuilder = 0L
@@ -4517,19 +4836,26 @@ class NativeBridgeTest {
                 .apply { isAccessible = true }
                 .get(target)
             assertNotNull(killSwitch)
-        } finally {
-            if (updatedBuilder != 0L && updatedBuilder != builder) {
+        }
+
+        finally {
+            if(updatedBuilder != 0L && updatedBuilder != builder)
+            {
                 assertEquals(0, NativeBridge.releaseManifoldBuilder(updatedBuilder))
             }
-            if (builder != 0L) {
+
+            if(builder != 0L)
+            {
                 assertEquals(0, NativeBridge.releaseManifoldBuilder(builder))
             }
+
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `DSL JSON named operation transport preserves non trailing Kotlin defaults`() {
+    fun `DSL JSON named operation transport preserves non trailing Kotlin defaults`()
+    {
         TpipeNative.init(null)
         var builder = 0L
         var updatedBuilder = 0L
@@ -4553,19 +4879,26 @@ class NativeBridgeTest {
                 .get(killSwitch)
             assertEquals(456, outputLimit)
             assertEquals(null, inputLimit)
-        } finally {
-            if (updatedBuilder != 0L && updatedBuilder != builder) {
+        }
+
+        finally {
+            if(updatedBuilder != 0L && updatedBuilder != builder)
+            {
                 assertEquals(0, NativeBridge.releaseManifoldBuilder(updatedBuilder))
             }
-            if (builder != 0L) {
+
+            if(builder != 0L)
+            {
                 assertEquals(0, NativeBridge.releaseManifoldBuilder(builder))
             }
+
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `FunctionRegistry introspection preserves signatures and validation state`() {
+    fun `FunctionRegistry introspection preserves signatures and validation state`()
+    {
         TpipeNative.init(null)
         val name = "abi-introspection-${System.nanoTime()}"
         val signature = FunctionSignature(
@@ -4583,7 +4916,8 @@ class NativeBridgeTest {
         )
         FunctionRegistry.registerNativeFunction(name, NativeCallbackFunction(signature) { "ok" })
         try {
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -4596,20 +4930,24 @@ class NativeBridgeTest {
             val signatureJson = readJson { buffer, size ->
                 NativeBridge.functionRegistryGetSignatureJson(name.toByteArray(), buffer, size)
             }
+
             assertTrue(signatureJson.contains(name))
             assertTrue(signatureJson.contains("\"count\""))
             val functionsJson = readJson(NativeBridge::functionRegistryListFunctionsJson)
             assertTrue(functionsJson.contains("\"isValid\":true"))
             assertTrue(functionsJson.contains("\"$name\""))
             assertEquals("[]", readJson(NativeBridge::functionRegistryValidateAllJson))
-        } finally {
+        }
+
+        finally {
             FunctionRegistry.unregisterFunction(name)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PcpResponseParser ABI delegates preserve parse validation and transport behavior`() {
+    fun `PcpResponseParser ABI delegates preserve parse validation and transport behavior`()
+    {
         TpipeNative.init(null)
         val parser = NativeBridge.createPcpResponseParser()
         assertFalse(parser.isNull)
@@ -4617,9 +4955,11 @@ class NativeBridgeTest {
             val request = com.TTT.PipeContextProtocol.PcPRequest().apply {
                 tPipeContextOptions.functionName = "abiParserFunction"
             }
+
             val requestJson = com.TTT.Util.serialize(request, encodedefault = true)
 
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -4635,6 +4975,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(parsed.contains("\"success\": true"), parsed)
             assertTrue(parsed.contains("abiParserFunction"), parsed)
             assertEquals(2, NativeBridge.pcpResponseParserDetermineTransportJson(parser, requestJson.toByteArray()))
@@ -4662,18 +5003,22 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(
                 validation.contains("\"isValid\":true") || validation.contains("\"isValid\": true"),
                 validation,
             )
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releasePcpResponseParser(parser))
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PcpThreadPool ABI preserves callback task Future lifecycle`() {
+    fun `PcpThreadPool ABI preserves callback task Future lifecycle`()
+    {
         TpipeNative.init(null)
         val pool = NativeBridge.createPcpThreadPool()
         assertFalse(pool.isNull)
@@ -4703,7 +5048,8 @@ class NativeBridgeTest {
                 assertFalse(future.isNull)
                 assertEquals(0, NativeBridge.pcpFutureIsCancelled(future))
 
-                fun readResult(): String {
+                fun readResult(): String
+                {
                     val size = intArrayOf(0)
                     assertEquals(0, NativeBridge.pcpFutureGetString(future, 5_000L, null, size))
                     val buffer = ByteArray(size[0])
@@ -4717,9 +5063,11 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.pcpFutureRelease(future))
                 future = TpipeHandle.NULL
                 assertEquals(0, NativeBridge.pcpThreadPoolShutdown(pool))
-            } finally {
-                if (!future.isNull) NativeBridge.pcpFutureRelease(future)
-                if (token != 0L) CallbackRegistry.release(token)
+            }
+
+            finally {
+                if(!future.isNull) NativeBridge.pcpFutureRelease(future)
+                if(token != 0L) CallbackRegistry.release(token)
                 assertEquals(0, NativeBridge.releasePcpThreadPool(pool))
                 TpipeNative.shutdown()
             }
@@ -4727,7 +5075,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `PCP invoker handler and dispatcher ABI preserve original execution paths`() {
+    fun `PCP invoker handler and dispatcher ABI preserve original execution paths`()
+    {
         TpipeNative.init(null)
         FunctionRegistry.clear()
         val name = "abiPcpFunction"
@@ -4746,7 +5095,8 @@ class NativeBridgeTest {
         assertFalse(dispatcher.isNull)
         assertNotEquals(0L, context)
         try {
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -4764,6 +5114,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(
                 invocation.contains("\"success\":true") || invocation.contains("\"success\": true"),
                 invocation,
@@ -4779,6 +5130,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(
                 validation.contains("\"isValid\":true") || validation.contains("\"isValid\": true"),
                 validation,
@@ -4795,11 +5147,13 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(retainedInvocation.contains("pcp-result"), retainedInvocation)
 
             val option = com.TTT.PipeContextProtocol.TPipeContextOptions().apply {
                 functionName = name
             }
+
             assertEquals(
                 0,
                 NativeBridge.pcpCtxAddTPipeOptionJson(
@@ -4810,11 +5164,13 @@ class NativeBridgeTest {
             val request = com.TTT.PipeContextProtocol.PcPRequest().apply {
                 tPipeContextOptions.functionName = name
             }
+
             val requestJson = com.TTT.Util.serialize(request, encodedefault = true).toByteArray()
 
             val handled = readJson { buffer, size ->
                 NativeBridge.pcpFunctionHandlerHandleFunctionRequestJson(handler, requestJson, buffer, size)
             }
+
             assertTrue(handled.contains("\"success\":true") || handled.contains("\"success\": true"), handled)
             assertTrue(handled.contains("pcp-result"), handled)
             assertEquals(0, NativeBridge.pcpFunctionHandlerClearStoredReturnValues(handler))
@@ -4828,6 +5184,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(dispatched.contains("\"success\":true") || dispatched.contains("\"success\": true"), dispatched)
             val batch = readJson { buffer, size ->
                 NativeBridge.pcpExecutionDispatcherExecuteRequestsJson(
@@ -4838,25 +5195,30 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(batch.contains("\"success\":true") || batch.contains("\"success\": true"), batch)
             assertEquals(0, NativeBridge.releaseFunctionRegistryFunction(functionHandle))
-        } finally {
-            if (context != 0L) NativeBridge.releasePcpContext(context)
-            if (!dispatcher.isNull) NativeBridge.releasePcpExecutionDispatcher(dispatcher)
-            if (!handler.isNull) NativeBridge.releasePcpFunctionHandler(handler)
-            if (!invoker.isNull) NativeBridge.releaseFunctionInvoker(invoker)
+        }
+
+        finally {
+            if(context != 0L) NativeBridge.releasePcpContext(context)
+            if(!dispatcher.isNull) NativeBridge.releasePcpExecutionDispatcher(dispatcher)
+            if(!handler.isNull) NativeBridge.releasePcpFunctionHandler(handler)
+            if(!invoker.isNull) NativeBridge.releaseFunctionInvoker(invoker)
             FunctionRegistry.unregisterFunction(name)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `CommandSecurityManager ABI preserves JVM security and sanitization behavior`() {
+    fun `CommandSecurityManager ABI preserves JVM security and sanitization behavior`()
+    {
         TpipeNative.init(null)
         val manager = NativeBridge.createCommandSecurityManager()
         assertFalse(manager.isNull)
         try {
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -4872,6 +5234,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(defaultClassification.contains("SAFE"), defaultClassification)
 
             val customClassification = """
@@ -4893,6 +5256,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(overridden.contains("DANGEROUS"), overridden)
             assertEquals(
                 1,
@@ -4921,6 +5285,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertFalse(sanitized.contains("a;b"), sanitized)
             assertTrue(sanitized.contains("x"), sanitized)
             assertEquals(
@@ -4969,6 +5334,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertEquals("ok-t", sessionInput)
 
             val resources = readJson { buffer, size ->
@@ -4979,6 +5345,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(resources.contains("isValid"), resources)
             val commands = readJson { buffer, size ->
                 NativeBridge.commandSecurityGetCommandsBySecurityLevelJson(
@@ -4988,15 +5355,19 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(commands.contains("echo"), commands)
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releaseCommandSecurityManager(manager))
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `language security manager ABI preserves typed configuration and validation results`() {
+    fun `language security manager ABI preserves typed configuration and validation results`()
+    {
         TpipeNative.init(null)
         val http = NativeBridge.createHttpSecurityManager()
         val javascript = NativeBridge.createJavaScriptSecurityManager()
@@ -5007,7 +5378,8 @@ class NativeBridgeTest {
         assertFalse(kotlin.isNull)
         assertFalse(python.isNull)
         try {
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -5019,6 +5391,7 @@ class NativeBridgeTest {
             val httpConfig = readJson { buffer, size ->
                 NativeBridge.httpSecurityGetConfigJson(http, buffer, size)
             }
+
             assertTrue(httpConfig.contains("STRICT"), httpConfig)
             val ssrf = readJson { buffer, size ->
                 NativeBridge.httpSecurityCheckSsrfJson(
@@ -5028,6 +5401,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(ssrf.contains("isPrivate"), ssrf)
             val authHeaders = readJson { buffer, size ->
                 NativeBridge.httpSecurityGenerateAuthHeadersJson(
@@ -5038,6 +5412,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(authHeaders.contains("Authorization"), authHeaders)
 
             val javascriptValidation = readJson { buffer, size ->
@@ -5049,6 +5424,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(javascriptValidation.contains("isValid"), javascriptValidation)
 
             val kotlinValidation = readJson { buffer, size ->
@@ -5061,12 +5437,14 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(kotlinValidation.contains("isValid"), kotlinValidation)
 
             assertEquals(0, NativeBridge.pythonSecuritySetLevel(python, "STRICT".toByteArray()))
             val pythonConfig = readJson { buffer, size ->
                 NativeBridge.pythonSecurityGetConfigJson(python, buffer, size)
             }
+
             assertTrue(pythonConfig.contains("STRICT"), pythonConfig)
             val pythonValidation = readJson { buffer, size ->
                 NativeBridge.pythonSecurityValidateRequestJson(
@@ -5077,8 +5455,11 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(pythonValidation.contains("isValid"), pythonValidation)
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releasePythonSecurityManager(python))
             assertEquals(0, NativeBridge.releaseKotlinSecurityManager(kotlin))
             assertEquals(0, NativeBridge.releaseJavaScriptSecurityManager(javascript))
@@ -5088,7 +5469,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `StdioBufferManager ABI preserves mutable buffer and search behavior`() {
+    fun `StdioBufferManager ABI preserves mutable buffer and search behavior`()
+    {
         TpipeNative.init(null)
         val manager = NativeBridge.createStdioBufferManager()
         assertFalse(manager.isNull)
@@ -5122,13 +5504,15 @@ class NativeBridgeTest {
                     "[]".toByteArray(),
                 ),
             )
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
                 assertEquals(0, read(value, size))
                 return String(value, 0, size[0] - 1, Charsets.UTF_8)
             }
+
             val matches = readJson { out, size ->
                 NativeBridge.stdioBufferManagerSearchBufferLegacyJson(
                     manager,
@@ -5138,6 +5522,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(matches.contains("buffer-data"), matches)
             val stats = readJson { out, size ->
                 NativeBridge.stdioBufferManagerGetBufferStatsJson(
@@ -5147,6 +5532,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(stats.contains("totalEntries"), stats)
             assertFalse(
                 NativeBridge.stdioBufferManagerGetBufferLegacy(
@@ -5156,7 +5542,9 @@ class NativeBridgeTest {
             )
             assertEquals(1, NativeBridge.stdioBufferManagerClearBuffer(manager, "abi-buffer".toByteArray()))
             assertEquals(1, NativeBridge.stdioBufferManagerRemoveBuffer(manager, "abi-buffer".toByteArray()))
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releaseStdioBufferManager(manager))
             NativeBridge.releaseByKind(buffer.raw, HandleKind.STDIO_BUFFER)
             TpipeNative.shutdown()
@@ -5164,11 +5552,13 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `FunctionRegistry static KFunction registration preserves reflective signature and invocation`() {
+    fun `FunctionRegistry static KFunction registration preserves reflective signature and invocation`()
+    {
         TpipeNative.init(null)
         val name = "abi-kfunction-${System.nanoTime()}"
         try {
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -5185,6 +5575,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(signatureJson.contains("\"name\""))
             assertTrue(signatureJson.contains(name))
             assertTrue(signatureJson.contains("\"returnType\""))
@@ -5200,20 +5591,27 @@ class NativeBridgeTest {
                         size,
                     )
                 }
+
                 assertFalse(result.isBlank())
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseFunctionRegistryFunction(functionHandle))
             }
+
             assertEquals(1, NativeBridge.functionRegistryUnregisterFunction(name.toByteArray()))
             assertEquals(0, NativeBridge.functionRegistryUnregisterFunction(name.toByteArray()))
-        } finally {
+        }
+
+        finally {
             FunctionRegistry.unregisterFunction(name)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `FunctionRegistry bound KFunction registration preserves receiver invocation`() {
+    fun `FunctionRegistry bound KFunction registration preserves receiver invocation`()
+    {
         TpipeNative.init(null)
         val name = "abi-bound-kfunction-${System.nanoTime()}"
         val pathHandle = NativeBridge.pathObjectCreate()
@@ -5222,7 +5620,8 @@ class NativeBridgeTest {
             HandleRegistry.lookup(pathHandle)!!.target as com.TTT.Pipeline.PathObject
         ).getPathLegacyTokenUsage().toString()
         try {
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -5239,6 +5638,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(signatureJson.contains("\"name\""))
             assertTrue(signatureJson.contains(name))
             assertTrue(signatureJson.contains("\"returnType\""))
@@ -5254,11 +5654,16 @@ class NativeBridgeTest {
                         size,
                     )
                 }
+
                 assertEquals(expected, result)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseFunctionRegistryFunction(functionHandle))
             }
-        } finally {
+        }
+
+        finally {
             NativeBridge.functionRegistryUnregisterFunction(name.toByteArray())
             assertEquals(0, NativeBridge.pathObjectRelease(pathHandle))
             TpipeNative.shutdown()
@@ -5266,13 +5671,15 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `FunctionRegistry bound KFunction registration selects an overloaded member by Kotlin types`() {
+    fun `FunctionRegistry bound KFunction registration selects an overloaded member by Kotlin types`()
+    {
         TpipeNative.init(null)
         val name = "abi-bound-overload-${System.nanoTime()}"
         val receiver = OverloadedBoundReceiver()
         val receiverHandle = HandleRegistry.allocate(HandleKind.SERIALIZER, receiver)
         try {
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 val queryRc = read(null, size)
                 assertEquals(0, queryRc, "size query error=${TpipeNative.lastErrorJson()}")
@@ -5328,11 +5735,16 @@ class NativeBridgeTest {
                         size,
                     )
                 }
+
                 assertTrue(result.contains("int:7"), result)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseFunctionRegistryFunction(functionHandle))
             }
-        } finally {
+        }
+
+        finally {
             NativeBridge.functionRegistryUnregisterFunction(name.toByteArray())
             assertNotNull(HandleRegistry.release(receiverHandle))
             TpipeNative.shutdown()
@@ -5340,7 +5752,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `STRING_STRING callback uses its registered result deallocator`() {
+    fun `STRING_STRING callback uses its registered result deallocator`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -5399,17 +5812,22 @@ class NativeBridgeTest {
                         ),
                     )
                     assertTrue(TpipeNative.lastErrorJson().contains("result deallocator"))
-                } finally {
+                }
+
+                finally {
                     CallbackRegistry.release(token)
                 }
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `STRING_STRING callback reports a failing result deallocator`() {
+    fun `STRING_STRING callback reports a failing result deallocator`()
+    {
         TpipeNative.init(null)
         try {
             assertFalse(
@@ -5422,13 +5840,16 @@ class NativeBridgeTest {
                 },
             )
             assertTrue(TpipeNative.lastErrorJson().contains("deallocator"))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `FunctionRegistry callback registration restores prior JVM function`() {
+    fun `FunctionRegistry callback registration restores prior JVM function`()
+    {
         TpipeNative.init(null)
         val name = "abi-global-callback-${System.nanoTime()}"
         val token = CallbackRegistry.register(
@@ -5456,7 +5877,9 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseFunctionRegistryFunction(handle))
             assertEquals(0, NativeBridge.functionRegistryUnregisterCallback(name.toByteArray()))
             assertEquals(0L, NativeBridge.functionRegistryGetFunctionHandle(name.toByteArray()))
-        } finally {
+        }
+
+        finally {
             NativeBridge.functionRegistryUnregisterCallback(name.toByteArray())
             CallbackRegistry.release(token)
             TpipeNative.shutdown()
@@ -5464,7 +5887,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `FunctionRegistry lambda registration retains the public LambdaFunction wrapper`() {
+    fun `FunctionRegistry lambda registration retains the public LambdaFunction wrapper`()
+    {
         val name = "abi-lambda-wrapper-${System.nanoTime()}"
         val signature = FunctionSignature(
             name = name,
@@ -5488,17 +5912,21 @@ class NativeBridgeTest {
             assertEquals("callback:42", runBlocking {
                 function!!.invoke(mapOf("value" to 42))
             })
-        } finally {
+        }
+
+        finally {
             FunctionRegistry.unregisterFunction(name)
         }
     }
 
     @Test
-    fun `FunctionRegistry type converters preserve ordered live conversion behavior`() {
+    fun `FunctionRegistry type converters preserve ordered live conversion behavior`()
+    {
         TpipeNative.init(null)
         val handles = mutableListOf<Long>()
         try {
-            fun readNativeJson(call: (ByteArray?, IntArray) -> Int): String {
+            fun readNativeJson(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val value = ByteArray(size[0])
@@ -5513,6 +5941,7 @@ class NativeBridgeTest {
                 assertEquals(HandleKind.TYPE_CONVERTER, HandleRegistry.lookup(TpipeHandle.fromRaw(handle))?.kind)
                 handles += handle
             }
+
             assertEquals(handles.toSet().size, handles.size)
 
             val primitive = handles.first()
@@ -5548,14 +5977,17 @@ class NativeBridgeTest {
                     )
                 },
             )
-        } finally {
+        }
+
+        finally {
             handles.forEach { assertEquals(0, NativeBridge.releaseFunctionRegistryTypeConverter(it)) }
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `FunctionRegistry function handles preserve the live invoker object`() {
+    fun `FunctionRegistry function handles preserve the live invoker object`()
+    {
         TpipeNative.init(null)
         val name = "abi-function-handle-${System.nanoTime()}"
         val signature = FunctionSignature(
@@ -5576,7 +6008,8 @@ class NativeBridgeTest {
             assertEquals(HandleKind.NATIVE_FUNCTION, HandleRegistry.lookup(TpipeHandle.fromRaw(handle))?.kind)
             assertEquals(1, NativeBridge.functionRegistryFunctionIsValid(handle))
 
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -5598,19 +6031,23 @@ class NativeBridgeTest {
                     )
                 },
             )
-        } finally {
-            if (handle != 0L) assertEquals(0, NativeBridge.releaseFunctionRegistryFunction(handle))
+        }
+
+        finally {
+            if(handle != 0L) assertEquals(0, NativeBridge.releaseFunctionRegistryFunction(handle))
             FunctionRegistry.unregisterFunction(name)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `FunctionRegistry clear delegates to the live singleton`() {
+    fun `FunctionRegistry clear delegates to the live singleton`()
+    {
         TpipeNative.init(null)
         val saved = FunctionRegistry.getFunctionNames().associateWith { name ->
             FunctionRegistry.getFunction(name)!!
         }
+
         val name = "abi-clear-${System.nanoTime()}"
         FunctionRegistry.registerNativeFunction(
             name,
@@ -5626,17 +6063,21 @@ class NativeBridgeTest {
             assertNotNull(FunctionRegistry.getFunction(name))
             assertEquals(0, NativeBridge.functionRegistryClear())
             assertNull(FunctionRegistry.getFunction(name))
-        } finally {
+        }
+
+        finally {
             FunctionRegistry.clear()
             saved.forEach { (savedName, function) ->
                 FunctionRegistry.registerNativeFunction(savedName, function)
             }
+
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P registry mutex handle preserves JVM owner and lock semantics`() {
+    fun `P2P registry mutex handle preserves JVM owner and lock semantics`()
+    {
         TpipeNative.init(null)
         var mutex = 0L
         try {
@@ -5651,14 +6092,17 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.p2pRegistryAgentListMutexLock(mutex, 0L))
             assertEquals(0, NativeBridge.p2pRegistryAgentListMutexUnlock(mutex, 0L))
             assertEquals(-3, NativeBridge.p2pRegistryAgentListMutexHoldsLock(mutex, 0L))
-        } finally {
-            if (mutex != 0L) assertEquals(0, NativeBridge.p2pRegistryAgentListMutexRelease(mutex))
+        }
+
+        finally {
+            if(mutex != 0L) assertEquals(0, NativeBridge.p2pRegistryAgentListMutexRelease(mutex))
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P registry imports hosted agent listings through the original copy and replacement path`() {
+    fun `P2P registry imports hosted agent listings through the original copy and replacement path`()
+    {
         TpipeNative.init(null)
         try {
             P2PRegistry.clearClientAgents()
@@ -5707,14 +6151,17 @@ class NativeBridgeTest {
                 ),
             )
             assertEquals("replacement", P2PRegistry.listClientAgents().single().agentDescription)
-        } finally {
+        }
+
+        finally {
             P2PRegistry.clearClientAgents()
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Splitter removal adapters preserve original pipeline and string-key behavior`() {
+    fun `Splitter removal adapters preserve original pipeline and string-key behavior`()
+    {
         TpipeNative.init(null)
         try {
             val splitter = NativeBridge.createSplitter()
@@ -5727,13 +6174,16 @@ class NativeBridgeTest {
             assertEquals(-2, NativeBridge.splitterRemoveKeyHandle(splitter, TpipeHandle.NULL))
             assertEquals(0, NativeBridge.releasePipeline(pipeline))
             assertEquals(0, NativeBridge.releaseSplitter(splitter))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Connector multimodal path route preserves result ownership`() {
+    fun `Connector multimodal path route preserves result ownership`()
+    {
         TpipeNative.init(null)
         try {
             val connector = NativeBridge.createConnector()
@@ -5755,13 +6205,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseContent(content))
             assertEquals(0, NativeBridge.releasePipeline(pipeline))
             assertEquals(0, NativeBridge.releaseConnector(connector))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `hosted registry client preserves JSON request validation and transport ownership`() {
+    fun `hosted registry client preserves JSON request validation and transport ownership`()
+    {
         TpipeNative.init(null)
         try {
             val transportHandle = TpipeHandle.fromRaw(NativeBridge.createP2PTransport())
@@ -5840,16 +6293,21 @@ class NativeBridgeTest {
                         intArrayOf(0),
                     ),
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseP2PTransport(transportHandle.raw))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `hosted registry instance listing lookup preserves nullable JSON result`() {
+    fun `hosted registry instance listing lookup preserves nullable JSON result`()
+    {
         TpipeNative.init(null)
         try {
             val registryHandle = NativeBridge.createP2PHostedRegistry(
@@ -5890,7 +6348,9 @@ class NativeBridgeTest {
                 try {
                     assertEquals(0, NativeBridge.p2pHostedRegistrySetDescriptionHandle(registryHandle, descriptionHandle.raw))
                     assertEquals(-2, NativeBridge.p2pHostedRegistrySetDescriptionHandle(registryHandle, 0L))
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseP2PDescriptor(descriptionHandle))
                 }
 
@@ -5899,7 +6359,9 @@ class NativeBridgeTest {
                 try {
                     assertEquals(0, NativeBridge.p2pHostedRegistrySetTransportHandle(registryHandle, transportHandle))
                     assertEquals(-2, NativeBridge.p2pHostedRegistrySetTransportHandle(registryHandle, 0L))
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseP2PTransport(transportHandle))
                 }
 
@@ -5908,19 +6370,26 @@ class NativeBridgeTest {
                 try {
                     assertEquals(0, NativeBridge.p2pHostedRegistrySetRequirementsHandle(registryHandle, requirementsHandle))
                     assertEquals(-2, NativeBridge.p2pHostedRegistrySetRequirementsHandle(registryHandle, 0L))
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseP2pRequirements(requirementsHandle))
                 }
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseP2PHostedRegistry(registryHandle))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `hosted registry tools preserve transport validation and context registration`() {
+    fun `hosted registry tools preserve transport validation and context registration`()
+    {
         TpipeNative.init(null)
         try {
             assertEquals(
@@ -5942,16 +6411,21 @@ class NativeBridgeTest {
                 val context = contextEntry!!.target as com.TTT.PipeContextProtocol.PcpContext
                 assertTrue(context.tpipeOptions.any { it.functionName == "search_p2p_registry_listings" })
                 assertTrue(context.tpipeOptions.any { it.functionName == "publish_p2p_registry_listing" })
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releasePcpContext(contextHandle.raw))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P registry factory registration validates callback kind before mutation`() {
+    fun `P2P registry factory registration validates callback kind before mutation`()
+    {
         TpipeNative.init(null)
         try {
             val transportHandle = TpipeHandle.fromRaw(NativeBridge.createP2PTransport())
@@ -5971,19 +6445,24 @@ class NativeBridgeTest {
                     ),
                 )
                 assertEquals(0, NativeBridge.p2pRegistryListClientAgentCount())
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseP2PTransport(transportHandle.raw))
                 assertEquals(0, NativeBridge.releaseP2PDescriptor(descriptorHandle))
                 assertEquals(0, NativeBridge.releaseP2pRequirements(requirementsHandle.raw))
             }
-        } finally {
+        }
+
+        finally {
             P2PRegistry.clearClientAgents()
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P agent listing factory callback validates token before mutation`() {
+    fun `P2P agent listing factory callback validates token before mutation`()
+    {
         TpipeNative.init(null)
         try {
             val listingHandle = TpipeHandle.fromRaw(NativeBridge.createP2pAgentListing())
@@ -5992,11 +6471,13 @@ class NativeBridgeTest {
             val field = com.TTT.P2P.P2PAgentListing::class.java.getDeclaredField("factory").apply {
                 isAccessible = true
             }
+
             val original: suspend () -> com.TTT.P2P.P2PInterface = {
                 object : com.TTT.P2P.P2PInterface {
                     override var killSwitch: com.TTT.P2P.KillSwitch? = null
                 }
             }
+
             field.set(listing, original)
 
             assertEquals(-5, NativeBridge.p2pAgentListingSetFactoryCallback(listingHandle, 999999L))
@@ -6015,13 +6496,16 @@ class NativeBridgeTest {
             assertSame(original, field.get(listing))
             assertTrue(CallbackRegistry.release(token))
             assertEquals(0, NativeBridge.releaseP2pAgentListing(listingHandle.raw))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `process global callback clears preserve JVM functions`() {
+    fun `process global callback clears preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val registry = P2PRegistry
@@ -6031,6 +6515,7 @@ class NativeBridgeTest {
                     override var killSwitch: com.TTT.P2P.KillSwitch? = null
                 }
             }
+
             registry.globalAuthMechanism = authOriginal
             registry.factory = factoryOriginal
 
@@ -6082,7 +6567,9 @@ class NativeBridgeTest {
             assertSame(clientOriginal, traceRegistry.clientAuthMechanism)
             assertSame(agentOriginal, traceRegistry.agentAuthMechanism)
             assertSame(clientOriginal, traceRegistry.clientAuthMechanism)
-        } finally {
+        }
+
+        finally {
             P2PRegistry.globalAuthMechanism = null
             P2PRegistry.factory = null
             com.TTT.TraceServer.TraceServerRegistry.agentAuthMechanism = null
@@ -6092,7 +6579,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `Pipe stall callback clear preserves JVM function`() {
+    fun `Pipe stall callback clear preserves JVM function`()
+    {
         TpipeNative.init(null)
         try {
             val pipeHandle = NativeBridge.createPipe()
@@ -6115,13 +6603,16 @@ class NativeBridgeTest {
             assertSame(original, field.get(pipe))
             assertTrue(CallbackRegistry.release(token))
             assertEquals(0, NativeBridge.releasePipe(pipeHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `P2P hosted policy callbacks clear without ABI binding preserve JVM functions`() {
+    fun `P2P hosted policy callbacks clear without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val settingsHandle = TpipeHandle.fromRaw(NativeBridge.createP2PHostedRegistryPolicySettings())
@@ -6164,13 +6655,16 @@ class NativeBridgeTest {
             assertTrue(CallbackRegistry.release(authToken))
             assertTrue(CallbackRegistry.release(principalToken))
             assertEquals(0, NativeBridge.releaseP2PHostedRegistryPolicySettings(settingsHandle.raw))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `memory callback fields clear without ABI binding preserve JVM functions`() {
+    fun `memory callback fields clear without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val keyBundleHandle = TpipeHandle.fromRaw(NativeBridge.createKeyBundle())
@@ -6204,6 +6698,7 @@ class NativeBridgeTest {
             val encoderOriginal = object : com.TTT.Context.Dictionary.BpeEncoder {
                 override fun encode(text: String): IntArray = intArrayOf(text.length)
             }
+
             encoderField.set(truncation, encoderOriginal)
 
             assertEquals(0, NativeBridge.truncationSettingsSetBinaryEncoderCallback(truncationHandle, 0L))
@@ -6219,13 +6714,16 @@ class NativeBridgeTest {
             assertSame(encoderOriginal, encoderField.get(truncation))
             assertTrue(CallbackRegistry.release(encoderToken))
             assertEquals(0, NativeBridge.releaseTruncationSettings(truncationHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Streaming manager error callback clear without ABI binding preserves JVM function`() {
+    fun `Streaming manager error callback clear without ABI binding preserves JVM function`()
+    {
         TpipeNative.init(null)
         try {
             val manager = NativeBridge.createStreamingCallbackManager()
@@ -6251,13 +6749,16 @@ class NativeBridgeTest {
             assertSame(original, field.get(target))
             assertTrue(CallbackRegistry.release(token))
             assertEquals(0, NativeBridge.releaseStreamingCallbackManager(manager))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `DistributionGrid callbacks clear without ABI binding preserve JVM functions`() {
+    fun `DistributionGrid callbacks clear without ABI binding preserve JVM functions`()
+    {
         TpipeNative.init(null)
         try {
             val gridHandle = NativeBridge.createDistributionGrid()
@@ -6296,7 +6797,8 @@ class NativeBridgeTest {
                 val field = gridClass.getDeclaredField(fieldName).apply { isAccessible = true }
                 assertEquals(-5, setter(gridHandle, 123L))
                 assertSame(envelopeOriginal, field.get(grid))
-                val clear = when (fieldName) {
+                val clear = when(fieldName)
+                {
                     "beforeRouteHook" -> NativeBridge::distributionGridClearBeforeRouteHookCallback
                     "beforeLocalWorkerHook" -> NativeBridge::distributionGridClearBeforeLocalWorkerHookCallback
                     "afterLocalWorkerHook" -> NativeBridge::distributionGridClearAfterLocalWorkerHookCallback
@@ -6305,9 +6807,11 @@ class NativeBridgeTest {
                     "outboundMemoryHook" -> NativeBridge::distributionGridClearOutboundMemoryHookCallback
                     else -> NativeBridge::distributionGridClearFailureHookCallback
                 }
+
                 assertEquals(0, clear(gridHandle))
                 assertSame(envelopeOriginal, field.get(grid))
             }
+
             assertEquals(-5, NativeBridge.distributionGridSetOutcomeTransformationHookCallback(gridHandle, 123L))
             assertSame(outcomeOriginal, outcomeField.get(grid))
             assertEquals(0, NativeBridge.distributionGridClearOutcomeTransformationHookCallback(gridHandle))
@@ -6329,13 +6833,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.distributionGridMemoryPolicyClearSummarizerCallback(policyHandle))
             assertSame(summarizerOriginal, summarizerField.get(policy))
             assertEquals(0, NativeBridge.releaseDistributionGridMemoryPolicy(policyHandle.raw))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation event observer callback preserves event JSON and restores JVM observer`() {
+    fun `PumpStation event observer callback preserves event JSON and restores JVM observer`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -6406,14 +6913,17 @@ class NativeBridgeTest {
 
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releasePumpStation(station))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `PumpStation external context callback receives task state and restores JVM provider`() {
+    fun `PumpStation external context callback receives task state and restores JVM provider`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -6455,14 +6965,17 @@ class NativeBridgeTest {
                 assertEquals("yes", stationTarget.externalContextProvider!!.invoke()["jvm"])
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releasePumpStation(station))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `PumpStation append pre-prune callback uses original registration and transform contract`() {
+    fun `PumpStation append pre-prune callback uses original registration and transform contract`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -6509,14 +7022,17 @@ class NativeBridgeTest {
 
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releasePumpStation(station))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `PathObject output capture callback restores standalone JVM capture`() {
+    fun `PathObject output capture callback restores standalone JVM capture`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -6529,6 +7045,7 @@ class NativeBridgeTest {
                     (path.outputCaptureFunction as suspend (com.TTT.Pipe.MultimodalContent) -> Unit)
                         .invoke(com.TTT.Pipe.MultimodalContent(text = "before-binding"))
                 }
+
                 assertEquals(1, jvmCount.get())
                 jvmCount.set(0)
                 val callbackMethod = MethodHandles.lookup().findStatic(
@@ -6568,14 +7085,17 @@ class NativeBridgeTest {
 
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.pathObjectRelease(pathHandle))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `PathObject internal agent handle uses live P2P target and supports clearing`() {
+    fun `PathObject internal agent handle uses live P2P target and supports clearing`()
+    {
         TpipeNative.init(null)
         try {
             val path = NativeBridge.pathObjectCreate()
@@ -6587,13 +7107,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.pathObjectIsInternalAgentSet(path))
             assertEquals(0, NativeBridge.releasePipe(pipe))
             assertEquals(0, NativeBridge.pathObjectRelease(path))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `generic P2P parent materialization preserves PathObject handle kind`() {
+    fun `generic P2P parent materialization preserves PathObject handle kind`()
+    {
         TpipeNative.init(null)
         try {
             val child = p2pInterfaceCreate()
@@ -6613,13 +7136,16 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.pathObjectRelease(TpipeHandle.fromRaw(materialized)))
             assertEquals(0, p2pInterfaceRelease(child))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PathObject execution callback preserves four argument contract and restores JVM function`() {
+    fun `PathObject execution callback preserves four argument contract and restores JVM function`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -6633,6 +7159,7 @@ class NativeBridgeTest {
                 pathObject.setExecutionFunction { _, _, _, _ ->
                     com.TTT.Pipe.MultimodalContent(text = "jvm result")
                 }
+
                 val callbackMethod = MethodHandles.lookup().findStatic(
                     NativeBridgeTest::class.java,
                     "executionFunctionCallback",
@@ -6677,14 +7204,17 @@ class NativeBridgeTest {
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.pathObjectRelease(path))
                 assertEquals(0, NativeBridge.releasePumpStation(station))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `PumpStation steering and interrupt entrypoints preserve live content behavior`() {
+    fun `PumpStation steering and interrupt entrypoints preserve live content behavior`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -6718,13 +7248,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseContent(persistent))
             assertEquals(0, NativeBridge.releaseContent(interrupt))
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation revealWhen callback controls reserve paths added after binding`() {
+    fun `PumpStation revealWhen callback controls reserve paths added after binding`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -6774,20 +7307,24 @@ class NativeBridgeTest {
                     pathName = "native-reserve-jvm"
                     revealWhen = { _, _ -> true }
                 }
+
                 stationTarget.addReservePath(secondPath)
                 stationTarget.getPaths()
                 assertTrue("native-reserve-jvm" in stationTarget.getVisiblePathNames())
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.pathObjectRelease(path))
                 assertEquals(0, NativeBridge.releasePumpStation(station))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `PumpStation output capture callback applies to future paths and restores JVM callback`() {
+    fun `PumpStation output capture callback applies to future paths and restores JVM callback`()
+    {
         TpipeNative.init(null)
         Arena.ofShared().use { arena ->
             try {
@@ -6838,14 +7375,17 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.pathObjectRelease(path))
                 assertTrue(CallbackRegistry.release(token))
                 assertEquals(0, NativeBridge.releasePumpStation(station))
-            } finally {
+            }
+
+            finally {
                 TpipeNative.shutdown()
             }
         }
     }
 
     @Test
-    fun `MultimodalContent metadata and current pipe retain live state`() {
+    fun `MultimodalContent metadata and current pipe retain live state`()
+    {
         TpipeNative.init(null)
         try {
             val content = NativeBridge.createContent()
@@ -6887,13 +7427,16 @@ class NativeBridgeTest {
             assertTrue(target.metadata.isEmpty())
             assertEquals(0, NativeBridge.releasePipe(pipe))
             assertEquals(0, NativeBridge.releaseContent(content))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MultimodalContent behavior helpers preserve JVM semantics`() {
+    fun `MultimodalContent behavior helpers preserve JVM semantics`()
+    {
         TpipeNative.init(null)
         try {
             val content = NativeBridge.createContent()
@@ -6999,13 +7542,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseContent(content))
             assertEquals(0, NativeBridge.releaseContent(other))
             assertEquals(0, NativeBridge.releaseDistributionGridDirective(directive))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PathObject pcp schema retains the live PcpContext handle`() {
+    fun `PathObject pcp schema retains the live PcpContext handle`()
+    {
         TpipeNative.init(null)
         try {
             val path = NativeBridge.pathObjectCreate()
@@ -7027,14 +7573,17 @@ class NativeBridgeTest {
             assertEquals(0L, NativeBridge.pathObjectGetPcpSchemaHandle(path))
             assertEquals(0, NativeBridge.releasePcpContext(pcpContext))
             assertEquals(0, NativeBridge.pathObjectRelease(path))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     /** Verify the reflection-free ContextWindow fallback retains detached transient metadata. */
     @Test
-    fun `reflection free context fallback preserves initialized state and metadata ownership`() {
+    fun `reflection free context fallback preserves initialized state and metadata ownership`()
+    {
         val source = com.TTT.Context.ContextWindow(isInitialized = true)
         val nested = mutableMapOf<Any, Any>("items" to mutableListOf<Any>("before"))
         source.metaData["nested"] = nested
@@ -7054,7 +7603,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `PathObject metadata JSON round-trips live nested values transactionally`() {
+    fun `PathObject metadata JSON round-trips live nested values transactionally`()
+    {
         TpipeNative.init(null)
         try {
             val path = NativeBridge.pathObjectCreate()
@@ -7085,13 +7635,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.pathObjectClearPathMetadata(path))
             assertTrue(target.pathMetadata.isEmpty())
             assertEquals(0, NativeBridge.pathObjectRelease(path))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP converters parser and builder retain typed request and PCP handles`() {
+    fun `MCP converters parser and builder retain typed request and PCP handles`()
+    {
         TpipeNative.init(null)
         try {
             val pcp = NativeBridge.createPcpContext()
@@ -7133,13 +7686,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseMcpRequest(TpipeHandle.fromRaw(parsedRequest)))
             assertEquals(0, NativeBridge.releaseMcpRequest(TpipeHandle.fromRaw(convertedRequest)))
             assertEquals(0, NativeBridge.releasePcpContext(pcp))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP JSON RPC companion factories preserve original validation and envelope semantics`() {
+    fun `MCP JSON RPC companion factories preserve original validation and envelope semantics`()
+    {
         TpipeNative.init(null)
         val handles = mutableListOf<TpipeHandle>()
         try {
@@ -7198,9 +7754,11 @@ class NativeBridgeTest {
             )
             assertFalse(batch.isNull)
             handles += batch
-        } finally {
+        }
+
+        finally {
             handles.asReversed().forEach { handle ->
-                when (HandleRegistry.lookup(handle)?.kind) {
+                when(HandleRegistry.lookup(handle)?.kind) {
                     HandleKind.MCP_JSON_RPC_ERROR_V2 -> NativeBridge.mcpReleaseJsonRpcError(handle)
                     HandleKind.MCP_JSON_RPC_RESPONSE_V2 -> NativeBridge.mcpReleaseJsonRpcResponse(handle)
                     HandleKind.MCP_JSON_RPC_REQUEST_V2 -> NativeBridge.mcpReleaseJsonRpcRequest(handle)
@@ -7208,12 +7766,14 @@ class NativeBridgeTest {
                     else -> Unit
                 }
             }
+
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP PcpBuilder retains builder semantics and produces a live PCP context`() {
+    fun `MCP PcpBuilder retains builder semantics and produces a live PCP context`()
+    {
         TpipeNative.init(null)
         try {
             val builder = NativeBridge.createMcpPcpBuilder()
@@ -7250,13 +7810,16 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.releasePcpContext(context))
             assertEquals(0, NativeBridge.releaseMcpPcpBuilder(builder))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP resource and roots providers preserve PCP-backed behavior`() {
+    fun `MCP resource and roots providers preserve PCP-backed behavior`()
+    {
         TpipeNative.init(null)
         val tempFile = java.nio.file.Files.createTempFile("tpipe-mcp", ".txt")
         try {
@@ -7289,14 +7852,17 @@ class NativeBridgeTest {
             assertTrue(String(rootsBuffer, 0, rootsSize[0] - 1, Charsets.UTF_8).startsWith("{"))
 
             assertEquals(0, NativeBridge.releasePcpContext(pcp))
-        } finally {
+        }
+
+        finally {
             java.nio.file.Files.deleteIfExists(tempFile)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP prompt and tool providers preserve PCP-backed behavior`() {
+    fun `MCP prompt and tool providers preserve PCP-backed behavior`()
+    {
         TpipeNative.init(null)
         val promptName = "prompt_abi_prompt_${System.nanoTime()}"
         val toolName = "abi_tool_${System.nanoTime()}"
@@ -7328,12 +7894,14 @@ class NativeBridgeTest {
                 functionName = promptName
                 description = "Prompt description"
             }
+
             context.tpipeOptions += com.TTT.PipeContextProtocol.TPipeContextOptions().apply {
                 functionName = toolName
                 description = "Tool description"
             }
 
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val value = ByteArray(size[0])
@@ -7344,6 +7912,7 @@ class NativeBridgeTest {
             val promptList = readJson { buffer, size ->
                 NativeBridge.mcpPromptProviderListPromptsJson(TpipeHandle.fromRaw(pcp), buffer, size)
             }
+
             assertTrue(promptList.contains("abi_prompt_"), promptList)
 
             val prompt = readJson { buffer, size ->
@@ -7355,12 +7924,14 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(prompt.contains("Prompt description"), prompt)
             assertTrue(prompt.contains("subject=world"), prompt)
 
             val toolList = readJson { buffer, size ->
                 NativeBridge.mcpToolRegistryListToolsJson(TpipeHandle.fromRaw(pcp), buffer, size)
             }
+
             assertTrue(toolList.contains(toolName), toolList)
 
             val tool = readJson { buffer, size ->
@@ -7372,9 +7943,12 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(tool.contains("tool-result"), tool)
             assertEquals(0, NativeBridge.releasePcpContext(pcp))
-        } finally {
+        }
+
+        finally {
             FunctionRegistry.unregisterFunction(promptName)
             FunctionRegistry.unregisterFunction(toolName)
             TpipeNative.shutdown()
@@ -7382,7 +7956,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `root MCP capability host and session APIs preserve JVM objects`() {
+    fun `root MCP capability host and session APIs preserve JVM objects`()
+    {
         TpipeNative.init(null)
         try {
             val config = NativeBridge.createMcpCapabilityConfig(1, 0, 1, 1, 0)
@@ -7434,13 +8009,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseMcpServerCapabilities(capabilities))
             assertEquals(0, NativeBridge.releaseMcpCapabilityConfig(config))
             assertEquals(0, NativeBridge.releasePcpContext(pcp))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP session map retains non-empty live ServerSession handles`() {
+    fun `MCP session map retains non-empty live ServerSession handles`()
+    {
         TpipeNative.init(null)
         try {
             val implementation = Implementation(name = "session-test", version = "1.0")
@@ -7490,13 +8068,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseMcpServerSession(TpipeHandle.fromRaw(sessionHandle)))
             assertEquals(0, NativeBridge.releaseMcpServer(serverHandle))
             assertEquals(0, NativeBridge.releasePcpContext(pcp))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP ServerSession ABI routes preserve live transport request notification and close behavior`() {
+    fun `MCP ServerSession ABI routes preserve live transport request notification and close behavior`()
+    {
         TpipeNative.init(null)
         try {
             val implementation = Implementation(name = "session-transport-test", version = "1.0")
@@ -7539,6 +8120,7 @@ class NativeBridgeTest {
                     outSize,
                 )
             }
+
             assertEquals("{}", result)
             val sentRequest = transport.sentMessages.first { it.first is JSONRPCRequest }.first as JSONRPCRequest
             assertEquals("ping", sentRequest.method)
@@ -7554,6 +8136,7 @@ class NativeBridgeTest {
                     outSize,
                 )
             }
+
             assertEquals("{}", optionsResult)
             val optionedRequest = transport.sentMessages.last { it.first is JSONRPCRequest }
             assertEquals(
@@ -7585,6 +8168,7 @@ class NativeBridgeTest {
                     ),
                 )
             }
+
             assertEquals(
                 0,
                 NativeBridge.mcpServerSessionNotificationJson(
@@ -7608,6 +8192,7 @@ class NativeBridgeTest {
                     ),
                 )
             }
+
             assertTrue(
                 readNativeString { out, outSize ->
                     NativeBridge.mcpServerSessionGetClientVersionJson(
@@ -7672,14 +8257,18 @@ class NativeBridgeTest {
                             ),
                         )
                     }
+
                     assertEquals(1, mcpSessionLifecycleCallbackCount.get())
 
                     assertEquals(0, NativeBridge.mcpServerSessionClose(TpipeHandle.fromRaw(sessionHandle)))
                     assertEquals(2, mcpSessionLifecycleCallbackCount.get())
-                } finally {
+                }
+
+                finally {
                     assertTrue(CallbackRegistry.release(callbackToken))
                 }
             }
+
             assertEquals(1, transport.closeCount)
             assertTrue(server.sessions.isEmpty())
             assertEquals(-2, NativeBridge.mcpServerSessionGetSessionId(TpipeHandle.fromRaw(sessionHandle), null, intArrayOf(0)))
@@ -7688,13 +8277,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseMcpServerSession(TpipeHandle.fromRaw(sessionHandle)))
             assertEquals(0, NativeBridge.releaseMcpServer(serverHandle))
             assertEquals(0, NativeBridge.releasePcpContext(pcp))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP Pipe extensions preserve context conversion and export behavior`() {
+    fun `MCP Pipe extensions preserve context conversion and export behavior`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createPipe()
@@ -7724,13 +8316,16 @@ class NativeBridgeTest {
             assertEquals(0, releaseMcpConversionResult(TpipeHandle.fromRaw(applied)))
             assertEquals(0, NativeBridge.releasePcpContext(contextHandle))
             assertEquals(0, NativeBridge.releasePipe(pipe))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP bridge server host preserves stateful protocol routing`() {
+    fun `MCP bridge server host preserves stateful protocol routing`()
+    {
         TpipeNative.init(null)
         try {
             FunctionRegistry.clear()
@@ -7777,14 +8372,17 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseMcpServer(TpipeHandle.fromRaw(server)))
             assertEquals(0, NativeBridge.releasePcpContext(context))
             assertEquals(0, NativeBridge.releaseMcpBridgeServerHost(host))
-        } finally {
+        }
+
+        finally {
             FunctionRegistry.clear()
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP sampling handler preserves Pipe configuration and prompt formatting`() {
+    fun `MCP sampling handler preserves Pipe configuration and prompt formatting`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = HandleRegistry.allocate(HandleKind.PIPE, com.TTT.Pipe.DummyPipe())
@@ -7816,13 +8414,16 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.releaseMcpSamplingHandler(handler))
             assertEquals(0, NativeBridge.releasePipe(pipe))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP resource subscription manager preserves subscription lifecycle`() {
+    fun `MCP resource subscription manager preserves subscription lifecycle`()
+    {
         TpipeNative.init(null)
         try {
             val host = NativeBridge.createMcpBridgeServerHost("{}".toByteArray())
@@ -7891,25 +8492,31 @@ class NativeBridgeTest {
             assertSame(originalCallback, callbackField.get(managerTarget))
             assertTrue(CallbackRegistry.release(callbackToken))
             assertEquals(0, NativeBridge.releaseMcpBridgeServerHost(host))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP bridge main dispatch preserves safe help entrypoints`() {
+    fun `MCP bridge main dispatch preserves safe help entrypoints`()
+    {
         TpipeNative.init(null)
         try {
             val args = "[\"--help\"]".toByteArray()
             assertEquals(0, NativeBridge.mcpBridgeMainRun(args))
             assertEquals(0, NativeBridge.mcpBridgeMainDispatch(args))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP protocol handler facade preserves initialization and routing state`() {
+    fun `MCP protocol handler facade preserves initialization and routing state`()
+    {
         TpipeNative.init(null)
         try {
             val context = NativeBridge.createPcpContext()
@@ -7927,13 +8534,16 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.releaseMcpProtocolHandler(handler))
             assertEquals(0, NativeBridge.releasePcpContext(context))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation agent builder default is inherited by newly added paths`() {
+    fun `PumpStation agent builder default is inherited by newly added paths`()
+    {
         TpipeNative.init(null)
         try {
             val stationHandle = NativeBridge.createPumpStation()
@@ -7956,13 +8566,16 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.pathObjectRelease(pathHandle))
             assertEquals(0, NativeBridge.releasePumpStation(stationHandle))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation harness agent slots preserve direct and builder entries through ABI`() {
+    fun `PumpStation harness agent slots preserve direct and builder entries through ABI`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -7977,7 +8590,8 @@ class NativeBridgeTest {
                 ),
             )
 
-            fun readJson(): String {
+            fun readJson(): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, NativeBridge.pumpStationGetAdditionalHarnessAgentSlotsJson(station, null, size))
                 val buffer = ByteArray(size[0])
@@ -8014,7 +8628,9 @@ class NativeBridgeTest {
                 val afterBuilderClear = readJson()
                 assertTrue(afterBuilderClear.contains("\"agentHandle\":${agent.raw}"), afterBuilderClear)
                 assertFalse(afterBuilderClear.contains("\"hasBuilderFunction\":true"), afterBuilderClear)
-            } finally {
+            }
+
+            finally {
                 assertTrue(CallbackRegistry.release(builderToken))
             }
 
@@ -8025,13 +8641,16 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.releasePipeline(agent))
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation JSON path descriptors retain behavior-bearing PathObject fields`() {
+    fun `PumpStation JSON path descriptors retain behavior-bearing PathObject fields`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -8062,20 +8681,24 @@ class NativeBridgeTest {
             assertTrue(actual.contains("\"hasPcpSchema\":true"))
 
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation state and path collection accessors retain live JVM results`() {
+    fun `PumpStation state and path collection accessors retain live JVM results`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
             val path = NativeBridge.pathObjectCreate()
             assertEquals(0, NativeBridge.pathObjectSetPathName(path, "reserve-only".toByteArray()))
 
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val buffer = ByteArray(size[0])
@@ -8094,19 +8717,23 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.pathObjectRelease(path))
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation trace failure and dispatcher rule routes preserve public methods`() {
+    fun `PumpStation trace failure and dispatcher rule routes preserve public methods`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
             val stationTarget = HandleRegistry.lookup(station)!!.target as com.TTT.Pipeline.PumpStation
 
-            fun readJson(read: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size))
                 val buffer = ByteArray(size[0])
@@ -8123,6 +8750,7 @@ class NativeBridgeTest {
             val rules = readJson { buffer, size ->
                 NativeBridge.pumpStationGetDispatcherRulesJson(station, buffer, size)
             }
+
             assertTrue(rules.contains("MaxConsecutiveRule"), rules)
             assertTrue(rules.contains("\"maxCount\":2"), rules)
             assertTrue(rules.contains("BeforeRule"), rules)
@@ -8144,19 +8772,23 @@ class NativeBridgeTest {
             val report = readJson { buffer, size ->
                 NativeBridge.pumpStationGetTraceReport(station, com.TTT.Debug.TraceFormat.JSON.ordinal, buffer, size)
             }
+
             assertTrue(report.isNotEmpty())
             assertEquals("null", readJson { buffer, size ->
                 NativeBridge.pumpStationGetFailureAnalysis(station, buffer, size)
             })
 
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation async history entry routes preserve original ordering and cancellation`() {
+    fun `PumpStation async history entry routes preserve original ordering and cancellation`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -8192,13 +8824,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseConverseData(first))
             assertEquals(0, NativeBridge.releaseConverseData(second))
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation snapshot handle retains full typed state for restore`() {
+    fun `PumpStation snapshot handle retains full typed state for restore`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -8219,13 +8854,16 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.pumpStationSnapshotRelease(snapshot))
             assertNull(HandleRegistry.lookup(TpipeHandle.fromRaw(snapshot)))
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation stash retrieval returns the original ConverseData handle`() {
+    fun `PumpStation stash retrieval returns the original ConverseData handle`()
+    {
         TpipeNative.init(null)
         try {
             val station = NativeBridge.createPumpStation()
@@ -8234,6 +8872,7 @@ class NativeBridgeTest {
             val stashField = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("stash").apply {
                 isAccessible = true
             }
+
             @Suppress("UNCHECKED_CAST")
             val stash = stashField.get(HandleRegistry.lookup(station)!!.target) as MutableMap<String, com.TTT.Context.ConverseData>
             stash["saved-entry"] = entryTarget
@@ -8250,13 +8889,16 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.releaseConverseData(entry))
             assertEquals(0, NativeBridge.releasePumpStation(station))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `capabilities manifest includes core symbols and feature groups`() {
+    fun `capabilities manifest includes core symbols and feature groups`()
+    {
         TpipeNative.init(null)
         try {
             val json = TpipeNative.capabilitiesJson()
@@ -8277,13 +8919,16 @@ class NativeBridgeTest {
                 TpipeAbiSymbols.ENABLED_SYMBOLS.size,
                 "capability manifest must contain every generated enabled symbol"
             )
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `error name returns the symbolic name for known codes`() {
+    fun `error name returns the symbolic name for known codes`()
+    {
         assertEquals("TPIPE_OK", TpipeNative.errorName(0))
         assertEquals("TPIPE_ERR_INVALID_HANDLE", TpipeNative.errorName(-2))
         assertEquals("TPIPE_ERR_FEATURE_DISABLED", TpipeNative.errorName(-7))
@@ -8292,7 +8937,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `shutdown clears the handle registry and advances generation without overflow`() {
+    fun `shutdown clears the handle registry and advances generation without overflow`()
+    {
         TpipeNative.init(null)
         val beforeGen = HandleRegistry.currentGeneration()
         val pipe = NativeBridge.createPipe()
@@ -8312,7 +8958,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `shutdown completes the trusted registry refresh job`() {
+    fun `shutdown completes the trusted registry refresh job`()
+    {
         val refreshJobField = P2PRegistry::class.java.getDeclaredField("trustedRegistryRefreshJob")
             .apply { isAccessible = true }
         TpipeNative.init(null)
@@ -8321,43 +8968,56 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.p2pRegistryStartTrustedRegistryAutoRefresh(3_600_000L))
             refreshJob = refreshJobField.get(P2PRegistry) as? Job
             assertNotNull(refreshJob)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
+
         assertTrue(refreshJob?.isCompleted == true, "native shutdown must stop background refresh work")
     }
 
     @Test
-    fun `native shutdown preserves a JVM-owned trusted registry refresh job`() {
+    fun `native shutdown preserves a JVM-owned trusted registry refresh job`()
+    {
         TpipeNative.init(null)
         try {
             P2PRegistry.startTrustedRegistryAutoRefresh(3_600_000L)
             assertTrue(P2PRegistry.isTrustedRegistryAutoRefreshRunning())
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
+
         try {
             assertTrue(P2PRegistry.isTrustedRegistryAutoRefreshRunning())
-        } finally {
+        }
+
+        finally {
             P2PRegistry.stopTrustedRegistryAutoRefresh()
         }
     }
 
     @Test
-    fun `native stop route preserves a JVM-owned trusted registry refresh job`() {
+    fun `native stop route preserves a JVM-owned trusted registry refresh job`()
+    {
         TpipeNative.init(null)
         try {
             P2PRegistry.startTrustedRegistryAutoRefresh(3_600_000L)
             assertEquals(0, NativeBridge.p2pRegistryStopTrustedRegistryAutoRefresh())
             assertTrue(P2PRegistry.isTrustedRegistryAutoRefreshRunning())
-        } finally {
+        }
+
+        finally {
             P2PRegistry.stopTrustedRegistryAutoRefresh()
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `shutdown cancels the timeout manager scope`() {
+    fun `shutdown cancels the timeout manager scope`()
+    {
         val timeoutScopeField = PipeTimeoutManager::class.java.getDeclaredField("scope")
             .apply { isAccessible = true }
         TpipeNative.init(null)
@@ -8367,9 +9027,12 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.pipeTimeoutManagerStartTracking(pipe, 3_600_000L))
             timeoutScope = timeoutScopeField.get(PipeTimeoutManager) as? kotlinx.coroutines.CoroutineScope
             assertNotNull(timeoutScope)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
+
         assertFalse(timeoutScope?.coroutineContext[Job]?.isActive == true, "native shutdown must cancel timeout work")
     }
 
@@ -8392,7 +9055,8 @@ class NativeBridgeTest {
      *     the bridge in `userPromptForBridge`).
      */
     @Test
-    fun `MultimodalContent and Pipe fields are reachable through Java reflection for native-image`() {
+    fun `MultimodalContent and Pipe fields are reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             // MultimodalContent.text
@@ -8425,7 +9089,9 @@ class NativeBridgeTest {
             assertNotNull(companionCls)
 
             NativeBridge.releasePipe(pipeHandle)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -8448,16 +9114,18 @@ class NativeBridgeTest {
      * initialization to succeed in native mode.
      */
     @Test
-    fun `DistributionGridRegistryMetadata fields and getters are reachable through Java reflection for native-image`() {
+    fun `DistributionGridRegistryMetadata fields and getters are reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             val meta = com.TTT.Pipeline.DistributionGridRegistryMetadata()
             val cls = com.TTT.Pipeline.DistributionGridRegistryMetadata::class.java
             // Touch the 6 scalar fields via Java reflection so the agent
             // captures them for the native-image reflect-config.
-            for (name in listOf("registryId", "trustDomainId", "bootstrapTrusted",
+            for(name in listOf("registryId", "trustDomainId", "bootstrapTrusted",
                                   "leaseRequired", "defaultLeaseSeconds", "mode",
-                                  "supportedProtocolVersions")) {
+                                  "supportedProtocolVersions"))
+            {
                 val f = cls.getDeclaredField(name)
                 f.isAccessible = true
                 f.get(meta)
@@ -8465,17 +9133,19 @@ class NativeBridgeTest {
             // Also call the generated getter methods (setRegistryMetadata
             // creates a copy() and the Kotlin runtime uses the getters to
             // read existing values).
-            for (name in listOf("getRegistryId", "getTrustDomainId",
+            for(name in listOf("getRegistryId", "getTrustDomainId",
                                   "getBootstrapTrusted", "getLeaseRequired",
                                   "getDefaultLeaseSeconds", "getMode",
-                                  "getSupportedProtocolVersions")) {
+                                  "getSupportedProtocolVersions"))
+            {
                 val m = cls.getDeclaredMethod(name)
                 m.isAccessible = true
                 m.invoke(meta)
             }
             // Touch the nested DistributionGridProtocolVersion type
             val pvCls = com.TTT.Pipeline.DistributionGridProtocolVersion::class.java
-            for (name in listOf("major", "minor")) {
+            for(name in listOf("major", "minor"))
+            {
                 val f = pvCls.getDeclaredField(name)
                 f.isAccessible = true
                 f.get(com.TTT.Pipeline.DistributionGridProtocolVersion())
@@ -8493,10 +9163,15 @@ class NativeBridgeTest {
                 )
                 allArgs.isAccessible = true
                 allArgs.newInstance("r", "t", true, true, 60, mutableListOf<Any>(), com.TTT.Pipeline.DistributionGridRegistryMode.DEDICATED)
-            } catch (e: NoSuchMethodException) {
+            }
+
+            catch(e: NoSuchMethodException)
+            {
                 // May not exist in some Kotlin versions; ignore
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -8509,7 +9184,8 @@ class NativeBridgeTest {
      * and the .so returns -1 with "DiscussionState has no fields".
      */
     @Test
-    fun `Junction DiscussionState fields are reachable through Java reflection for native-image`() {
+    fun `Junction DiscussionState fields are reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             val junction = com.TTT.Pipeline.Junction()
@@ -8520,11 +9196,14 @@ class NativeBridgeTest {
             val ds = dsField.get(junction)
             val dsCls = ds.javaClass
             // Touch all fields of DiscussionState (including strategy)
-            for (f in dsCls.declaredFields) {
+            for(f in dsCls.declaredFields)
+            {
                 f.isAccessible = true
                 f.get(ds)
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -8536,7 +9215,8 @@ class NativeBridgeTest {
      * / pipeGetLastErrorJson, and the .so returns -1 with "no such field".
      */
     @Test
-    fun `Pipe lastError private field is reachable through Java reflection for native-image`() {
+    fun `Pipe lastError private field is reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = com.TTT.Pipe.DummyPipe()
@@ -8545,7 +9225,9 @@ class NativeBridgeTest {
             // Round-trip null
             f.set(pipe, null)
             assertNull(f.get(pipe))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -8559,7 +9241,8 @@ class NativeBridgeTest {
      * for the inner TaskProgress class.
      */
     @Test
-    fun `Manifold currentTaskProgress and TaskProgress fields are reachable through Java reflection for native-image`() {
+    fun `Manifold currentTaskProgress and TaskProgress fields are reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             val m = com.TTT.Pipeline.Manifold()
@@ -8576,7 +9259,9 @@ class NativeBridgeTest {
             assertEquals("test", tp.nextTaskInstructions)
             assertEquals("test", tp.taskProgressStatus)
             assertEquals(true, tp.isTaskComplete)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -8592,7 +9277,8 @@ class NativeBridgeTest {
      * agent doesn't capture the discussionState field metadata.
      */
     @Test
-    fun `Junction discussionState fields are reachable through Java reflection for native-image`() {
+    fun `Junction discussionState fields are reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             val j = com.TTT.Pipeline.Junction()
@@ -8615,7 +9301,9 @@ class NativeBridgeTest {
             assertEquals(true, ds.consensusReached)
             assertEquals("ok", ds.finalDecision)
             assertEquals("fine", ds.moderatorNotes)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -8629,7 +9317,8 @@ class NativeBridgeTest {
      * agent doesn't capture the field metadata.
      */
     @Test
-    fun `Splitter runtime state and MultiConnector executionMode are reachable through Java reflection for native-image`() {
+    fun `Splitter runtime state and MultiConnector executionMode are reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             val s = com.TTT.Pipeline.Splitter()
@@ -8648,14 +9337,17 @@ class NativeBridgeTest {
             modeField.isAccessible = true
             val mode = modeField.get(m) as com.TTT.Pipeline.MultiConnector.ExecutionMode
             assertEquals(com.TTT.Pipeline.MultiConnector.ExecutionMode.SEQUENTIAL, mode)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     /** Verify the direct Splitter lifecycle routes retain the public JVM execution contract. */
     @Test
-    fun `Splitter init tracing and executePipelines routes complete`() {
+    fun `Splitter init tracing and executePipelines routes complete`()
+    {
         TpipeNative.init(null)
         try {
             val splitter = NativeBridge.createSplitter()
@@ -8671,42 +9363,53 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releasePipeline(pipeline))
             assertEquals(0, NativeBridge.releaseContent(content))
             assertEquals(0, NativeBridge.releaseSplitter(splitter))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     /** Verify the Manifold pause route retains the JVM blocking-until-resume contract. */
     @Test
-    fun `Manifold pause route blocks until resume route releases it`() {
+    fun `Manifold pause route blocks until resume route releases it`()
+    {
         TpipeNative.init(null)
         val manifold = NativeBridge.createManifold()
         val pausedField = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("isPaused").apply {
             isAccessible = true
         }
+
         val completed = CountDownLatch(1)
         val result = AtomicReference<Int>()
         val pauseThread = Thread {
             try {
                 result.set(NativeBridge.manifoldPause(manifold))
-            } finally {
+            }
+
+            finally {
                 completed.countDown()
             }
         }
+
         pauseThread.start()
         try {
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
-            while (!pausedField.getBoolean(TpipeNative.resolveHandle(manifold, HandleKind.MANIFOLD)?.target)
+            while(!pausedField.getBoolean(TpipeNative.resolveHandle(manifold, HandleKind.MANIFOLD)?.target)
                 && System.nanoTime() < deadline
-            ) {
+            )
+            {
                 Thread.yield()
             }
+
             assertTrue(pausedField.getBoolean(TpipeNative.resolveHandle(manifold, HandleKind.MANIFOLD)?.target))
             assertFalse(completed.await(100, TimeUnit.MILLISECONDS))
             assertEquals(0, NativeBridge.manifoldResume(manifold))
             assertTrue(completed.await(2, TimeUnit.SECONDS))
             assertEquals(0, result.get())
-        } finally {
+        }
+
+        finally {
             NativeBridge.manifoldResume(manifold)
             completed.await(2, TimeUnit.SECONDS)
             pauseThread.join(2_000)
@@ -8717,7 +9420,8 @@ class NativeBridgeTest {
 
     /** Verify the newly exposed nonblocking container lifecycle controls on empty JVM instances. */
     @Test
-    fun `container lifecycle control routes preserve empty-instance behavior`() {
+    fun `container lifecycle control routes preserve empty-instance behavior`()
+    {
         TpipeNative.init(null)
         try {
             val manifold = NativeBridge.createManifold()
@@ -8741,14 +9445,17 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.distributionGridResume(grid))
             assertEquals(-1, NativeBridge.distributionGridInit(grid))
             assertEquals(0, NativeBridge.releaseDistributionGrid(grid))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     /** Verify the ABI exposes Junction's public convenience methods without replacing their JVM implementation. */
     @Test
-    fun `Junction convenience methods and vararg participant route preserve JVM behavior`() {
+    fun `Junction convenience methods and vararg participant route preserve JVM behavior`()
+    {
         TpipeNative.init(null)
         try {
             val junction = NativeBridge.createJunction()
@@ -8777,23 +9484,29 @@ class NativeBridgeTest {
                     assertEquals(0, invoke(junction))
                     assertEquals(ordinal, NativeBridge.junctionGetWorkflowRecipeOrdinal(junction))
                 }
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releasePipeline(first))
                 assertEquals(0, NativeBridge.releasePipeline(second))
                 assertEquals(0, NativeBridge.releaseJunction(junction))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     /** Verify the remaining DistributionGrid registry/listing suspend surfaces use stable JSON boundaries. */
     @Test
-    fun `DistributionGrid registry and listing routes preserve validation and empty-grid behavior`() {
+    fun `DistributionGrid registry and listing routes preserve validation and empty-grid behavior`()
+    {
         TpipeNative.init(null)
         try {
             val grid = NativeBridge.createDistributionGrid()
-            fun emptyResult(call: (ByteArray?, IntArray) -> Int): String {
+            fun emptyResult(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -8813,42 +9526,55 @@ class NativeBridgeTest {
             )
 
             val malformed = "{".toByteArray()
-            fun assertMalformed(call: (ByteArray, ByteArray?, IntArray) -> Int) {
+            fun assertMalformed(call: (ByteArray, ByteArray?, IntArray) -> Int)
+            {
                 assertEquals(-5, call(malformed, null, intArrayOf(0)))
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridRegisterWithRegistryJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridQueryRegistriesJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridPublishPublicNodeListingJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridUpdatePublicNodeListingJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridRenewPublicNodeListingJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridRemovePublicNodeListingJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridPublishPublicRegistryListingJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridUpdatePublicRegistryListingJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridRenewPublicRegistryListingJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridRemovePublicRegistryListingJson(grid, request, buffer, size)
             }
+
             assertMalformed { request, buffer, size ->
                 NativeBridge.distributionGridStartPublicListingAutoRenewJson(grid, request, 0, buffer, size)
             }
+
             assertEquals(
                 -5,
                 NativeBridge.distributionGridPullTrustedBootstrapCatalogsJson(
@@ -8865,7 +9591,9 @@ class NativeBridgeTest {
             assertFalse(resumeResult.isNull)
             assertEquals(0, NativeBridge.releaseContent(resumeResult))
             assertEquals(0, NativeBridge.releaseDistributionGrid(grid))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -8876,7 +9604,8 @@ class NativeBridgeTest {
      * returned handles independently of their input CONTENT handles.
      */
     @Test
-    fun `MultiConnector execution routes preserve result lists and input ownership`() {
+    fun `MultiConnector execution routes preserve result lists and input ownership`()
+    {
         TpipeNative.init(null)
         try {
             val multi = NativeBridge.createMultiConnector()
@@ -8886,13 +9615,14 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.connectorAdd(connector, "alpha", branch))
             assertEquals(0, NativeBridge.multiConnectorAdd(multi, connector))
 
-            fun readResultHandles(invoke: (ByteArray?, IntArray) -> Int): List<TpipeHandle> {
+            fun readResultHandles(invoke: (ByteArray?, IntArray) -> Int): List<TpipeHandle>
+            {
                 val required = intArrayOf(0)
                 assertEquals(0, invoke(null, required))
                 val buffer = ByteArray(required[0])
                 assertEquals(0, invoke(buffer, intArrayOf(buffer.size)))
                 val json = String(buffer, 0, buffer.size - 1, Charsets.UTF_8).trim()
-                if (json == "[]") return emptyList()
+                if(json == "[]") return emptyList()
                 return json.removePrefix("[").removeSuffix("]").split(',').map {
                     TpipeHandle.fromRaw(it.trim().toLong())
                 }
@@ -8905,6 +9635,7 @@ class NativeBridgeTest {
                     multi, "[\"alpha\"]".toByteArray(), content, buffer, size
                 )
             }
+
             assertEquals(1, single.size)
             assertEquals("multi input", readContentText(content))
 
@@ -8913,6 +9644,7 @@ class NativeBridgeTest {
                     multi, "[\"alpha\"]".toByteArray(), "[${content.raw}]".toByteArray(), buffer, size
                 )
             }
+
             assertEquals(1, list.size)
 
             val parallel = readResultHandles { buffer, size ->
@@ -8920,18 +9652,22 @@ class NativeBridgeTest {
                     multi, "[${content.raw}]".toByteArray(), "[\"alpha\"]".toByteArray(), buffer, size
                 )
             }
+
             assertEquals(1, parallel.size)
 
             (single + list + parallel).forEach { result ->
                 assertEquals("multi input", readContentText(result))
                 assertEquals(0, NativeBridge.releaseContent(result))
             }
+
             assertEquals("multi input", readContentText(content))
             assertEquals(0, NativeBridge.releaseContent(content))
             assertEquals(0, NativeBridge.releasePipeline(branch))
             assertEquals(0, NativeBridge.releaseConnector(connector))
             assertEquals(0, NativeBridge.releaseMultiConnector(multi))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -8948,7 +9684,8 @@ class NativeBridgeTest {
      * runtime.
      */
     @Test
-    fun `PumpStation custom system prompt fields are reachable through Java reflection for native-image`() {
+    fun `PumpStation custom system prompt fields are reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             val ps = com.TTT.Pipeline.PumpStation()
@@ -8961,7 +9698,8 @@ class NativeBridgeTest {
                 "customLorebookSystemPrompt",
                 "customGoalSystemPrompt"
             )
-            for (name in fieldNames) {
+            for(name in fieldNames)
+            {
                 val f = psCls.getDeclaredField(name)
                 f.isAccessible = true
                 // Default is null
@@ -8970,7 +9708,9 @@ class NativeBridgeTest {
                 f.set(ps, "test-$name")
                 assertEquals("test-$name", f.get(ps))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -8985,7 +9725,8 @@ class NativeBridgeTest {
      * MissingReflectionRegistrationError at runtime.
      */
     @Test
-    fun `PumpStation safePrune strategy fields are reachable through Java reflection for native-image`() {
+    fun `PumpStation safePrune strategy fields are reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             val ps = com.TTT.Pipeline.PumpStation()
@@ -9017,7 +9758,9 @@ class NativeBridgeTest {
             assertEquals(0, dryRun.size)
             dryRun.add(com.TTT.Pipeline.SafePruneStrategy.DropPureEchoes)
             assertEquals(1, dryRun.size)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -9029,7 +9772,8 @@ class NativeBridgeTest {
      * reachability-metadata agent captures every field accessed by the bridge.
      */
     @Test
-    fun `Junction workflowState fields are reachable through Java reflection for native-image`() {
+    fun `Junction workflowState fields are reachable through Java reflection for native-image`()
+    {
         TpipeNative.init(null)
         try {
             val j = com.TTT.Pipeline.Junction()
@@ -9059,13 +9803,16 @@ class NativeBridgeTest {
             assertEquals(0, ws.roundLog.size)
             ws.roundLog.add("cycle 1 started")
             assertEquals(1, ws.roundLog.size)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `OpenRouter Defaults configuration extended fields round-trip through the provider object`() {
+    fun `OpenRouter Defaults configuration extended fields round-trip through the provider object`()
+    {
         TpipeNative.init(null)
         try {
             val config = NativeBridge.createOpenRouterConfiguration(
@@ -9180,16 +9927,21 @@ class NativeBridgeTest {
                 val preservedResponse = ByteArray(preservedResponseSize[0])
                 assertEquals(0, NativeBridge.openRouterConfigGetResponseFormatJson(config, preservedResponse, preservedResponseSize))
                 assertTrue(String(preservedResponse, 0, preservedResponseSize[0] - 1, Charsets.UTF_8).contains("json_schema"))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseOpenRouterConfiguration(config))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `OpenRouterPipe JSON adapters preserve provider DTO type semantics`() {
+    fun `OpenRouterPipe JSON adapters preserve provider DTO type semantics`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createOpenRouterPipe()
@@ -9272,16 +10024,21 @@ class NativeBridgeTest {
                     readNativeString { buffer, size -> NativeBridge.openRouterPipeGetModalitiesJson(pipe, buffer, size) }
                         .contains("audio"),
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseOpenRouterPipe(pipe))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Defaults manifold memory stays live and preserves nested token budget identity`() {
+    fun `Defaults manifold memory stays live and preserves nested token budget identity`()
+    {
         TpipeNative.init(null)
         try {
             val memory = NativeBridge.createManifoldMemoryConfiguration()
@@ -9310,7 +10067,9 @@ class NativeBridgeTest {
                         HandleRegistry.lookup(TpipeHandle.fromRaw(returnedBudget))!!.target,
                     )
                     assertEquals(321, NativeBridge.tokenBudgetGetMaxTokens(TpipeHandle.fromRaw(returnedBudget)))
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseTokenBudgetSettings(budget))
                 }
 
@@ -9326,25 +10085,35 @@ class NativeBridgeTest {
                     try {
                         assertEquals(0, NativeBridge.openRouterConfigSetManifoldMemoryHandle(config, replacement.raw))
                         assertEquals(replacement.raw, NativeBridge.openRouterConfigGetManifoldMemoryHandle(config))
-                    } finally {
+                    }
+
+                    finally {
                         assertEquals(0, NativeBridge.releaseManifoldMemoryConfiguration(replacement))
                     }
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseOpenRouterConfiguration(config))
                 }
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseManifoldMemoryConfiguration(memory))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Defaults factory entrypoints invoke the provider-owned implementations`() {
+    fun `Defaults factory entrypoints invoke the provider-owned implementations`()
+    {
         TpipeNative.init(null)
         try {
-            fun assertKind(handle: TpipeHandle, kind: HandleKind) {
+            fun assertKind(handle: TpipeHandle, kind: HandleKind)
+            {
                 assertFalse(handle.isNull, TpipeNative.lastErrorJson())
                 assertEquals(kind, HandleRegistry.lookup(handle)?.kind)
             }
@@ -9470,16 +10239,20 @@ class NativeBridgeTest {
             assertKind(listing, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS)
             assertEquals(0, NativeBridge.releaseDistributionGridPublicListingOptions(listing.raw))
             assertEquals(0, NativeBridge.releasePublicListingDefaultsConfiguration(listingDefaults))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Defaults reasoning prompt entrypoints preserve provider text and ordinal validation`() {
+    fun `Defaults reasoning prompt entrypoints preserve provider text and ordinal validation`()
+    {
         TpipeNative.init(null)
         try {
-            fun readPrompt(call: (ByteArray?, IntArray) -> Int): String {
+            fun readPrompt(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -9518,13 +10291,16 @@ class NativeBridgeTest {
             )
             assertEquals(-5, NativeBridge.defaultsReasoningBestIdeaPrompt(99, 0, null, intArrayOf(0)))
             assertEquals(-5, NativeBridge.defaultsReasoningSelectDuration(0, 99, null, intArrayOf(0)))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Defaults reasoning settings and builder preserve the complete settings graph`() {
+    fun `Defaults reasoning settings and builder preserve the complete settings graph`()
+    {
         TpipeNative.init(null)
         try {
             val settings = NativeBridge.createReasoningSettings()
@@ -9577,13 +10353,16 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.releasePipe(target))
             assertEquals(0, NativeBridge.releaseReasoningSettings(settings))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Defaults reasoning provider factories retain all four provider entrypoints`() {
+    fun `Defaults reasoning provider factories retain all four provider entrypoints`()
+    {
         TpipeNative.init(null)
         try {
             val settings = NativeBridge.createReasoningSettings()
@@ -9611,16 +10390,20 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releasePipe(generic))
             assertEquals(0, NativeBridge.releaseGenericOpenAIConfiguration(genericConfig))
             assertEquals(0, NativeBridge.releaseReasoningSettings(settings))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PumpStation defaults preserve provider recommendations and factory validation`() {
+    fun `PumpStation defaults preserve provider recommendations and factory validation`()
+    {
         TpipeNative.init(null)
         try {
-            fun readJson(call: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size), TpipeNative.lastErrorJson())
                 val buffer = ByteArray(size[0])
@@ -9631,6 +10414,7 @@ class NativeBridgeTest {
             val memory = readJson { buffer, size ->
                 NativeBridge.pumpStationDefaultsRecommendedMemoryConfigJson(buffer, size)
             }
+
             assertTrue(memory.contains("Truncation"))
             assertTrue(memory.contains("0.85"))
 
@@ -9649,6 +10433,7 @@ class NativeBridgeTest {
             val updatedKillSwitch = readJson { buffer, size ->
                 NativeBridge.pumpStationKillSwitchConfigGetJson(killSwitch, buffer, size)
             }
+
             assertTrue(updatedKillSwitch.contains("123"))
             assertTrue(updatedKillSwitch.contains("456"))
             assertEquals(0, NativeBridge.pumpStationKillSwitchConfigRelease(killSwitch))
@@ -9661,13 +10446,16 @@ class NativeBridgeTest {
             assertTrue(station.isNull)
             assertTrue(TpipeNative.lastErrorJson().contains("At least one path is required"))
             assertEquals(0, NativeBridge.releaseOpenRouterConfiguration(configuration))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Manifold defaults expose public manager pipeline and memory application`() {
+    fun `Manifold defaults expose public manager pipeline and memory application`()
+    {
         TpipeNative.init(null)
         try {
             val configuration = NativeBridge.createBedrockConfiguration(
@@ -9695,13 +10483,16 @@ class NativeBridgeTest {
             )
             assertEquals(0, NativeBridge.releaseManifold(manifold))
             assertEquals(0, NativeBridge.releaseManifoldMemoryConfiguration(manifoldMemory))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Manifold builder defaults routes preserve Defaults DSL mutation semantics`() {
+    fun `Manifold builder defaults routes preserve Defaults DSL mutation semantics`()
+    {
         TpipeNative.init(null)
         var builder = 0L
         var configuration = TpipeHandle.NULL
@@ -9715,15 +10506,18 @@ class NativeBridgeTest {
             val builderTarget = HandleRegistry.lookup(TpipeHandle.fromRaw(builder))!!.target
             assertNotNull(builderTarget.javaClass.getDeclaredField("managerConfig").apply { isAccessible = true }.get(builderTarget))
             assertNotNull(builderTarget.javaClass.getDeclaredField("historyConfiguration").apply { isAccessible = true }.get(builderTarget))
-        } finally {
-            if (builder != 0L) assertEquals(0, NativeBridge.releaseManifoldBuilder(builder))
-            if (!configuration.isNull) assertEquals(0, NativeBridge.releaseBedrockConfiguration(configuration))
+        }
+
+        finally {
+            if(builder != 0L) assertEquals(0, NativeBridge.releaseManifoldBuilder(builder))
+            if(!configuration.isNull) assertEquals(0, NativeBridge.releaseBedrockConfiguration(configuration))
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `DistributionGrid builder defaults routes preserve Defaults DSL mutation semantics`() {
+    fun `DistributionGrid builder defaults routes preserve Defaults DSL mutation semantics`()
+    {
         TpipeNative.init(null)
         var bedrockBuilder = 0L
         var ollamaBuilder = 0L
@@ -9746,17 +10540,20 @@ class NativeBridgeTest {
             val ollamaTarget = HandleRegistry.lookup(TpipeHandle.fromRaw(ollamaBuilder))!!.target
             assertNotNull(ollamaTarget.javaClass.getDeclaredField("routerConfiguration").apply { isAccessible = true }.get(ollamaTarget))
             assertNotNull(ollamaTarget.javaClass.getDeclaredField("workerConfiguration").apply { isAccessible = true }.get(ollamaTarget))
-        } finally {
-            if (bedrockBuilder != 0L) assertEquals(0, NativeBridge.releaseDistributionGridBuilder(bedrockBuilder))
-            if (ollamaBuilder != 0L) assertEquals(0, NativeBridge.releaseDistributionGridBuilder(ollamaBuilder))
-            if (!bedrockConfiguration.isNull) assertEquals(0, NativeBridge.releaseBedrockGridConfiguration(bedrockConfiguration))
-            if (!ollamaConfiguration.isNull) assertEquals(0, NativeBridge.releaseOllamaGridConfiguration(ollamaConfiguration))
+        }
+
+        finally {
+            if(bedrockBuilder != 0L) assertEquals(0, NativeBridge.releaseDistributionGridBuilder(bedrockBuilder))
+            if(ollamaBuilder != 0L) assertEquals(0, NativeBridge.releaseDistributionGridBuilder(ollamaBuilder))
+            if(!bedrockConfiguration.isNull) assertEquals(0, NativeBridge.releaseBedrockGridConfiguration(bedrockConfiguration))
+            if(!ollamaConfiguration.isNull) assertEquals(0, NativeBridge.releaseOllamaGridConfiguration(ollamaConfiguration))
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `OpenRouter Defaults helper object preserves all public factory entrypoints`() {
+    fun `OpenRouter Defaults helper object preserves all public factory entrypoints`()
+    {
         TpipeNative.init(null)
         try {
             val configuration = NativeBridge.createOpenRouterConfiguration(
@@ -9779,13 +10576,16 @@ class NativeBridgeTest {
             assertFalse(pipe.isNull)
             assertEquals(0, NativeBridge.releaseOpenRouterPipe(pipe))
             assertEquals(0, NativeBridge.releaseOpenRouterConfiguration(configuration))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Grid provider configurations retain nested defaults objects`() {
+    fun `Grid provider configurations retain nested defaults objects`()
+    {
         TpipeNative.init(null)
         try {
             val bedrock = NativeBridge.createBedrockGridConfiguration(
@@ -9807,13 +10607,16 @@ class NativeBridgeTest {
             assertTrue(ollamaDefaults != 0L)
             assertEquals(0, NativeBridge.releaseOllamaGridConfiguration(ollama))
             assertEquals(0, NativeBridge.releaseDistributionGridDefaultsConfiguration(TpipeHandle.fromRaw(ollamaDefaults)))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Defaults utility entry pipes retain original suspend behavior`() {
+    fun `Defaults utility entry pipes retain original suspend behavior`()
+    {
         TpipeNative.init(null)
         try {
             val content = NativeBridge.createContent()
@@ -9836,13 +10639,16 @@ class NativeBridgeTest {
             assertEquals(content.raw, NativeBridge.defaultsUtilTransformEntryPipe(content))
             assertTrue(target.passPipeline)
             assertEquals(0, NativeBridge.releaseContent(content))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Public reasoning helpers retain JVM prompt and stream behavior`() {
+    fun `Public reasoning helpers retain JVM prompt and stream behavior`()
+    {
         TpipeNative.init(null)
         try {
             val blindSize = intArrayOf(0)
@@ -9911,16 +10717,20 @@ class NativeBridgeTest {
 
             assertEquals(0, NativeBridge.reasoningExtractContent(content, "unknown".toByteArray(), null, intArrayOf(0)))
             assertEquals(0, NativeBridge.releaseContent(content))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Public JSON and semantic utilities retain JVM behavior`() {
+    fun `Public JSON and semantic utilities retain JVM behavior`()
+    {
         TpipeNative.init(null)
         try {
-            fun read(call: (ByteArray?, IntArray) -> Int): String {
+            fun read(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -9949,16 +10759,20 @@ class NativeBridgeTest {
                 read { buffer, size -> NativeBridge.utilityBuildSemanticDecompressionInstructions(buffer, size) }
                     .contains("TPipe Semantic Compression"),
             )
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Semantic compression utility preserves provider result and settings`() {
+    fun `Semantic compression utility preserves provider result and settings`()
+    {
         TpipeNative.init(null)
         try {
-            fun read(call: (ByteArray?, IntArray) -> Int): String {
+            fun read(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -9974,6 +10788,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(defaultResult.contains("compressedText"))
             assertTrue(defaultResult.contains("legendMap"))
 
@@ -9986,18 +10801,23 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(configuredResult.contains("compressedText"))
             assertTrue(configuredResult.contains("legend"))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Pure utility helpers retain JVM list and platform behavior`() {
+    fun `Pure utility helpers retain JVM list and platform behavior`()
+    {
         TpipeNative.init(null)
         try {
-            fun read(call: (ByteArray?, IntArray) -> Int): String {
+            fun read(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -10057,17 +10877,21 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.utilityGetLineEnding("one\ntwo".toByteArray()))
             assertEquals(1, NativeBridge.utilityGetLineEnding("one\r\ntwo".toByteArray()))
             assertTrue(read { buffer, size -> NativeBridge.utilityGetHomeFolder(buffer, size) }.isNotEmpty())
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `File utility helpers retain JVM traversal and mutation behavior`() {
+    fun `File utility helpers retain JVM traversal and mutation behavior`()
+    {
         TpipeNative.init(null)
         val tempDirectory = Files.createTempDirectory("tpipe-abi-file-utils").toFile()
         try {
-            fun read(call: (ByteArray?, IntArray) -> Int): String {
+            fun read(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -10133,6 +10957,7 @@ class NativeBridgeTest {
             val awaited = read { buffer, size ->
                 NativeBridge.utilityLaunchProgramAwait("[\"/bin/echo\",\"hello\"]".toByteArray(), buffer, size)
             }
+
             assertTrue(awaited.contains("\"exitCode\":0"))
             assertTrue(awaited.contains("hello"))
             val deferred = NativeBridge.utilityLaunchProgramAsync("[\"/bin/true\"]".toByteArray())
@@ -10142,14 +10967,17 @@ class NativeBridgeTest {
             assertTrue(deferredResult.contains("\"success\":true"))
             assertEquals(0, NativeBridge.utilityProgramResultRelease(deferred))
             assertEquals(-2, NativeBridge.utilityProgramResultIsCompleted(deferred))
-        } finally {
+        }
+
+        finally {
             tempDirectory.deleteRecursively()
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Converse history serializer retains compact JVM utility behavior`() {
+    fun `Converse history serializer retains compact JVM utility behavior`()
+    {
         TpipeNative.init(null)
         try {
             val history = NativeBridge.createConverseHistory()
@@ -10161,13 +10989,16 @@ class NativeBridgeTest {
             assertTrue(String(buffer, 0, size[0] - 1).isNotEmpty())
             assertEquals(0, NativeBridge.releaseConverseHistory(history))
             assertEquals(-2, NativeBridge.utilitySerializeConverseHistory(history, null, intArrayOf(0)))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Container pointer utilities retain original handle relationships`() {
+    fun `Container pointer utilities retain original handle relationships`()
+    {
         TpipeNative.init(null)
         try {
             val pointer = p2pInterfaceCreate()
@@ -10187,16 +11018,20 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releasePipeline(pipeline))
             assertEquals(0, NativeBridge.releasePipe(dummy))
             assertEquals(0, p2pInterfaceRelease(pointer))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Schema utilities retain original KClass generation and options`() {
+    fun `Schema utilities retain original KClass generation and options`()
+    {
         TpipeNative.init(null)
         try {
-            fun read(call: (ByteArray?, IntArray) -> Int): String {
+            fun read(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -10211,34 +11046,42 @@ class NativeBridgeTest {
             val schema = read { buffer, size ->
                 NativeBridge.utilitySchemaForClass(className, options, buffer, size)
             }
+
             assertTrue(schema.contains("https://example.test/schema"))
             assertTrue(schema.contains("pipeName"))
 
             val inlined = read { buffer, size ->
                 NativeBridge.utilityInlinedSchemaForClass(className, options, buffer, size)
             }
+
             assertTrue(inlined.contains("https://example.test/schema"))
             assertFalse(inlined.contains("\"\$defs\""))
 
             val example = read { buffer, size ->
                 NativeBridge.utilityExampleForClass(className, buffer, size)
             }
+
             assertTrue(example.startsWith("{"))
 
             val prompt = read { buffer, size ->
                 NativeBridge.utilityExamplePromptForClass(className, buffer, size)
             }
+
             assertTrue(prompt.startsWith("{"))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Schema serializer overloads retain generated serializer behavior`() {
+    fun `Schema serializer overloads retain generated serializer behavior`()
+    {
         TpipeNative.init(null)
         try {
-            fun read(call: (ByteArray?, IntArray) -> Int): String {
+            fun read(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -10251,12 +11094,14 @@ class NativeBridgeTest {
             val schema = read { buffer, size ->
                 NativeBridge.utilitySchemaForHandle(settings, options, buffer, size)
             }
+
             assertTrue(schema.contains("https://example.test/serializer"))
             assertTrue(schema.contains("maxTokens"))
 
             val inlined = read { buffer, size ->
                 NativeBridge.utilityInlinedSchemaForHandle(settings, options, buffer, size)
             }
+
             assertTrue(inlined.contains("https://example.test/serializer"))
             assertFalse(inlined.contains("\"\$defs\""))
 
@@ -10267,16 +11112,20 @@ class NativeBridgeTest {
                 NativeBridge.utilityExamplePromptForHandle(settings, buffer, size)
             }.startsWith("{"))
             assertEquals(0, NativeBridge.releaseTokenBudgetSettings(settings))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Generic type descriptors retain nested arguments and nullability`() {
+    fun `Generic type descriptors retain nested arguments and nullability`()
+    {
         TpipeNative.init(null)
         try {
-            fun read(call: (ByteArray?, IntArray) -> Int): String {
+            fun read(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -10298,12 +11147,14 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(listJson.contains("maxTokens"), listJson)
             assertTrue(listJson.contains("321"), listJson)
 
             val listSchema = read { buffer, size ->
                 NativeBridge.utilitySchemaForType(listType, "{}".toByteArray(), buffer, size)
             }
+
             assertTrue(listSchema.contains("maxTokens"), listSchema)
             assertTrue(listSchema.contains("items"), listSchema)
 
@@ -10321,6 +11172,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(projectedListJson.contains("322"), projectedListJson)
 
             val nullableType = """
@@ -10335,6 +11187,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertEquals("null", nullableJson)
 
             val serializer = NativeBridge.utilitySerializerForType(nullableType)
@@ -10377,9 +11230,12 @@ class NativeBridgeTest {
                         size,
                     )
                 }
+
                 assertTrue(moduleJson.contains("654"), moduleJson)
 
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.utilityReleaseSerializer(serializer))
                 assertEquals(0, NativeBridge.utilityReleaseSerializer(contextualSerializer))
                 assertEquals(0, NativeBridge.utilityReleaseSerializersModule(module))
@@ -10419,7 +11275,9 @@ class NativeBridgeTest {
                         providerSerializer,
                     ),
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.utilityReleaseSerializer(providerSerializer))
                 assertEquals(0, NativeBridge.utilityReleaseSerializersModule(providerModule))
             }
@@ -10440,6 +11298,7 @@ class NativeBridgeTest {
                         size,
                     )
                 }
+
                 assertTrue(serializedWithHandle.contains("777"), serializedWithHandle)
 
                 val deserializedWithHandle = read { buffer, size ->
@@ -10451,6 +11310,7 @@ class NativeBridgeTest {
                         size,
                     )
                 }
+
                 assertTrue(deserializedWithHandle.contains("778"), deserializedWithHandle)
 
                 val schemaWithHandle = read { buffer, size ->
@@ -10461,19 +11321,25 @@ class NativeBridgeTest {
                         size,
                     )
                 }
+
                 assertTrue(schemaWithHandle.contains("maxTokens"), schemaWithHandle)
                 assertTrue(schemaWithHandle.contains("items"), schemaWithHandle)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.utilityReleaseSerializer(listSerializer))
                 assertEquals(0, NativeBridge.utilityReleaseAnyHandle(listValue))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `HTTP utility routes retain original suspend helper behavior`() {
+    fun `HTTP utility routes retain original suspend helper behavior`()
+    {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
             val body = exchange.requestBody.bufferedReader().use { it.readText() }
@@ -10482,10 +11348,12 @@ class NativeBridgeTest {
             exchange.sendResponseHeaders(200, response.size.toLong())
             exchange.responseBody.use { it.write(response) }
         }
+
         server.start()
         TpipeNative.init(null)
         try {
-            fun read(call: (ByteArray?, IntArray) -> Int): String {
+            fun read(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -10507,6 +11375,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(response.contains("\"statusCode\": 200"))
             assertTrue(response.contains("POST:request-body:"), response)
 
@@ -10534,14 +11403,17 @@ class NativeBridgeTest {
                     NativeBridge.utilityHttpDelete(url.toByteArray(), "delete-body".toByteArray(), "token".toByteArray(), buffer, size)
                 },
             )
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
             server.stop(0)
         }
     }
 
     @Test
-    fun `ProcessName routes retain original label behavior`() {
+    fun `ProcessName routes retain original label behavior`()
+    {
         TpipeNative.init(null)
         try {
             assertTrue(NativeBridge.utilityProcessNameSet("TPipe".toByteArray()) in 0..1)
@@ -10551,21 +11423,24 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.utilityProcessNameCurrentLabel(buffer, size))
             val value = String(buffer, 0, size[0] - 1)
             assertTrue(value == "null" || value == "\"TPipe\"")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `generic clone and default utilities preserve JVM reflection behavior`() {
+    fun `generic clone and default utilities preserve JVM reflection behavior`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createPipe()
             assertFalse(pipe.isNull)
             val source = HandleRegistry.lookup(pipe)!!.target
-            assertEquals(if (source.isDefault()) 1 else 0, NativeBridge.utilityIsDefaultHandle(pipe))
+            assertEquals(if(source.isDefault()) 1 else 0, NativeBridge.utilityIsDefaultHandle(pipe))
             assertEquals(0, NativeBridge.pipeSetName(pipe, "clone-source"))
-            assertEquals(if (source.isDefault()) 1 else 0, NativeBridge.utilityIsDefaultHandle(pipe))
+            assertEquals(if(source.isDefault()) 1 else 0, NativeBridge.utilityIsDefaultHandle(pipe))
 
             val clone = NativeBridge.utilityCloneHandle(pipe)
             assertFalse(clone.isNull)
@@ -10625,18 +11500,21 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseTokenBudgetSettings(copiedBudget))
             assertEquals(0, NativeBridge.releaseTokenBudgetSettings(sourceBudget))
 
-            fun readJson(call: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
                 assertEquals(0, call(buffer, size))
                 return String(buffer, 0, size[0] - 1)
             }
+
             val serializationBudget = NativeBridge.createTokenBudgetSettings()
             assertEquals(0, NativeBridge.tokenBudgetSetMaxTokens(serializationBudget, 321, true))
             val serialized = readJson { buffer, size ->
                 NativeBridge.utilitySerializeHandle(serializationBudget, 0, buffer, size)
             }
+
             assertTrue(serialized.contains("\"maxTokens\""))
             assertTrue(serialized.contains("321"))
             val deserialized = readJson { buffer, size ->
@@ -10648,6 +11526,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(deserialized.contains("\"maxTokens\""), deserialized)
             assertTrue(deserialized.contains("321"), deserialized)
             val extracted = readJson { buffer, size ->
@@ -10658,6 +11537,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(extracted.contains("\"maxTokens\""), extracted)
             assertTrue(extracted.contains("654"), extracted)
             val firstMatch = readJson { buffer, size ->
@@ -10668,6 +11548,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(firstMatch.contains("654"), firstMatch)
             val repaired = readJson { buffer, size ->
                 NativeBridge.utilityRepairAndDeserializeForClass(
@@ -10677,6 +11558,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(repaired.contains("\"maxTokens\""), repaired)
             assertTrue(repaired.contains("777"), repaired)
             val aggressive = readJson { buffer, size ->
@@ -10687,6 +11569,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertTrue(aggressive.contains("\"maxTokens\""), aggressive)
             assertTrue(aggressive.contains("888"), aggressive)
             val mined = readJson { buffer, size ->
@@ -10697,6 +11580,7 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             assertEquals("null", mined)
             val reflected = readJson { buffer, size ->
                 NativeBridge.utilityReflectionBasedReconstructForClass(
@@ -10706,11 +11590,13 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             val jvmReflected = com.TTT.Util.reflectionBasedReconstruct<TokenBudgetSettings>("{\"maxTokens\":111}")
-            if (jvmReflected == null) assertEquals("null", reflected) else {
+            if(jvmReflected == null) assertEquals("null", reflected) else {
                 assertTrue(reflected.contains("\"maxTokens\""), reflected)
                 assertTrue(reflected.contains("111"), reflected)
             }
+
             val templated = readJson { buffer, size ->
                 NativeBridge.utilityTemplateBasedReconstructionForClass(
                     "com.TTT.Pipe.TokenBudgetSettings".toByteArray(),
@@ -10719,10 +11605,12 @@ class NativeBridgeTest {
                     size,
                 )
             }
+
             val jvmTemplated = com.TTT.Util.templateBasedReconstruction<TokenBudgetSettings>("{\"maxTokens\":222}")
-            if (jvmTemplated == null) assertEquals("null", templated) else {
+            if(jvmTemplated == null) assertEquals("null", templated) else {
                 assertFalse(templated.contains("222"), templated)
             }
+
             assertEquals(1, NativeBridge.utilityValidateFieldRequirementsForClass(
                 "com.TTT.Pipe.TokenBudgetSettings".toByteArray(),
                 "[\"maxTokens\"]".toByteArray(),
@@ -10737,7 +11625,9 @@ class NativeBridgeTest {
             assertEquals(0, NativeBridge.releaseTokenBudgetSettings(serializationBudget))
             assertEquals(0, NativeBridge.releasePipe(clone))
             assertEquals(0, NativeBridge.releasePipe(pipe))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -10798,7 +11688,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `retained serializer handles preserve generic fallback utility behavior`() {
+    fun `retained serializer handles preserve generic fallback utility behavior`()
+    {
         TpipeNative.init(null)
         try {
             val serializer = NativeBridge.utilitySerializerForType(
@@ -10806,7 +11697,8 @@ class NativeBridgeTest {
             )
             assertFalse(serializer.isNull)
 
-            fun readJson(call: (ByteArray?, IntArray) -> Int): String {
+            fun readJson(call: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, call(null, size))
                 val buffer = ByteArray(size[0])
@@ -10926,16 +11818,21 @@ class NativeBridgeTest {
                         "[\"maxTokens\"]".toByteArray(),
                     ),
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.utilityReleaseSerializer(serializer))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Bedrock Converse named builders preserve the provider public builder set`() {
+    fun `Bedrock Converse named builders preserve the provider public builder set`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createBedrockPipe()
@@ -10963,17 +11860,22 @@ class NativeBridgeTest {
                     assertFalse(request.isNull)
                     assertEquals(0, NativeBridge.bedrockConverseRequestRelease(request))
                 }
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.bedrockContentBlockRelease(block))
                 assertEquals(0, NativeBridge.releaseBedrockPipe(pipe))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Bedrock streaming terminal helpers preserve provider traversal`() {
+    fun `Bedrock streaming terminal helpers preserve provider traversal`()
+    {
         TpipeNative.init(null)
         try {
             val pipe = NativeBridge.createBedrockPipe()
@@ -10984,20 +11886,26 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.pipelineAddPipe(pipeline, pipe))
                 assertEquals(0, bedrockStreamPipelineOutputToTerminal(pipeline))
                 assertEquals(1, NativeBridge.pipeGetStreamingEnabled(pipe))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releasePipeline(pipeline))
                 assertEquals(0, NativeBridge.releaseBedrockPipe(pipe))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PCP return values Python platform and instruction generators preserve public behavior`() {
+    fun `PCP return values Python platform and instruction generators preserve public behavior`()
+    {
         TpipeNative.init(null)
         try {
-            fun readString(read: (ByteArray?, IntArray) -> Int): String {
+            fun readString(read: (ByteArray?, IntArray) -> Int): String
+            {
                 val size = intArrayOf(0)
                 assertEquals(0, read(null, size), TpipeNative.lastErrorJson())
                 val value = ByteArray(size[0])
@@ -11050,7 +11958,9 @@ class NativeBridgeTest {
                 assertEquals(1, NativeBridge.returnValueHandlerClear(returnValues, "answer".toByteArray()))
                 assertEquals(0, NativeBridge.returnValueHandlerHas(returnValues, "answer".toByteArray()))
                 assertEquals(0, NativeBridge.returnValueHandlerClearAll(returnValues))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseReturnValueHandler(returnValues))
             }
 
@@ -11066,6 +11976,7 @@ class NativeBridgeTest {
                         size,
                     )
                 }
+
                 assertTrue(command.contains("-c"), command)
                 assertEquals(0, NativeBridge.pythonPlatformValidateExecutable(python, "/path/does/not/exist".toByteArray()))
                 assertEquals(
@@ -11078,7 +11989,9 @@ class NativeBridgeTest {
                     readString { buffer, size -> NativeBridge.pythonPlatformDetectJson(python, buffer, size) }
                         .contains("success"),
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releasePythonPlatformManager(python))
             }
 
@@ -11112,16 +12025,21 @@ class NativeBridgeTest {
                         NativeBridge.pcpInstructionGenerateJavaScript("{}".toByteArray(), pcpContext, buffer, size)
                     }.contains("JAVASCRIPT MODULES:"),
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releasePcpContext(pcpContext.raw))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `PCP executor and subprocess capture adapters preserve lifecycle and configuration`() {
+    fun `PCP executor and subprocess capture adapters preserve lifecycle and configuration`()
+    {
         TpipeNative.init(null)
         try {
             val stdio = NativeBridge.createStdioExecutor()
@@ -11151,7 +12069,9 @@ class NativeBridgeTest {
                         "test binding".toByteArray(),
                     ),
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseJavaScriptExecutor(javascript))
                 assertEquals(0, NativeBridge.releaseKotlinExecutor(kotlin))
                 assertEquals(0, NativeBridge.releasePythonExecutor(python))
@@ -11166,11 +12086,15 @@ class NativeBridgeTest {
                 try {
                     assertFalse(pooledPython.isNull)
                     assertFalse(pooledJavaScript.isNull)
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseJavaScriptExecutor(pooledJavaScript))
                     assertEquals(0, NativeBridge.releasePythonExecutor(pooledPython))
                 }
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releasePcpThreadPool(pool))
             }
 
@@ -11180,7 +12104,8 @@ class NativeBridgeTest {
             )
             try {
                 assertFalse(process.isNull)
-                fun readCapture(): String {
+                fun readCapture(): String
+                {
                     val size = intArrayOf(0)
                     assertEquals(
                         0,
@@ -11195,18 +12120,24 @@ class NativeBridgeTest {
                     )
                     return String(value, 0, size[0] - 1, Charsets.UTF_8)
                 }
+
                 val captureJson = readCapture()
                 assertTrue(captureJson.contains("capture-ok"), captureJson)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.subprocessOutputCaptureReleaseProcess(process))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `standalone PCP language contexts preserve every public option field`() {
+    fun `standalone PCP language contexts preserve every public option field`()
+    {
         TpipeNative.init(null)
         try {
             val cases = listOf(
@@ -11301,24 +12232,30 @@ class NativeBridgeTest {
                         assertEquals(value, actual, "$kind.$field")
                     }
                 }
-            } finally {
+            }
+
+            finally {
                 cases.asReversed().forEach { (kind, handle, _) ->
-                    val released = when (kind) {
+                    val released = when(kind) {
                         "PYTHON_CONTEXT" -> NativeBridge.releasePythonContext(handle.raw)
                         "KOTLIN_CONTEXT" -> NativeBridge.releaseKotlinContext(handle.raw)
                         "JAVASCRIPT_CONTEXT" -> NativeBridge.releaseJavaScriptContext(handle.raw)
                         else -> error("unexpected standalone PCP context kind: $kind")
                     }
+
                     assertEquals(0, released, "$kind release")
                 }
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `standalone PCP language contexts preserve transient transport markers`() {
+    fun `standalone PCP language contexts preserve transient transport markers`()
+    {
         TpipeNative.init(null)
         try {
             val python = TpipeHandle.fromRaw(NativeBridge.createPythonContextWithCinit(1))
@@ -11364,16 +12301,21 @@ class NativeBridgeTest {
                     encodedText.contains("\"cinit\":true") || encodedText.contains("\"cinit\": true"),
                     encodedText,
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releasePcpRequest(request.raw))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP conversion result preserves PcpContext transient marker through JSON`() {
+    fun `MCP conversion result preserves PcpContext transient marker through JSON`()
+    {
         TpipeNative.init(null)
         try {
             val result = createMcpConversionResult(true)
@@ -11397,35 +12339,47 @@ class NativeBridgeTest {
                     encodedText.contains("\"cinit\":true") || encodedText.contains("\"cinit\": true"),
                     encodedText,
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, releaseMcpConversionResult(result))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Ollama public DTO fields round trip through the ABI`() {
+    fun `Ollama public DTO fields round trip through the ABI`()
+    {
         TpipeNative.init(null)
         try {
-            fun read(handle: Long, field: String? = null): String {
+            fun read(handle: Long, field: String? = null): String
+            {
                 val size = intArrayOf(0)
                 val path = field?.toByteArray()
                 assertEquals(
                     0,
-                    if (path == null) {
+                    if(path == null) {
                         NativeBridge.ollamaModelGetJson(handle, null, size)
-                    } else {
+                    }
+
+                    else
+                    {
                         NativeBridge.ollamaModelGetFieldJson(handle, path, null, size)
                     },
                 )
                 val buffer = ByteArray(size[0])
                 assertEquals(
                     0,
-                    if (path == null) {
+                    if(path == null) {
                         NativeBridge.ollamaModelGetJson(handle, buffer, size)
-                    } else {
+                    }
+
+                    else
+                    {
                         NativeBridge.ollamaModelGetFieldJson(handle, path, buffer, size)
                     },
                 )
@@ -11470,7 +12424,9 @@ class NativeBridgeTest {
                     ),
                 )
                 assertEquals("replacement-model", read(model, "from").trim('"'))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.ollamaModelRelease(model))
             }
 
@@ -11484,7 +12440,9 @@ class NativeBridgeTest {
                 val value = ByteArray(size[0])
                 assertEquals(0, NativeBridge.ollamaInputParamsGetFieldJson(input, "keepAlive".toByteArray(), value, size))
                 assertEquals("\"1m\"", String(value, 0, size[0] - 1))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.ollamaInputParamsRelease(input))
             }
 
@@ -11498,16 +12456,21 @@ class NativeBridgeTest {
                 val value = ByteArray(size[0])
                 assertEquals(0, NativeBridge.ollamaOptionsGetFieldJson(options, "numPredict".toByteArray(), value, size))
                 assertEquals("32", String(value, 0, size[0] - 1))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.ollamaOptionsRelease(options))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Bedrock metadata tool use JSON preserves non-empty provider values`() {
+    fun `Bedrock metadata tool use JSON preserves non-empty provider values`()
+    {
         TpipeNative.init(null)
         try {
             val metadata = NativeBridge.createBedrockCallMetadata()
@@ -11525,6 +12488,7 @@ class NativeBridgeTest {
                 val encoded = readNativeString { buffer, size ->
                     NativeBridge.bedrockCallMetadataGetToolUseJson(metadata, buffer, size)
                 }
+
                 assertTrue(encoded.contains("tool-1"), encoded)
                 assertTrue(encoded.contains("search"), encoded)
                 assertTrue(encoded.contains("native"), encoded)
@@ -11537,6 +12501,7 @@ class NativeBridgeTest {
                 val citationsEncoded = readNativeString { buffer, size ->
                     NativeBridge.bedrockCallMetadataGetCitationsJson(metadata, buffer, size)
                 }
+
                 assertTrue(citationsEncoded.contains("https://example.test/source"), citationsEncoded)
                 assertTrue(citationsEncoded.contains("Example source"), citationsEncoded)
 
@@ -11548,17 +12513,23 @@ class NativeBridgeTest {
                 val guardEncoded = readNativeString { buffer, size ->
                     NativeBridge.bedrockCallMetadataGetGuardAssessmentsJson(metadata, buffer, size)
                 }
+
                 assertTrue(guardEncoded.startsWith("["), guardEncoded)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseBedrockCallMetadata(metadata))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `provider DTO handles preserve nested OpenRouter and GenericOpenAI fields`() {
+    fun `provider DTO handles preserve nested OpenRouter and GenericOpenAI fields`()
+    {
         TpipeNative.init(null)
         try {
             val openRouterRequest = NativeBridge.openRouterChatRequestParseHandle(
@@ -11599,9 +12570,12 @@ class NativeBridgeTest {
                 val requestJson = readNativeString { buffer, size ->
                     NativeBridge.openRouterChatRequestGetJson(openRouterRequest, buffer, size)
                 }
+
                 assertTrue(requestJson.contains("provider-a"), requestJson)
                 assertTrue(requestJson.contains("native"), requestJson)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.openRouterChatRequestRelease(openRouterRequest))
             }
 
@@ -11631,18 +12605,24 @@ class NativeBridgeTest {
                 val genericJson = readNativeString { buffer, size ->
                     NativeBridge.genericOpenAIChatRequestGetJson(genericRequest, buffer, size)
                 }
+
                 assertTrue(genericJson.contains("ephemeral"), genericJson)
                 assertTrue(genericJson.contains("5m"), genericJson)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.genericOpenAIChatRequestRelease(genericRequest))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MiniBank public merge copy map and clear surface preserves JVM semantics`() {
+    fun `MiniBank public merge copy map and clear surface preserves JVM semantics`()
+    {
         TpipeNative.init(null)
         try {
             val target = NativeBridge.createMiniBank()
@@ -11660,6 +12640,7 @@ class NativeBridgeTest {
                 val mapJson = readNativeString { buffer, size ->
                     NativeBridge.miniBankGetContextMapJson(target, buffer, size)
                 }
+
                 assertTrue(mapJson.contains("target"), mapJson)
 
                 val copied = NativeBridge.miniBankCopy(target)
@@ -11685,20 +12666,28 @@ class NativeBridgeTest {
                         assertEquals(1, NativeBridge.miniBankGetPageCount(replacement))
                         assertEquals(0, NativeBridge.miniBankClear(replacement))
                         assertEquals(1, NativeBridge.miniBankIsEmpty(replacement))
-                    } finally {
+                    }
+
+                    finally {
                         assertEquals(0, NativeBridge.releaseMiniBank(replacement))
                     }
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseMiniBank(copied))
                 }
 
                 assertEquals(0, NativeBridge.miniBankClear(source))
                 assertEquals(1, NativeBridge.miniBankIsEmpty(source))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseMiniBank(target))
                 assertEquals(0, NativeBridge.releaseMiniBank(source))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -11721,7 +12710,9 @@ class NativeBridgeTest {
             try {
                 assertEquals(-5, NativeBridge.miniBankAddPage(bank, duplicatePage, "alpha"))
                 assertEquals(0, NativeBridge.contextGetElementCount(duplicatePage))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseContextWindow(duplicatePage))
             }
 
@@ -11740,28 +12731,37 @@ class NativeBridgeTest {
             try {
                 assertEquals(0, NativeBridge.miniBankClear(shallowCopy))
                 assertEquals(1, NativeBridge.miniBankIsEmpty(bank))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseMiniBank(shallowCopy))
             }
 
             assertEquals(0, NativeBridge.releaseMiniBank(bank))
             bankReleased = true
             assertEquals(1, NativeBridge.contextGetElementCount(survivingPage))
-        } finally {
-            if (!bankReleased) NativeBridge.releaseMiniBank(bank)
-            if (!originalPage.isNull && NativeBridge.contextGetElementCount(originalPage) != -2) {
+        }
+
+        finally {
+            if(!bankReleased) NativeBridge.releaseMiniBank(bank)
+            if(!originalPage.isNull && NativeBridge.contextGetElementCount(originalPage) != -2)
+            {
                 NativeBridge.releaseContextWindow(originalPage)
             }
-            if (!returnedPage.isNull && NativeBridge.contextGetElementCount(returnedPage) != -2) {
+
+            if(!returnedPage.isNull && NativeBridge.contextGetElementCount(returnedPage) != -2)
+            {
                 NativeBridge.releaseContextWindow(returnedPage)
             }
-            if (!survivingPage.isNull) NativeBridge.releaseContextWindow(survivingPage)
+
+            if(!survivingPage.isNull) NativeBridge.releaseContextWindow(survivingPage)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `ConverseHistory multimodal overloads and copy preserve JVM semantics`() {
+    fun `ConverseHistory multimodal overloads and copy preserve JVM semantics`()
+    {
         TpipeNative.init(null)
         try {
             val history = NativeBridge.createConverseHistory()
@@ -11782,21 +12782,28 @@ class NativeBridgeTest {
                     assertEquals(2, NativeBridge.converseHistoryGetSize(copy))
                     assertEquals(0, NativeBridge.converseHistoryClear(copy))
                     assertEquals(1, NativeBridge.converseHistoryIsEmpty(copy))
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseConverseHistory(copy))
                 }
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseConverseHistory(history))
                 assertEquals(0, NativeBridge.releaseConverseData(data))
                 assertEquals(0, NativeBridge.releaseContent(content))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `LoreBook public operations preserve JVM semantics`() {
+    fun `LoreBook public operations preserve JVM semantics`()
+    {
         TpipeNative.init(null)
         try {
             val target = NativeBridge.createLoreBook()
@@ -11822,6 +12829,7 @@ class NativeBridgeTest {
                 val mapJson = readNativeString { buffer, size ->
                     NativeBridge.loreBookToMapJson(target, buffer, size)
                 }
+
                 val map = Json.parseToJsonElement(mapJson).jsonObject
                 assertTrue(map.containsKey("dragon"), mapJson)
                 assertEquals("fire breath", map.getValue("dragon").jsonObject.getValue("value").jsonPrimitive.content)
@@ -11836,23 +12844,31 @@ class NativeBridgeTest {
                         "{\"\":{\"key\":\"\",\"value\":\"\",\"weight\":0,\"linkedKeys\":[],\"aliasKeys\":[],\"requiredKeys\":[]}}",
                         readNativeString { buffer, size -> NativeBridge.loreBookToMapJson(copy, buffer, size) },
                     )
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseLoreBook(copy))
                 }
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseLoreBook(target))
                 assertEquals(0, NativeBridge.releaseLoreBook(other))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `Context data-class copy routes delegate to JVM generated copies`() {
+    fun `Context data-class copy routes delegate to JVM generated copies`()
+    {
         TpipeNative.init(null)
         try {
-            fun assertCopy(source: Long, copy: (Long) -> Long, release: (Long) -> Int) {
+            fun assertCopy(source: Long, copy: (Long) -> Long, release: (Long) -> Int)
+            {
                 val copied = copy(source)
                 assertNotEquals(0L, copied)
                 assertEquals(0, release(copied))
@@ -11878,13 +12894,16 @@ class NativeBridgeTest {
                 NativeBridge::memoryIntrospectionConfigCopy,
                 { handle -> NativeBridge.releaseMemoryIntrospectionConfig(TpipeHandle.fromRaw(handle)) },
             )
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `TodoList and ConverseData public helpers preserve JVM behavior`() {
+    fun `TodoList and ConverseData public helpers preserve JVM behavior`()
+    {
         TpipeNative.init(null)
         try {
             val data = NativeBridge.createConverseData()
@@ -11892,7 +12911,9 @@ class NativeBridgeTest {
                 assertEquals(0, NativeBridge.converseDataSetUUID(data))
                 val uuid = readNativeString { buffer, size -> NativeBridge.converseDataGetUUID(data, buffer, size) }
                 assertTrue(uuid.matches(Regex("[0-9a-f-]{36}")), uuid)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseConverseData(data))
             }
 
@@ -11903,17 +12924,22 @@ class NativeBridgeTest {
                 assertEquals(0L, NativeBridge.todoListFind(todo, 7))
                 assertEquals(0, NativeBridge.todoListSetTodoTaskNumber(todo, 7, content.raw))
                 assertEquals(0, NativeBridge.contentSetTodoTaskNumber(content, 7))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.releaseTodoList(todo))
                 assertEquals(0, NativeBridge.releaseContent(content))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MemoryIntrospection permission queries preserve scoped JVM behavior`() {
+    fun `MemoryIntrospection permission queries preserve scoped JVM behavior`()
+    {
         TpipeNative.init(null)
         try {
             val current = NativeBridge.memoryIntrospectionGetCurrentConfig()
@@ -11936,13 +12962,16 @@ class NativeBridgeTest {
                 assertEquals(1, NativeBridge.memoryIntrospectionCanWrite("page"))
                 assertEquals(1, NativeBridge.memoryIntrospectionCanWriteSuspend("page"))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MemoryIntrospection ABI tool scope survives dispatcher hop`() {
+    fun `MemoryIntrospection ABI tool scope survives dispatcher hop`()
+    {
         TpipeNative.init(null)
         try {
             val pageKey = "abi-memory-dispatch-${java.util.UUID.randomUUID()}"
@@ -11960,24 +12989,30 @@ class NativeBridgeTest {
 
             assertTrue(allowedAfterHop)
             assertFalse(com.TTT.Context.MemoryIntrospection.canRead(pageKey))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `legacy ContextLock C ABI adapter remains public and callable`() {
+    fun `legacy ContextLock C ABI adapter remains public and callable`()
+    {
         val pageKey = "abi-legacy-lock-${java.util.UUID.randomUUID()}"
         try {
             com.TTT.Context.ContextLock.addLockForCAbi(pageKey, "", true)
             assertTrue(com.TTT.Context.ContextLock.isPageLocked(pageKey))
-        } finally {
+        }
+
+        finally {
             com.TTT.Context.ContextLock.removeLock(pageKey, skipRemote = true)
         }
     }
 
     @Test
-    fun `ContextBank JSON bridge preserves every LoreBook key list`() {
+    fun `ContextBank JSON bridge preserves every LoreBook key list`()
+    {
         TpipeNative.init(null)
         val pageKey = "abi-context-json-lorebook-${java.util.UUID.randomUUID()}"
         try {
@@ -12018,19 +13053,24 @@ class NativeBridgeTest {
             assertEquals(listOf("vault gate"), lorebook?.get("linkedKeys")?.jsonArray?.map { it.jsonPrimitive.content })
             assertEquals(listOf("azure"), lorebook?.get("aliasKeys")?.jsonArray?.map { it.jsonPrimitive.content })
             assertEquals(listOf("wind"), lorebook?.get("requiredKeys")?.jsonArray?.map { it.jsonPrimitive.content })
-        } finally {
+        }
+
+        finally {
             NativeBridge.contextBankDeleteKey(pageKey.toByteArray(), 1)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `ContextBank JSON bridge rejects non-string LoreBook list elements`() {
+    fun `ContextBank JSON bridge rejects non-string LoreBook list elements`()
+    {
         TpipeNative.init(null)
         val invalidPageKeys = mutableListOf<String>()
         try {
-            for (field in listOf("linkedKeys", "aliasKeys", "requiredKeys")) {
-                for (invalidElement in listOf("7", "true", "null")) {
+            for(field in listOf("linkedKeys", "aliasKeys", "requiredKeys"))
+            {
+                for(invalidElement in listOf("7", "true", "null"))
+                {
                     val pageKey = "abi-context-json-invalid-${field}-${invalidPageKeys.size}"
                     invalidPageKeys += pageKey
                     val contextJson = """
@@ -12044,25 +13084,30 @@ class NativeBridgeTest {
                     )
                 }
             }
-        } finally {
+        }
+
+        finally {
             invalidPageKeys.forEach { NativeBridge.contextBankDeleteKey(it.toByteArray(), 1) }
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `ContextBank JSON bridge coerces null LoreBook list fields to defaults`() {
+    fun `ContextBank JSON bridge coerces null LoreBook list fields to defaults`()
+    {
         TpipeNative.init(null)
         val pageKeys = mutableListOf<String>()
         val fields = listOf("linkedKeys", "aliasKeys", "requiredKeys")
         try {
-            for (nullField in fields) {
+            for(nullField in fields)
+            {
                 val pageKey = "abi-context-json-null-$nullField-${pageKeys.size}"
                 pageKeys += pageKey
                 val listFields = fields.joinToString(",") { field ->
-                    val value = if (field == nullField) "null" else "[\"$field-value\"]"
+                    val value = if(field == nullField) "null" else "[\"$field-value\"]"
                     "\"$field\":$value"
                 }
+
                 val contextJson = """
                     {"loreBookKeys":{"Sapphire":{"key":"Sapphire","value":"A cobalt crystal is hidden here.",$listFields}},"contextElements":[],"converseHistory":{},"version":1}
                 """.trimIndent()
@@ -12076,8 +13121,9 @@ class NativeBridgeTest {
                     NativeBridge.contextBankGetContextJson(pageKey.toByteArray(), buffer, size)
                 }).jsonObject
                 val loreBook = stored["loreBookKeys"]?.jsonObject?.get("Sapphire")?.jsonObject
-                for (field in fields) {
-                    val expected = if (field == nullField) emptyList() else listOf("$field-value")
+                for(field in fields)
+                {
+                    val expected = if(field == nullField) emptyList() else listOf("$field-value")
                     assertEquals(
                         expected,
                         loreBook?.get(field)?.jsonArray?.map { it.jsonPrimitive.content },
@@ -12085,30 +13131,35 @@ class NativeBridgeTest {
                     )
                 }
             }
-        } finally {
+        }
+
+        finally {
             pageKeys.forEach { NativeBridge.contextBankDeleteKey(it.toByteArray(), 1) }
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `ContextBank JSON bridge matches JVM coercion for non-null ContextWindow fields`() {
+    fun `ContextBank JSON bridge matches JVM coercion for non-null ContextWindow fields`()
+    {
         TpipeNative.init(null)
         val pageKeys = mutableListOf<String>()
         val invalidValues = buildList {
             listOf("7", "[]", "\"bad\"", "{\"history\":42}").forEach {
                 add("converseHistory" to it)
             }
+
             listOf("\"7\"", "\"not-a-number\"", "[]", "1.5", "true", "{}").forEach {
                 add("version" to it)
             }
         }
+
         try {
             invalidValues.forEachIndexed { index, (field, invalidValue) ->
                 val pageKey = "abi-context-json-invalid-field-$index"
                 pageKeys += pageKey
-                val history = if (field == "converseHistory") invalidValue else "{}"
-                val version = if (field == "version") invalidValue else "1"
+                val history = if(field == "converseHistory") invalidValue else "{}"
+                val version = if(field == "version") invalidValue else "1"
                 val contextJson = """
                     {"loreBookKeys":{},"contextElements":[],"converseHistory":$history,"version":$version}
                 """.trimIndent()
@@ -12122,14 +13173,18 @@ class NativeBridgeTest {
                     0,
                     1,
                 )
-                if (jvmContext == null) {
+                if(jvmContext == null)
+                {
                     assertEquals(
                         -5,
                         abiResult,
                         "$field value $invalidValue must be rejected like the JVM",
                     )
                     assertEquals(0, NativeBridge.contextBankContextWindowExists(pageKey.toByteArray()))
-                } else {
+                }
+
+                else
+                {
                     assertEquals(
                         0,
                         abiResult,
@@ -12176,14 +13231,17 @@ class NativeBridgeTest {
             )
             assertNotNull(history)
             assertTrue(history!!.history.isEmpty())
-        } finally {
+        }
+
+        finally {
             pageKeys.forEach { NativeBridge.contextBankDeleteKey(it.toByteArray(), 1) }
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `ContextBank JSON bridge preserves non-empty ConverseHistory`() {
+    fun `ContextBank JSON bridge preserves non-empty ConverseHistory`()
+    {
         TpipeNative.init(null)
         val pageKey = "abi-context-json-history-${java.util.UUID.randomUUID()}"
         try {
@@ -12193,6 +13251,7 @@ class NativeBridgeTest {
                     com.TTT.Pipe.MultimodalContent(text = "history survives ABI JSON"),
                 )
             }
+
             val contextJson = """
                 {"loreBookKeys":{},"contextElements":[],"converseHistory":${com.TTT.Util.serializeConverseHistory(history)},"version":3}
             """.trimIndent()
@@ -12209,14 +13268,17 @@ class NativeBridgeTest {
             assertEquals(1, storedHistory!!.history.size)
             assertEquals(com.TTT.Context.ConverseRole.user, storedHistory.history.single().role)
             assertEquals("history survives ABI JSON", storedHistory.history.single().content.text)
-        } finally {
+        }
+
+        finally {
             NativeBridge.contextBankDeleteKey(pageKey.toByteArray(), 1)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `ContextBank JSON bridge follows JVM coercion and JSON string semantics`() {
+    fun `ContextBank JSON bridge follows JVM coercion and JSON string semantics`()
+    {
         TpipeNative.init(null)
         val pageKey = "abi-context-json-scalars-${java.util.UUID.randomUUID()}"
         val loreKey = "Vault \"A\"\nNorth"
@@ -12243,14 +13305,17 @@ class NativeBridgeTest {
             assertEquals(listOf("link\nnext"), storedLoreBook.getValue("linkedKeys").jsonArray.map { it.jsonPrimitive.content })
             assertEquals(listOf("alias\tvalue"), storedLoreBook.getValue("aliasKeys").jsonArray.map { it.jsonPrimitive.content })
             assertEquals(listOf("required\\key"), storedLoreBook.getValue("requiredKeys").jsonArray.map { it.jsonPrimitive.content })
-        } finally {
+        }
+
+        finally {
             NativeBridge.contextBankDeleteKey(pageKey.toByteArray(), 1)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `ContextBank JSON bridge rejects non-string ContextWindow elements`() {
+    fun `ContextBank JSON bridge rejects non-string ContextWindow elements`()
+    {
         TpipeNative.init(null)
         val pageKey = "abi-context-json-invalid-element-${java.util.UUID.randomUUID()}"
         try {
@@ -12260,14 +13325,17 @@ class NativeBridgeTest {
                 NativeBridge.contextBankEmplaceJson(pageKey.toByteArray(), contextJson.toByteArray(), 0, 1),
             )
             assertEquals(0, NativeBridge.contextBankContextWindowExists(pageKey.toByteArray()))
-        } finally {
+        }
+
+        finally {
             NativeBridge.contextBankDeleteKey(pageKey.toByteArray(), 1)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `nullable callback strings use the FFM null address carrier`() {
+    fun `nullable callback strings use the FFM null address carrier`()
+    {
         Arena.ofShared().use { arena ->
             val lookup = MethodHandles.lookup()
             val boolStringStub = Linker.nativeLinker().upcallStub(
@@ -12350,7 +13418,9 @@ class NativeBridgeTest {
                     { assertEquals(true, intStringResult) },
                     { assertEquals(listOf(4L, 0L, 0L), intStringArguments) },
                 )
-            } finally {
+            }
+
+            finally {
                 CallbackRegistry.release(boolToken)
                 CallbackRegistry.release(mmcToken)
                 CallbackRegistry.release(intToken)
@@ -12380,6 +13450,7 @@ class NativeBridgeTest {
                 )
                 contextElements += "The crystal vault is below the old bridge."
             }
+
             com.TTT.Context.ContextBank.emplace(
                 pageKey,
                 window,
@@ -12524,12 +13595,16 @@ class NativeBridgeTest {
                     assertEquals(0, deniedSearch["lorebookMatches"]?.jsonArray?.size)
                     assertEquals(0, deniedSearch["elementMatches"]?.jsonArray?.size)
                 }
-            } finally {
+            }
+
+            finally {
                 runBlocking {
                     com.TTT.Context.ContextBank.deleteContextWindowSuspend(pageKey, skipRemote = true)
                 }
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
             com.TTT.Config.TPipeConfig.remoteMemoryEnabled = previousRemoteEnabled
             com.TTT.Config.TPipeConfig.useRemoteMemoryGlobally = previousRemoteGlobal
@@ -12556,6 +13631,7 @@ class NativeBridgeTest {
         val priorFunctions = toolNames.associateWith {
             com.TTT.PipeContextProtocol.FunctionRegistry.getFunction(it)
         }
+
         TpipeNative.init(null)
         val pcpContext = NativeBridge.createPcpContext()
         val pageKey = "abi-memory-write-${java.util.UUID.randomUUID()}"
@@ -12566,6 +13642,7 @@ class NativeBridgeTest {
             val window = com.TTT.Context.ContextWindow().apply {
                 addLoreBookEntry(key = "Guarded", value = "Keep the brass compass safe.")
             }
+
             com.TTT.Context.ContextBank.emplace(
                 pageKey,
                 window,
@@ -12581,6 +13658,7 @@ class NativeBridgeTest {
                 requiredKeys.add("torch")
                 linkedKeys.add("lower gate")
             }
+
             val entryJson = com.TTT.Util.serialize(entry)
             val updateEntryRequest = """{"pageKey":"$pageKey","entry":$entryJson}""".toByteArray()
             val todoList = com.TTT.Context.TodoList(
@@ -12643,19 +13721,27 @@ class NativeBridgeTest {
             assertTrue(com.TTT.PipeContextProtocol.FunctionRegistry.getFunctionNames().containsAll(toolNames))
             assertEquals(0, NativeBridge.memoryIntrospectionToolsRegisterAndEnable(TpipeHandle.fromRaw(pcpContext)))
             assertEquals(10, NativeBridge.pcpCtxGetTPipeOptionCount(pcpContext))
-        } finally {
+        }
+
+        finally {
             runBlocking {
                 com.TTT.Context.ContextBank.deleteTodoListSuspend(pageKey, skipRemote = true)
                 com.TTT.Context.ContextBank.deleteContextWindowSuspend(pageKey, skipRemote = true)
             }
-            if (pcpContext != 0L) assertEquals(0, NativeBridge.releasePcpContext(pcpContext))
+
+            if(pcpContext != 0L) assertEquals(0, NativeBridge.releasePcpContext(pcpContext))
             priorFunctions.forEach { (name, function) ->
-                if (function == null) {
+                if(function == null)
+            {
                     com.TTT.PipeContextProtocol.FunctionRegistry.unregisterFunction(name)
-                } else {
+                }
+
+                else
+                {
                     com.TTT.PipeContextProtocol.FunctionRegistry.registerNativeFunction(name, function)
                 }
             }
+
             TpipeNative.shutdown()
             com.TTT.Config.TPipeConfig.remoteMemoryEnabled = previousRemoteEnabled
             com.TTT.Config.TPipeConfig.useRemoteMemoryGlobally = previousRemoteGlobal
@@ -12663,7 +13749,8 @@ class NativeBridgeTest {
     }
 
     @Test
-    fun `handle packing preserves high handle-kind identity`() {
+    fun `handle packing preserves high handle-kind identity`()
+    {
         val handle = TpipeHandle.pack(0, HandleKind.RETURN_VALUE_HANDLER, 17)
         assertEquals(HandleKind.RETURN_VALUE_HANDLER, TpipeHandle.kindOf(handle))
         assertEquals(17, TpipeHandle.indexOf(handle))

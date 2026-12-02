@@ -22,7 +22,8 @@ package com.TTT.Native
  * @see Abi/specs/graalvm-abi-symbol-export.md for the C-visible contract
  */
 @JvmInline
-value class TpipeHandle(val raw: Long) {
+value class TpipeHandle(val raw: Long)
+{
     /** True if this is the null sentinel (raw == 0L). */
     val isNull: Boolean get() = raw == 0L
 
@@ -60,7 +61,8 @@ value class TpipeHandle(val raw: Long) {
          * Pack a (generation, kind, index) triple into a single handle value.
          * Returns [NULL] if any of the inputs is out of range.
          */
-        fun pack(generation: Int, kind: HandleKind, index: Long): TpipeHandle {
+        fun pack(generation: Int, kind: HandleKind, index: Long): TpipeHandle
+        {
             require(generation in 0 until (1 shl GENERATION_BITS)) { "generation overflow" }
             require(index in 0 until (1L shl INDEX_BITS)) { "index overflow" }
             val raw = (generation.toLong() shl (INDEX_BITS + KIND_BITS)) or
@@ -74,7 +76,8 @@ value class TpipeHandle(val raw: Long) {
             ((handle.raw and GENERATION_MASK) ushr (INDEX_BITS + KIND_BITS)).toInt()
 
         /** Extract the kind from a handle. */
-        fun kindOf(handle: TpipeHandle): HandleKind {
+        fun kindOf(handle: TpipeHandle): HandleKind
+        {
             val ordinal = ((handle.raw and KIND_MASK) ushr INDEX_BITS).toInt()
             return HandleKind.entries.getOrElse(ordinal) { HandleKind.UNKNOWN }
         }
@@ -88,7 +91,8 @@ value class TpipeHandle(val raw: Long) {
  * The kind of object a handle points to. Determines which C function is appropriate
  * to call on it (e.g. a `TPipe_Pipeline_*` function on a [PIPELINE] handle).
  */
-enum class HandleKind {
+enum class HandleKind
+{
     /** Unrecognized or null. The C side should never see this except from corrupt handles. */
     UNKNOWN,
 

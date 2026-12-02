@@ -56,6 +56,7 @@ class GenericOpenAIPipeAbiLifecycleTest
             assertTrue(activeWork.isCancelled)
             assertTrue(clientJob.isCompleted, "ABI release cancels active client work before joining")
         }
+
         finally
         {
             activeWork.cancel()
@@ -71,6 +72,7 @@ class GenericOpenAIPipeAbiLifecycleTest
         val activeConnection = GenericOpenAIPipe::class.java.getDeclaredField("activeStreamingConnection").apply {
             isAccessible = true
         }
+
         activeConnection.set(pipe, connection)
 
         invokeAbiReleaseCleanup(pipe)
@@ -91,6 +93,7 @@ class GenericOpenAIPipeAbiLifecycleTest
             assertSame(client, pipe.httpClientForTest())
             assertTrue(requireNotNull(client.coroutineContext[Job]).isActive)
         }
+
         finally
         {
             client.close()

@@ -27,7 +27,8 @@ import org.junit.jupiter.api.Test
 class SweepGapClosureAbiTest
 {
     /** Read a bridge string-out route with the two-pass size-then-copy idiom. */
-    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String {
+    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -80,7 +81,9 @@ class SweepGapClosureAbiTest
                 // A zero token is rejected before any JVM work.
                 assertEquals(-5, p2pInterfaceRemoveStreamingCallbackRecursive(pipe, 0L))
                 assertEquals(-5, p2pInterfaceSetStreamingCallbackRecursive(bare, 0L))
-            } finally {
+            }
+
+            finally {
                 assertTrue(CallbackRegistry.release(token))
             }
             // An unregistered token is rejected with -5.
@@ -88,7 +91,9 @@ class SweepGapClosureAbiTest
 
             assertEquals(0, p2pInterfaceRelease(bare))
             assertEquals(0, NativeBridge.releasePipe(pipe))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -113,6 +118,7 @@ class SweepGapClosureAbiTest
                     buffer, size,
                 )
             }
+
             val report = Json.parseToJsonElement(reportJson).jsonObject
             assertEquals(2, report["inputCount"]?.jsonPrimitive?.content?.toInt())
             assertTrue(report.containsKey("rawTokenCount"))
@@ -143,7 +149,9 @@ class SweepGapClosureAbiTest
                 )
             }).jsonObject
             assertEquals(0, empty["inputCount"]?.jsonPrimitive?.content?.toInt())
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -174,6 +182,7 @@ class SweepGapClosureAbiTest
                 )
                 contextElements += "The crystal vault is below the old bridge."
             }
+
             com.TTT.Context.ContextBank.emplace(pageKey, window, com.TTT.Context.StorageMode.MEMORY_ONLY, skipRemote = true)
 
             try {
@@ -248,15 +257,21 @@ class SweepGapClosureAbiTest
                     assertTrue(options.contains("secure_"), "the secure_* tool options must be registered: $options")
                     assertTrue(options.contains("secure_listPageKeys"))
                     assertTrue(options.contains("secure_updateTodoList"))
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releasePcpContext(pcp))
                 }
-            } finally {
+            }
+
+            finally {
                 runBlocking {
                     com.TTT.Context.ContextBank.deleteContextWindowSuspend(pageKey, skipRemote = true)
                 }
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
             com.TTT.Config.TPipeConfig.remoteMemoryEnabled = previousRemoteEnabled
             com.TTT.Config.TPipeConfig.useRemoteMemoryGlobally = previousRemoteGlobal
@@ -317,18 +332,24 @@ class SweepGapClosureAbiTest
                         "removing one token detaches only its own lambda; the other stays")
                     assertEquals(0, p2pInterfaceRemoveStreamingCallbackRecursive(pipeline, tokenC))
                     assertEquals(0, NativeBridge.streamingCallbackManagerCallbackCount(mgr))
-                } finally {
+                }
+
+                finally {
                     assertTrue(CallbackRegistry.release(tokenB))
                     assertTrue(CallbackRegistry.release(tokenC))
                 }
-            } finally {
+            }
+
+            finally {
                 assertTrue(CallbackRegistry.release(tokenA))
             }
 
             assertEquals(0, p2pInterfaceClearStreamingCallbacksRecursive(pipeline))
             assertEquals(0, NativeBridge.releasePipeline(pipeline))
             assertEquals(0, NativeBridge.releasePipe(child))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -386,7 +407,9 @@ class SweepGapClosureAbiTest
                 NativeBridge.secureMemoryIntrospectionToolsQueryLorebookJson(
                     """{"query":"x"}""".toByteArray(Charsets.UTF_8), buffer, size),
                 "a request missing pageKey is a validation error")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
             com.TTT.Config.TPipeConfig.remoteMemoryEnabled = previousRemoteEnabled
             com.TTT.Config.TPipeConfig.useRemoteMemoryGlobally = previousRemoteGlobal
@@ -419,7 +442,9 @@ class SweepGapClosureAbiTest
             // Out-of-range ordinals are rejected with -5.
             assertEquals(-5, NativeBridge.contextAccessDenialReasonName(99, ByteArray(64), intArrayOf(64)))
             assertEquals(-5, NativeBridge.contextAccessDenialReasonName(-1, ByteArray(64), intArrayOf(64)))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
@@ -449,10 +474,14 @@ class SweepGapClosureAbiTest
                     lastError.contains("denial-reason=UNSCOPED_EXECUTION"),
                     "the thread-local error must carry the typed denial reason: $lastError",
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.contextAccessSetUnscopedPolicy(0), "restore the LEGACY_ALLOWED unscoped policy")
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

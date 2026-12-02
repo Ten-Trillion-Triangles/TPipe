@@ -198,7 +198,8 @@ class CodexAuthManager(
      * manager only after every user of that client has finished.
      */
     @JvmName("closeForNativeAbi")
-    internal fun closeForNativeAbi() {
+    internal fun closeForNativeAbi()
+    {
         httpClient.close()
         val clientJob = httpClient.coroutineContext[Job] ?: return
         runBlocking {

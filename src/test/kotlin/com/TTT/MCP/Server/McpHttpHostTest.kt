@@ -14,7 +14,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class McpHttpHostTest {
+class McpHttpHostTest
+{
     private val validAuthKey = "test-secret-token"
     private val initializeBody = """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}"""
 
@@ -23,20 +24,23 @@ class McpHttpHostTest {
     private var serverPort: Int = 0
     private var server: EmbeddedServer<*, *>? = null
 
-    private fun startServer(requestedPort: Int, authKey: String? = null): Int {
+    private fun startServer(requestedPort: Int, authKey: String? = null): Int
+    {
         server = McpHttpHost.createServer(requestedPort, authKey, "127.0.0.1")
         server!!.start(wait = false)
         serverPort = runBlocking { server!!.engine.resolvedConnectors().single().port }
         return serverPort
     }
 
-    private fun stopServer() {
+    private fun stopServer()
+    {
         val activeServer = server
         val activePort = serverPort
         activeServer?.stop(gracePeriodMillis = 1_000, timeoutMillis = 2_000)
         server = null
         serverPort = 0
-        if (activePort > 0) {
+        if(activePort > 0)
+        {
             ServerSocket().use { socket ->
                 socket.reuseAddress = true
                 socket.bind(InetSocketAddress("127.0.0.1", activePort))
@@ -44,21 +48,22 @@ class McpHttpHostTest {
         }
     }
 
-    private fun sendInitializeRequest(token: String? = null): McpHttpResponse {
-        if (serverPort <= 0) return McpHttpResponse(-1, "Server not started", null)
+    private fun sendInitializeRequest(token: String? = null): McpHttpResponse
+    {
+        if(serverPort <= 0) return McpHttpResponse(-1, "Server not started", null)
 
         val conn = URL("http://127.0.0.1:$serverPort/mcp").openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
         conn.setRequestProperty("Accept", "application/json, text/event-stream")
-        if (token != null) conn.setRequestProperty("Authorization", "Bearer $token")
+        if(token != null) conn.setRequestProperty("Authorization", "Bearer $token")
         conn.connectTimeout = 3_000
         conn.readTimeout = 3_000
         conn.doOutput = true
         conn.outputStream.use { it.write(initializeBody.toByteArray()) }
 
         val status = conn.responseCode
-        val response = (if (status >= 400) conn.errorStream else conn.inputStream)
+        val response = (if(status >= 400) conn.errorStream else conn.inputStream)
             ?.use { BufferedReader(InputStreamReader(it)).readText() }
             .orEmpty()
         val challenge = conn.getHeaderField("WWW-Authenticate")
@@ -67,20 +72,23 @@ class McpHttpHostTest {
     }
 
     @After
-    fun tearDown() {
+    fun tearDown()
+    {
         stopServer()
         FunctionRegistry.clear()
     }
 
     @Test
-    fun testPortZeroBindsAndHandlesInitialize() {
+    fun testPortZeroBindsAndHandlesInitialize()
+    {
         val port = startServer(0)
         assertTrue("Ktor should resolve port zero to an available port", port in 1..65535)
         assertEquals("Unauthenticated MCP initialize should succeed", 200, sendInitializeRequest().status)
     }
 
     @Test
-    fun testAuthEnabledRejectsRequestsWithoutToken() {
+    fun testAuthEnabledRejectsRequestsWithoutToken()
+    {
         startServer(0, validAuthKey)
         val response = sendInitializeRequest()
         assertEquals("Server should reject a missing Bearer token", 401, response.status)
@@ -88,7 +96,8 @@ class McpHttpHostTest {
     }
 
     @Test
-    fun testAuthEnabledRejectsWrongToken() {
+    fun testAuthEnabledRejectsWrongToken()
+    {
         startServer(0, validAuthKey)
         val response = sendInitializeRequest("wrong-token")
         assertEquals("Server should reject an invalid Bearer token", 401, response.status)
@@ -96,13 +105,15 @@ class McpHttpHostTest {
     }
 
     @Test
-    fun testAuthEnabledAcceptsCorrectToken() {
+    fun testAuthEnabledAcceptsCorrectToken()
+    {
         startServer(0, validAuthKey)
         assertEquals("Server should accept a valid Bearer token", 200, sendInitializeRequest(validAuthKey).status)
     }
 
     @Test
-    fun testNoAuthServerAcceptsRequests() {
+    fun testNoAuthServerAcceptsRequests()
+    {
         startServer(0)
         assertEquals("Server without an auth key should accept MCP initialize", 200, sendInitializeRequest().status)
     }

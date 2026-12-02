@@ -64,12 +64,14 @@ class OpenAiStreamingDoneTerminationTest
         val generationThread = Thread {
             runBlocking { generationResult.set(runCatching { pipe.generateTextForTest("hi") }) }
         }
+
         generationThread.start()
         try
         {
             val readBlocked = withContext(Dispatchers.IO) {
                 factory.awaitBlockedRead(15, TimeUnit.SECONDS)
             }
+
             val resultState = generationResult.get()?.toString() ?: "still running"
             Assertions.assertTrue(
                 readBlocked,
@@ -84,6 +86,7 @@ class OpenAiStreamingDoneTerminationTest
             Assertions.assertFalse(generationThread.isAlive, "abort() should unblock the direct streaming read")
             Assertions.assertTrue(factory.lastConnection?.isClosed() == true)
         }
+
         finally
         {
             pipe.abortForTest()

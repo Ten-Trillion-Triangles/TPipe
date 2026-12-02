@@ -87,7 +87,9 @@ class CodexModuleMainParityAbiTest
             assertTrue(!station.isNull, "the C-specific path descriptor route must build the same Defaults station")
             assertEquals(1, NativeBridge.pumpStationGetPathCount(station))
             managedHandles += station to NativeBridge::releasePumpStation
-        } finally {
+        }
+
+        finally {
             managedHandles.asReversed().forEach { (handle, release) -> release(handle) }
             NativeBridge.releaseCodexConfiguration(configuration)
         }
@@ -186,10 +188,12 @@ class CodexModuleMainParityAbiTest
             userCodeRequest.set(exchange.requestBody.use { it.readAllBytes().decodeToString() })
             respond(exchange, """{"device_auth_id":"opaque-session-id","user_code":"ABCD-1234","interval":1}""")
         }
+
         server.createContext(CodexConstants.DEVICE_TOKEN_PATH) { exchange ->
             pollRequest.set(exchange.requestBody.use { it.readAllBytes().decodeToString() })
             respond(exchange, """{"authorization_code":"native-abi-code","code_challenge":"challenge","code_verifier":"verifier"}""")
         }
+
         server.createContext(CodexConstants.OAUTH_TOKEN_PATH) { exchange ->
             exchangeRequest.set(exchange.requestBody.use { it.readAllBytes().decodeToString() })
             respond(exchange, """{"id_token":"device-id-token","access_token":"device-access-token","refresh_token":"device-refresh-token"}""")
@@ -253,9 +257,11 @@ class CodexModuleMainParityAbiTest
             deviceCodeHandle = TpipeHandle.NULL
             assertEquals(0, NativeBridge.codexAuthManagerRelease(managerHandle))
             managerHandle = TpipeHandle.NULL
-        } finally {
-            if (!deviceCodeHandle.isNull) NativeBridge.codexDeviceCodeRelease(deviceCodeHandle)
-            if (!managerHandle.isNull) NativeBridge.codexAuthManagerRelease(managerHandle)
+        }
+
+        finally {
+            if(!deviceCodeHandle.isNull) NativeBridge.codexDeviceCodeRelease(deviceCodeHandle)
+            if(!managerHandle.isNull) NativeBridge.codexAuthManagerRelease(managerHandle)
             manager?.javaClass?.getMethod("closeForNativeAbi")?.invoke(manager)
             server.stop(0)
             Files.deleteIfExists(credentialPath)
@@ -282,7 +288,7 @@ class CodexModuleMainParityAbiTest
             assertEquals(0, getter(null, requiredSize))
             val buffer = ByteArray(requiredSize.single())
             assertEquals(0, getter(buffer, intArrayOf(buffer.size)))
-            val terminator = buffer.indexOf(0).let { if (it < 0) buffer.size else it }
+            val terminator = buffer.indexOf(0).let { if(it < 0) buffer.size else it }
             return buffer.decodeToString(0, terminator)
         }
 
@@ -313,12 +319,14 @@ class CodexModuleMainParityAbiTest
             val accountJson = output { buffer, size ->
                 NativeBridge.codexAuthManagerGetCurrentAccountJson(manager, buffer, size)
             }
+
             assertTrue(accountJson.contains("\"accountId\":\"offline-account\""), accountJson)
             assertTrue(accountJson.contains("\"isFedramp\":true"), accountJson)
 
             val headersJson = output { buffer, size ->
                 NativeBridge.codexAuthManagerGetAuthorizationHeadersJson(manager, buffer, size)
             }
+
             assertTrue(headersJson.contains("\"Authorization\":\"Bearer offline-access\""), headersJson)
             assertTrue(headersJson.contains("\"ChatGPT-Account-ID\":\"offline-account\""), headersJson)
             assertTrue(headersJson.contains("\"X-OpenAI-Fedramp\":\"true\""), headersJson)
@@ -329,6 +337,7 @@ class CodexModuleMainParityAbiTest
             val managerStorePath = output { buffer, size ->
                 NativeBridge.codexCredentialStoreGetPath(managerStore, buffer, size)
             }
+
             assertEquals(credentialPath.toString(), managerStorePath)
 
             assertEquals(1, NativeBridge.codexAuthManagerLogout(manager))
@@ -338,13 +347,15 @@ class CodexModuleMainParityAbiTest
                 output { buffer, size -> NativeBridge.codexAuthManagerGetCurrentAccountJson(manager, buffer, size) },
             )
             assertTrue(!Files.exists(cliPath), "disabled CLI import must not create or inspect another profile")
-        } finally {
-            if (!managerStore.isNull) NativeBridge.codexCredentialStoreRelease(managerStore)
-            if (!manager.isNull) NativeBridge.codexAuthManagerRelease(manager)
+        }
+
+        finally {
+            if(!managerStore.isNull) NativeBridge.codexCredentialStoreRelease(managerStore)
+            if(!manager.isNull) NativeBridge.codexAuthManagerRelease(manager)
             val cleanupFailures = NativeBridge.closeNativeOwnedCodexManagers()
-            if (!credentials.isNull) NativeBridge.codexOAuthCredentialsRelease(credentials)
-            if (!store.isNull) NativeBridge.codexCredentialStoreRelease(store)
-            if (!configuration.isNull) NativeBridge.releaseCodexConfiguration(configuration)
+            if(!credentials.isNull) NativeBridge.codexOAuthCredentialsRelease(credentials)
+            if(!store.isNull) NativeBridge.codexCredentialStoreRelease(store)
+            if(!configuration.isNull) NativeBridge.releaseCodexConfiguration(configuration)
             Files.deleteIfExists(credentialPath)
             Files.deleteIfExists(cliPath)
             Files.deleteIfExists(directory)
@@ -371,7 +382,7 @@ class CodexModuleMainParityAbiTest
             val pathBuffer = ByteArray(queriedSize[0])
             val pathSize = intArrayOf(pathBuffer.size)
             assertEquals(0, NativeBridge.codexCredentialStoreGetPath(store, pathBuffer, pathSize))
-            val pathLength = pathBuffer.indexOf(0).let { if (it < 0) pathBuffer.size else it }
+            val pathLength = pathBuffer.indexOf(0).let { if(it < 0) pathBuffer.size else it }
             assertEquals(path.toString(), pathBuffer.decodeToString(0, pathLength))
 
             assertTrue(NativeBridge.codexCredentialStoreLoad(store).isNull, "an empty store loads as null")
@@ -396,7 +407,7 @@ class CodexModuleMainParityAbiTest
                     intArrayOf(serialized.size),
                 ),
             )
-            val serializedLength = serialized.indexOf(0).let { if (it < 0) serialized.size else it }
+            val serializedLength = serialized.indexOf(0).let { if(it < 0) serialized.size else it }
             val serializedJson = serialized.decodeToString(0, serializedLength)
             assertTrue(serializedJson.contains("offline-access"))
             assertTrue(serializedJson.contains("offline-refresh"))
@@ -406,10 +417,12 @@ class CodexModuleMainParityAbiTest
             assertEquals(0, NativeBridge.codexCredentialStoreDelete(store))
             assertEquals(-2, NativeBridge.codexCredentialStoreRelease(inputCredentials), "wrong-kind release is rejected")
             assertNotNull(HandleRegistry.lookup(inputCredentials))
-        } finally {
-            if (!loadedCredentials.isNull) NativeBridge.codexOAuthCredentialsRelease(loadedCredentials)
-            if (!inputCredentials.isNull) NativeBridge.codexOAuthCredentialsRelease(inputCredentials)
-            if (!store.isNull) NativeBridge.codexCredentialStoreRelease(store)
+        }
+
+        finally {
+            if(!loadedCredentials.isNull) NativeBridge.codexOAuthCredentialsRelease(loadedCredentials)
+            if(!inputCredentials.isNull) NativeBridge.codexOAuthCredentialsRelease(inputCredentials)
+            if(!store.isNull) NativeBridge.codexCredentialStoreRelease(store)
             Files.deleteIfExists(path)
             Files.deleteIfExists(directory)
         }

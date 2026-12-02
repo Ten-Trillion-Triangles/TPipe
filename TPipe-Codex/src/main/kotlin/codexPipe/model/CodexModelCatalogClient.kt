@@ -72,7 +72,8 @@ class CodexModelCatalogClient(
 
     /** Refresh through the original JVM cache/auth path for the native C facade. */
     @JvmName("refreshModelsForNativeAbi")
-    internal suspend fun refreshModelsForNativeAbi(forceRefresh: Boolean) {
+    internal suspend fun refreshModelsForNativeAbi(forceRefresh: Boolean)
+    {
         listModels(forceRefresh)
     }
 

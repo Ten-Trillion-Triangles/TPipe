@@ -26,6 +26,7 @@ class ImplementationPlanAbiBridgeTest
             assertEquals(-5, NativeBridge.manifoldGetImplementationPlan(handle, null, size))
             assertEquals(0, size[0])
         }
+
         finally
         {
             HandleRegistry.release(handle)
@@ -49,6 +50,7 @@ class ImplementationPlanAbiBridgeTest
             assertEquals(-5, NativeBridge.pumpStationGetImplementationPlan(handle, null, size))
             assertEquals(0, size[0])
         }
+
         finally
         {
             HandleRegistry.release(handle)
@@ -95,6 +97,7 @@ class ImplementationPlanAbiBridgeTest
             )
             assertEquals("keep", stationOutput.toString(Charsets.UTF_8).trimEnd('\u0000'))
         }
+
         finally
         {
             HandleRegistry.release(manifoldHandle)

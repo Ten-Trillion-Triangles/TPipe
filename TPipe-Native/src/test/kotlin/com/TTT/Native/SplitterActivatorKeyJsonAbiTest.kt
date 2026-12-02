@@ -9,8 +9,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Ensures the Splitter key inspection API emits valid JSON for populated Any-key maps. */
-class SplitterActivatorKeyJsonAbiTest {
-    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String {
+class SplitterActivatorKeyJsonAbiTest
+{
+    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -19,7 +21,8 @@ class SplitterActivatorKeyJsonAbiTest {
     }
 
     @Test
-    fun `non-empty string activator keys are returned as valid JSON`() {
+    fun `non-empty string activator keys are returned as valid JSON`()
+    {
         assertTrue(TpipeAbiFeature.SPLITTER)
         val initializedHere = !TpipeNative.isInitialized() && TpipeNative.init(null)
         assertTrue(initializedHere || TpipeNative.isInitialized())
@@ -34,6 +37,7 @@ class SplitterActivatorKeyJsonAbiTest {
             val keysJson = readNativeString { buffer, size ->
                 splitterGetActivatorKeysJson(splitter, buffer, size)
             }
+
             assertEquals("alpha", Json.parseToJsonElement(keysJson).jsonArray.single().jsonPrimitive.content)
 
             assertEquals(
@@ -46,6 +50,7 @@ class SplitterActivatorKeyJsonAbiTest {
             val killSwitchJson = readNativeString { buffer, size ->
                 NativeBridge.splitterGetKillSwitchJson(splitter, buffer, size)
             }
+
             val killSwitchObject = Json.parseToJsonElement(killSwitchJson).jsonObject
             assertEquals("7", killSwitchObject.getValue("inputTokenLimit").jsonPrimitive.content)
             assertEquals("11", killSwitchObject.getValue("outputTokenLimit").jsonPrimitive.content)
@@ -53,10 +58,12 @@ class SplitterActivatorKeyJsonAbiTest {
             assertEquals("null", readNativeString { buffer, size ->
                 NativeBridge.splitterGetKillSwitchJson(splitter, buffer, size)
             })
-        } finally {
-            if (content.raw != 0L) assertEquals(0, NativeBridge.releaseContent(content))
-            if (splitter.raw != 0L) assertEquals(0, NativeBridge.releaseSplitter(splitter))
-            if (initializedHere) assertTrue(TpipeNative.shutdown())
+        }
+
+        finally {
+            if(content.raw != 0L) assertEquals(0, NativeBridge.releaseContent(content))
+            if(splitter.raw != 0L) assertEquals(0, NativeBridge.releaseSplitter(splitter))
+            if(initializedHere) assertTrue(TpipeNative.shutdown())
         }
     }
 }

@@ -7,9 +7,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class PipeReasoningPredicateAbiTest {
+class PipeReasoningPredicateAbiTest
+{
     @Test
-    fun `reasoning-pipe predicate follows the JVM parent relationship`() {
+    fun `reasoning-pipe predicate follows the JVM parent relationship`()
+    {
         assumeTrue(TpipeAbiFeature.PIPE, "reasoning-pipe predicate requires the pipe feature group")
         TpipeNative.init(null)
         val parentHandle = NativeBridge.createPipe()
@@ -29,9 +31,11 @@ class PipeReasoningPredicateAbiTest {
             assertEquals(1, NativeBridge.pipeIsReasoningPipe(childHandle))
             assertFalse(parent.isReasoningPipe())
             assertEquals(0, NativeBridge.pipeIsReasoningPipe(parentHandle))
-        } finally {
-            if (!parentHandle.isNull) NativeBridge.releasePipe(parentHandle)
-            if (!childHandle.isNull) NativeBridge.releasePipe(childHandle)
+        }
+
+        finally {
+            if(!parentHandle.isNull) NativeBridge.releasePipe(parentHandle)
+            if(!childHandle.isNull) NativeBridge.releasePipe(childHandle)
             TpipeNative.shutdown()
         }
     }

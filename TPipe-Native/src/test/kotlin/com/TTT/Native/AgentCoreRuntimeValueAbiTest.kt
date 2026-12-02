@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * JVM's exact data-class defaults, AWS [CommandExecutionStatus] value
  * mapping, and host-config default filling.
  */
-class AgentCoreRuntimeValueAbiTest {
+class AgentCoreRuntimeValueAbiTest
+{
     private fun readJson(
         doc: String,
         reader: (ByteArray?, IntArray) -> Int,
-    ): String {
+    ): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "normalize size query failed for: $doc")
@@ -27,7 +29,8 @@ class AgentCoreRuntimeValueAbiTest {
         NativeBridge.agentCoreRuntimeValueNormalize(doc.toByteArray(Charsets.UTF_8), buffer, size)
 
     @Test
-    fun rawResponseRoundTrips() {
+    fun rawResponseRoundTrips()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = readJson(
             """{"op":"rawResponse","statusCode":201,"body":"hello","sessionId":"s-1","requestId":"r-1"}""",
@@ -39,7 +42,8 @@ class AgentCoreRuntimeValueAbiTest {
     }
 
     @Test
-    fun commandResultMapsStatusValues() {
+    fun commandResultMapsStatusValues()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val completed =
             readJson(
@@ -51,6 +55,7 @@ class AgentCoreRuntimeValueAbiTest {
                     size,
                 )
             }
+
         assertTrue(completed.contains("\"status\":\"COMPLETED\""), "Completed must map to the getValue() string: $completed")
         assertTrue(completed.contains("\"exitCode\":0"), "exitCode must round-trip: $completed")
 
@@ -60,6 +65,7 @@ class AgentCoreRuntimeValueAbiTest {
             ) { buffer, size ->
                 normalize("""{"op":"commandResult","stdout":"","stderr":"","status":"TimedOut"}""", buffer, size)
             }
+
         assertTrue(timedOut.contains("\"status\":\"TIMED_OUT\""), "TimedOut must map to its value string: $timedOut")
         assertTrue(timedOut.contains("\"exitCode\":null"), "an omitted exitCode must stay null: $timedOut")
 
@@ -71,11 +77,13 @@ class AgentCoreRuntimeValueAbiTest {
     }
 
     @Test
-    fun runtimeHostConfigFillsDefaults() {
+    fun runtimeHostConfigFillsDefaults()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val defaults = readJson("""{"op":"runtimeHostConfig"}""") { buffer, size ->
             normalize("""{"op":"runtimeHostConfig"}""", buffer, size)
         }
+
         assertTrue(defaults.contains("\"bindAddress\":\"0.0.0.0\""), "the bind default must be 0.0.0.0: $defaults")
         assertTrue(defaults.contains("\"port\":8080"), "the port default must be 8080: $defaults")
         assertTrue(defaults.contains("\"invocationPath\":\"/invocations\""), "the invocation default must be /invocations: $defaults")
@@ -92,6 +100,7 @@ class AgentCoreRuntimeValueAbiTest {
                     size,
                 )
             }
+
         assertTrue(partial.contains("\"port\":9090"), "the supplied port must win: $partial")
         assertTrue(partial.contains("\"sessionMode\":\"SHARED\""), "the supplied mode must win: $partial")
         assertTrue(partial.contains("\"abortOnClientDisconnect\":false"), "the supplied abort flag must win: $partial")
@@ -99,11 +108,13 @@ class AgentCoreRuntimeValueAbiTest {
     }
 
     @Test
-    fun mcpHostConfigFillsDefaults() {
+    fun mcpHostConfigFillsDefaults()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val defaults = readJson("""{"op":"mcpHostConfig"}""") { buffer, size ->
             normalize("""{"op":"mcpHostConfig"}""", buffer, size)
         }
+
         assertTrue(defaults.contains("\"port\":8000"), "the MCP port default must be 8000: $defaults")
         assertTrue(defaults.contains("\"path\":\"/mcp\""), "the MCP path default must be /mcp: $defaults")
         assertTrue(defaults.contains("\"authKey\":null"), "the MCP authKey default must be null: $defaults")
@@ -118,12 +129,14 @@ class AgentCoreRuntimeValueAbiTest {
                     size,
                 )
             }
+
         assertTrue(full.contains("\"bindAddress\":\"127.0.0.1\""), "the supplied bind address must win: $full")
         assertTrue(full.contains("\"authKey\":\"k-1\""), "the supplied auth key must win: $full")
     }
 
     @Test
-    fun rejectsUnknownOpsAndNullDocs() {
+    fun rejectsUnknownOpsAndNullDocs()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(

@@ -4,8 +4,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
-class AgentCoreMemoryNamespaceAbiTest {
-    private fun readString(reader: (ByteArray?, IntArray) -> Int): String {
+class AgentCoreMemoryNamespaceAbiTest
+{
+    private fun readString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -14,7 +16,8 @@ class AgentCoreMemoryNamespaceAbiTest {
     }
 
     @Test
-    fun templateAndConfigurationRoutesPreserveJvmExpansionAndValidation() {
+    fun templateAndConfigurationRoutesPreserveJvmExpansionAndValidation()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
 
         val variables = "{\"tenant\":\"acme\",\"actor\":\"default\"}"
@@ -49,7 +52,8 @@ class AgentCoreMemoryNamespaceAbiTest {
     }
 
     @Test
-    fun templateRoutesRejectMissingVariablesAndNonStringMapValues() {
+    fun templateRoutesRejectMissingVariablesAndNonStringMapValues()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
 
         val missingVariableStatus = NativeBridge.agentCoreMemoryNamespaceTemplateExpand(

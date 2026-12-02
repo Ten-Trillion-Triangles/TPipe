@@ -161,6 +161,7 @@ class BoundKotlinFunction(
         {
             function.callSuspendBy(callArguments)
         }
+
         else
         {
             function.callBy(callArguments)
@@ -179,6 +180,7 @@ class BoundKotlinFunction(
                     (classifier as KClass<*>).java.isAssignableFrom(receiver.javaClass)
                 }
         }
+
         catch(_: Exception)
         {
             false
@@ -237,8 +239,10 @@ class LambdaFunction<T>(
                     isContextAccessDenied = true
                     break
                 }
+
                 causeType = causeType.superclass
             }
+
             if(cause != null && (cause is CancellationException || isContextAccessDenied))
             {
                 throw cause

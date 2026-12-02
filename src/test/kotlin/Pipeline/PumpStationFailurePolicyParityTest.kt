@@ -75,6 +75,7 @@ class PumpStationFailurePolicyParityTest
             it.parameterCount == oldArgumentTypes.size + 2 &&
                 it.parameterTypes.last().name == "kotlin.jvm.internal.DefaultConstructorMarker"
         }
+
         val constructorArguments = arrayOfNulls<Any?>(constructorWithDefaults.parameterCount)
         constructorArguments[0] = false
         constructorArguments[1] = 0
@@ -96,6 +97,7 @@ class PumpStationFailurePolicyParityTest
         val legacyCopy = type.declaredMethods.single {
             it.name == "copy" && it.parameterCount == oldArgumentTypes.size
         }
+
         val copied = legacyCopy.invoke(source, true, 4, true, true, false, false)
             as PumpStationFailurePolicy
         assertEquals(4, copied.maxDispatchRepairAttempts)
@@ -105,6 +107,7 @@ class PumpStationFailurePolicyParityTest
         val legacyCopyDefault = type.declaredMethods.single {
             it.name == "copy\$default" && it.parameterCount == oldArgumentTypes.size + 3
         }
+
         val copyArguments = arrayOfNulls<Any?>(legacyCopyDefault.parameterCount)
         copyArguments[0] = source
         copyArguments[1] = false
@@ -150,6 +153,7 @@ class PumpStationFailurePolicyParityTest
                 setExecutionFunction { _, _, _, _ -> MultimodalContent(text = "ok") }
             }
         }
+
         assertFalse(dslStation.getRetainRejectedDispatchOutputInTurnHistory())
         assertFalse(dslStation.getIncludeRejectedDispatchOutputInRepairPrompt())
     }
@@ -187,7 +191,7 @@ class PumpStationFailurePolicyParityTest
         station.failurePolicy.repairInvalidDispatchJson = false
 
         var completed: DispatchCompleted? = null
-        station.setEventObserver { event -> if (event is DispatchCompleted) completed = event }
+        station.setEventObserver { event -> if(event is DispatchCompleted) completed = event }
         runBlocking { assertEquals(null, station.runDispatchPhase()) }
 
         assertFalse(station.turnHistory.history.any { it.content.text.contains(secret) })

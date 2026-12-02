@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class AgentCoreEvalInsightsAbiTest {
-    private fun build(doc: String): String {
+class AgentCoreEvalInsightsAbiTest
+{
+    private fun build(doc: String): String
+    {
         val size = intArrayOf(0)
         val bytes = doc.toByteArray(Charsets.UTF_8)
         assertEquals(0, NativeBridge.agentCoreEvaluationInsightsBuild(bytes, null, size), "query failed for: $doc")
@@ -16,7 +18,8 @@ class AgentCoreEvalInsightsAbiTest {
     }
 
     @Test
-    fun builtinInsightsCarryTheirStableIds() {
+    fun builtinInsightsCarryTheirStableIds()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val fa = build("""{"op":"failureAnalysis"}""")
         assertTrue(fa.contains("\"insightId\":\"Builtin.Insight.FailureAnalysis\""), "out: $fa")
@@ -27,7 +30,8 @@ class AgentCoreEvalInsightsAbiTest {
     }
 
     @Test
-    fun fromIdBuildsASdkInsightFromItsStableId() {
+    fun fromIdBuildsASdkInsightFromItsStableId()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = build("""{"op":"fromId","insightId":"My.Custom.Insight"}""")
         assertTrue(out.contains("\"insightId\":\"My.Custom.Insight\""), "out: $out")
@@ -38,7 +42,8 @@ class AgentCoreEvalInsightsAbiTest {
     }
 
     @Test
-    fun rejectsUnknownOpsAndNullDocs() {
+    fun rejectsUnknownOpsAndNullDocs()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(-1, NativeBridge.agentCoreEvaluationInsightsBuild(

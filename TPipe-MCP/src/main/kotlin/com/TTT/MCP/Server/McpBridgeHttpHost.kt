@@ -28,12 +28,14 @@ data class McpHttpHostConfig(
     val path: String = "/mcp/bridge"
 )
 
-private fun Application.installBridgeMcpBearerAuth(path: String, authKey: String) {
+private fun Application.installBridgeMcpBearerAuth(path: String, authKey: String)
+{
     val expectedToken = authKey.toByteArray(StandardCharsets.UTF_8)
 
     intercept(ApplicationCallPipeline.Call) {
         val requestPath = call.request.path()
-        if (requestPath == path || requestPath == "$path/") {
+        if(requestPath == path || requestPath == "$path/")
+        {
             val authorization = call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single
             val token = authorization
                 ?.takeIf { it.authScheme.equals(AuthScheme.Bearer, ignoreCase = true) }
@@ -42,7 +44,8 @@ private fun Application.installBridgeMcpBearerAuth(path: String, authKey: String
                 MessageDigest.isEqual(expectedToken, it.toByteArray(StandardCharsets.UTF_8))
             } ?: false
 
-            if (!valid) {
+            if(!valid)
+            {
                 call.response.headers.append(HttpHeaders.WWWAuthenticate, AuthScheme.Bearer)
                 call.respond(HttpStatusCode.Unauthorized)
                 finish()
@@ -89,7 +92,9 @@ object McpBridgeHttpHost {
             val server = createServer(config)
             try {
                 server.start(wait = true)
-            } finally {
+            }
+
+            finally {
                 server.stop(gracePeriodMillis = 1_000, timeoutMillis = 2_000)
             }
         }
@@ -105,13 +110,16 @@ object McpBridgeHttpHost {
     )
 
     /** Creates a configured bridge server without starting it. */
-    internal fun createServer(config: McpHttpHostConfig): EmbeddedServer<*, *> {
+    internal fun createServer(config: McpHttpHostConfig): EmbeddedServer<*, *>
+    {
         require(config.path.startsWith("/")) { "MCP endpoint path must start with '/'." }
         val host = createHost()
         return embeddedServer(CIO, host = config.bindAddress, port = config.port) {
-            if (!config.authKey.isNullOrBlank()) {
+            if(!config.authKey.isNullOrBlank())
+            {
                 installBridgeMcpBearerAuth(config.path, config.authKey)
             }
+
             mcpStreamableHttp(config.path) { host.getServer() }
         }
     }

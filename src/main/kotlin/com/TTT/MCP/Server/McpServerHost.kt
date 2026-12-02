@@ -18,36 +18,49 @@ import java.util.concurrent.CountDownLatch
  * Holds an already-closed stdin at the first EOF until the SDK session has been returned and its close callback is
  * attached. This removes an EOF-vs-callback race for native `/dev/null` hosts without changing normal stream reads.
  */
-private class SessionInputStream(private val delegate: InputStream) : InputStream() {
+private class SessionInputStream(private val delegate: InputStream) : InputStream()
+{
     private val eofGate = CountDownLatch(1)
 
+    /** Release the initial EOF latch once the MCP session close callback is attached. */
     fun releaseInitialEof() = eofGate.countDown()
 
-    override fun read(): Int {
+    override fun read(): Int
+    {
         val value = try {
             delegate.read()
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             // Hold an immediate input failure until createSession() has returned
             // and the host has installed the session close callback.
             eofGate.await()
             throw t
         }
-        if (value == -1) eofGate.await()
+
+        if(value == -1) eofGate.await()
         return value
     }
 
-    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int
+    {
         val count = try {
             delegate.read(buffer, offset, length)
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             eofGate.await()
             throw t
         }
-        if (count == -1) eofGate.await()
+
+        if(count == -1) eofGate.await()
         return count
     }
 
-    override fun close() {
+    override fun close()
+    {
         // A transport may close the wrapper while its reader is blocked on the
         // initial EOF gate. Always release that gate so exceptional transport
         // teardown cannot strand the host coroutine.
@@ -112,11 +125,16 @@ class McpServerHost(
             // lifecycle signal preserves the blocking host contract while allowing
             // one-shot callers to return after EOF instead of joining the thread forever.
             closed.await()
-        } finally {
+        }
+
+        finally {
             input.releaseInitialEof()
             try {
                 transport.close()
-            } catch (_: Throwable) {
+            }
+
+            catch(_: Throwable)
+            {
                 // Preserve the original failure while still attempting best-effort transport cleanup.
             }
         }
@@ -139,11 +157,16 @@ class McpServerHost(
             input.releaseInitialEof()
             // Interactive mode remains open until the same transport close/EOF signal.
             closed.await()
-        } finally {
+        }
+
+        finally {
             input.releaseInitialEof()
             try {
                 transport.close()
-            } catch (_: Throwable) {
+            }
+
+            catch(_: Throwable)
+            {
                 // Preserve the original failure while still attempting best-effort transport cleanup.
             }
         }

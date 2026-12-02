@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class GenericOpenAIPipeShutdownAbiTest {
+class GenericOpenAIPipeShutdownAbiTest
+{
     @Test
     fun `shutdown closes an owned provider client before invalidating its live handle`() = runBlocking<Unit> {
         assertTrue(TpipeNative.init(null))
@@ -30,11 +31,16 @@ class GenericOpenAIPipeShutdownAbiTest {
             assertTrue(clientJob.isCompleted, "shutdown must join the owned Ktor client before isolate teardown")
             assertNull(pipe.httpClientForTest())
             assertNull(HandleRegistry.lookup(handle))
-        } finally {
-            if (!shutdownCompleted) {
-                if (HandleRegistry.lookup(handle) != null) {
+        }
+
+        finally {
+            if(!shutdownCompleted)
+            {
+                if(HandleRegistry.lookup(handle) != null)
+                {
                     NativeBridge.releaseGenericOpenAIPipe(handle)
                 }
+
                 TpipeNative.shutdown()
             }
         }
@@ -54,6 +60,7 @@ class GenericOpenAIPipeShutdownAbiTest {
             workStarted.complete(Unit)
             withContext(NonCancellable) { allowWorkToFinish.await() }
         }
+
         var shutdownSucceeded: Boolean? = null
         var retrySucceeded: Boolean? = null
 
@@ -65,17 +72,25 @@ class GenericOpenAIPipeShutdownAbiTest {
             assertFalse(shutdownResult)
             assertFalse(TpipeNative.finalizeNative(), "finalization must remain blocked while cleanup is pending")
             assertNull(HandleRegistry.lookup(handle))
-        } finally {
+        }
+
+        finally {
             allowWorkToFinish.complete(Unit)
             activeWork.join()
             clientJob.join()
-            if (shutdownSucceeded == false) {
+            if(shutdownSucceeded == false)
+            {
                 retrySucceeded = TpipeNative.shutdown()
-            } else if (shutdownSucceeded == null) {
-                if (HandleRegistry.lookup(handle) != null) {
+            }
+
+            else if(shutdownSucceeded == null)
+            {
+                if(HandleRegistry.lookup(handle) != null)
+                {
                     NativeBridge.releaseGenericOpenAIPipe(handle)
                 }
-                if (TpipeNative.isInitialized()) retrySucceeded = TpipeNative.shutdown()
+
+                if(TpipeNative.isInitialized()) retrySucceeded = TpipeNative.shutdown()
             }
         }
 
@@ -98,6 +113,7 @@ class GenericOpenAIPipeShutdownAbiTest {
             workStarted.complete(Unit)
             withContext(NonCancellable) { allowWorkToFinish.await() }
         }
+
         var releaseReturnedFailure = false
         var shutdownSucceeded = false
 
@@ -107,13 +123,17 @@ class GenericOpenAIPipeShutdownAbiTest {
             releaseReturnedFailure = true
             assertNull(HandleRegistry.lookup(handle))
             assertFalse(TpipeNative.finalizeNative(), "finalization must not discard a failed release's client")
-        } finally {
+        }
+
+        finally {
             allowWorkToFinish.complete(Unit)
             activeWork.join()
             clientJob.join()
-            if (!releaseReturnedFailure && HandleRegistry.lookup(handle) != null) {
+            if(!releaseReturnedFailure && HandleRegistry.lookup(handle) != null)
+            {
                 NativeBridge.releaseGenericOpenAIPipe(handle)
             }
+
             shutdownSucceeded = TpipeNative.shutdown()
         }
 

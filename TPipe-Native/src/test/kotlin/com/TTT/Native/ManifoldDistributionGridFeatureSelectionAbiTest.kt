@@ -7,8 +7,10 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /** Verifies that container entrypoints follow their own independently selectable feature groups. */
-class ManifoldDistributionGridFeatureSelectionAbiTest {
-    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String {
+class ManifoldDistributionGridFeatureSelectionAbiTest
+{
+    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -17,7 +19,8 @@ class ManifoldDistributionGridFeatureSelectionAbiTest {
     }
 
     @Test
-    fun `manifold remains available without pipeline feature`() {
+    fun `manifold remains available without pipeline feature`()
+    {
         assumeTrue(
             TpipeAbiFeature.enabledGroups() == listOf("core", "handle", "callbacks", "content", "manifold"),
             "Run this regression with -PtpipeAbi.include=core,handle,callbacks,manifold,content",
@@ -32,14 +35,17 @@ class ManifoldDistributionGridFeatureSelectionAbiTest {
             assertTrue(readNativeString { buffer, size -> NativeBridge.manifoldGetId(manifold, buffer, size) }.isNotBlank())
             assertEquals(0L, NativeBridge.manifoldGetP2pDescriptorHandle(manifold))
             assertEquals(0, NativeBridge.manifoldClearTransformationFunctionCallback(manifold))
-        } finally {
-            if (!manifold.isNull) assertEquals(0, NativeBridge.releaseManifold(manifold))
+        }
+
+        finally {
+            if(!manifold.isNull) assertEquals(0, NativeBridge.releaseManifold(manifold))
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `distribution grid remains available without pipeline feature`() {
+    fun `distribution grid remains available without pipeline feature`()
+    {
         assumeTrue(
             TpipeAbiFeature.enabledGroups() == listOf("core", "handle", "callbacks", "content", "distribution_grid"),
             "Run this regression with -PtpipeAbi.include=core,handle,callbacks,distribution_grid,content",
@@ -54,8 +60,10 @@ class ManifoldDistributionGridFeatureSelectionAbiTest {
             assertTrue(readNativeString { buffer, size -> NativeBridge.distributionGridGetId(grid, buffer, size) }.isNotBlank())
             assertEquals(0L, NativeBridge.distributionGridGetP2pDescriptorHandle(grid))
             assertEquals(0, NativeBridge.distributionGridClearBeforeRouteHookCallback(grid))
-        } finally {
-            if (!grid.isNull) assertEquals(0, NativeBridge.releaseDistributionGrid(grid))
+        }
+
+        finally {
+            if(!grid.isNull) assertEquals(0, NativeBridge.releaseDistributionGrid(grid))
             TpipeNative.shutdown()
         }
     }

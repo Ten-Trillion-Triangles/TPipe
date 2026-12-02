@@ -75,6 +75,7 @@ class ContextAccessFoundationApiTest
                 assertTrue(effective?.rights?.readableResources.isNullOrEmpty())
                 assertEquals(ContextAccessEnforcementMode.REQUIRE_ENROLLMENT, effective?.enforcementMode)
             }
+
             assertEquals("ambient", ContextAccess.currentScope()?.principal?.id)
         }
 
@@ -121,6 +122,7 @@ class ContextAccessFoundationApiTest
             val failed = parent.attenuateForResources(requested) { _, _ ->
                 throw IllegalStateException("metadata unavailable")
             }
+
             assertTrue(failed.rights.readableResources.isEmpty())
 
             assertFailsWith<CancellationException> {

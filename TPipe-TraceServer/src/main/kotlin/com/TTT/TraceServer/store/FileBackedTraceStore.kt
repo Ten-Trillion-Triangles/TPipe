@@ -406,11 +406,14 @@ class FileBackedTraceStore(
         val files = try
         {
             Files.list(eventsDir).use { it.filter { p -> p.toString().endsWith(".jsonl") }.toList() }
-        } catch(failure: IOException)
+        }
+
+        catch(failure: IOException)
         {
             System.err.println("[FileBackedTraceStore] could not list replayable event logs: ${failure.message}")
             return
         }
+
         for(file in files)
         {
             val pipelineId = file.fileName.toString().removeSuffix(".jsonl")

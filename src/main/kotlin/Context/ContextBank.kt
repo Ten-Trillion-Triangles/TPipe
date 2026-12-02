@@ -3422,7 +3422,10 @@ object ContextBank
                 }.start(wait = false)
                 remoteMemoryServers += server
                 ordinaryRemoteMemoryOwner = true
-            } catch (t: Throwable) {
+            }
+
+            catch(t: Throwable)
+            {
                 runCatching { server?.stop(1000, 2000) }
                 TPipeConfig.remoteMemoryEnabled = previousRemoteMemoryEnabled
                 ordinaryRemoteMemoryOwner = previousOrdinaryOwner
@@ -3438,21 +3441,29 @@ object ContextBank
             check(!nativeAbiRemoteMemoryShutdownInProgress) {
                 "Native ABI remote hosting is shutting down"
             }
+
             val previousRemoteMemoryEnabled = TPipeConfig.remoteMemoryEnabled
             try {
-                if (nativeAbiRemoteMemoryPreviousEnabled == null) {
+                if(nativeAbiRemoteMemoryPreviousEnabled == null)
+                {
                     nativeAbiRemoteMemoryPreviousEnabled = previousRemoteMemoryEnabled
                 }
+
                 TPipeConfig.remoteMemoryEnabled = true
                 val server = embeddedServer(Netty, port = port) {
                     module()
                 }.start(wait = false)
                 nativeAbiRemoteMemoryServers += server
-            } catch (t: Throwable) {
+            }
+
+            catch(t: Throwable)
+            {
                 TPipeConfig.remoteMemoryEnabled = previousRemoteMemoryEnabled
-                if (nativeAbiRemoteMemoryServers.isEmpty()) {
+                if(nativeAbiRemoteMemoryServers.isEmpty())
+                {
                     nativeAbiRemoteMemoryPreviousEnabled = null
                 }
+
                 throw t
             }
         }
@@ -3480,9 +3491,11 @@ object ContextBank
                 nativeAbiRemoteMemoryServers.clear()
             }
         }
+
         servers.forEach { server ->
             runCatching { server.stop(1000, 2000) }
         }
+
         return previousRemoteMemoryEnabled
     }
 
@@ -3502,7 +3515,7 @@ object ContextBank
     )
     {
         synchronized(nativeAbiRemoteMemoryLock) {
-            if (ordinaryRemoteMemoryOwner || remoteMemoryServers.isNotEmpty()) return
+            if(ordinaryRemoteMemoryOwner || remoteMemoryServers.isNotEmpty()) return
             val previousEnabled = nativeLifecyclePreviousEnabled ?: nativeContextPreviousEnabled ?: return
             TPipeConfig.remoteMemoryEnabled = previousEnabled
         }

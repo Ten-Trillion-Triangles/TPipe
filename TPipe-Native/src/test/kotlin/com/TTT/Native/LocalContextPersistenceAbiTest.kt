@@ -31,6 +31,7 @@ class LocalContextPersistenceAbiTest
             val namespaceRoot = output { buffer, size ->
                 NativeBridge.localContextPersistenceGetNamespaceRoot(handle, buffer, size)
             }
+
             assertEquals(root.toRealPath().toString(), namespaceRoot)
 
             val inventory = Json.parseToJsonElement(output { buffer, size ->
@@ -162,6 +163,7 @@ class LocalContextPersistenceAbiTest
                 ),
             )
         }
+
         finally
         {
             assertEquals(0, NativeBridge.localContextPersistenceRelease(handle))
@@ -193,6 +195,7 @@ class LocalContextPersistenceAbiTest
             assertEquals("beta.bank", second.getValue("pages").jsonArray.single().jsonObject.getValue("relativePath").jsonPrimitive.content)
             assertEquals("null", second.getValue("nextPage").toString())
         }
+
         finally
         {
             assertEquals(0, NativeBridge.localContextPersistenceRelease(handle))

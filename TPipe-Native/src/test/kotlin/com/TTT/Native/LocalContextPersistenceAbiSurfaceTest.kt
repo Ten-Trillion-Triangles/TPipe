@@ -16,6 +16,7 @@ class LocalContextPersistenceAbiSurfaceTest
                 {
                     null
                 }
+
                 else
                 {
                     annotation.annotationClass.java.getMethod("name").invoke(annotation) as String
@@ -43,6 +44,7 @@ class LocalContextPersistenceAbiSurfaceTest
             assertTrue(missing.isEmpty(), "Saved-page native operations are missing: $missing")
             assertTrue(required.all(generatedSymbols::contains), "Memory feature omitted saved-page symbols")
         }
+
         else
         {
             assertTrue(activeRequired.isEmpty(), "Saved-page entrypoints leaked into an image without memory: $activeRequired")

@@ -4,8 +4,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
-class AgentCoreMemoryDataAbiTest {
-    private fun readString(reader: (ByteArray?, IntArray) -> Int): String {
+class AgentCoreMemoryDataAbiTest
+{
+    private fun readString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -14,7 +16,8 @@ class AgentCoreMemoryDataAbiTest {
     }
 
     @Test
-    fun memoryConfigResolvesJvmDefaultsAndExplicitOverrides() {
+    fun memoryConfigResolvesJvmDefaultsAndExplicitOverrides()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
 
         assertEquals(
@@ -42,7 +45,8 @@ class AgentCoreMemoryDataAbiTest {
     }
 
     @Test
-    fun memoryManifestUsesJvmDefaultsAndRejectsInvalidFieldTypes() {
+    fun memoryManifestUsesJvmDefaultsAndRejectsInvalidFieldTypes()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
 
         assertEquals(

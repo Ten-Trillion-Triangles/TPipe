@@ -10,8 +10,10 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * reproduces the JVM's exact smithy [Document] round-trip, nullable-field
  * filling, and required-field validation.
  */
-class AgentCoreEvalMemoryValuesAbiTest {
-    private fun readJson(doc: String): String {
+class AgentCoreEvalMemoryValuesAbiTest
+{
+    private fun readJson(doc: String): String
+    {
         val size = intArrayOf(0)
         val bytes = doc.toByteArray(Charsets.UTF_8)
         val queryStatus = NativeBridge.agentCoreEvalMemoryValuesNormalize(bytes, null, size)
@@ -21,13 +23,15 @@ class AgentCoreEvalMemoryValuesAbiTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun reject(doc: String, expected: Int) {
+    private fun reject(doc: String, expected: Int)
+    {
         val size = intArrayOf(0)
         assertEquals(expected, NativeBridge.agentCoreEvalMemoryValuesNormalize(doc.toByteArray(Charsets.UTF_8), null, size), "expected $expected for: $doc")
     }
 
     @Test
-    fun simulationTurnRoundTripsDocuments() {
+    fun simulationTurnRoundTripsDocuments()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val full = readJson(
             """{"op":"simulationTurn","input":{"a":1,"b":"x","nested":{"c":[1,2]}},"stop":true,"metadata":{"k":"v"}}""",
@@ -43,7 +47,8 @@ class AgentCoreEvalMemoryValuesAbiTest {
     }
 
     @Test
-    fun simulationContextRoundTrips() {
+    fun simulationContextRoundTrips()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = readJson(
             """{"op":"simulationContext","scenario":{"s":true},"turnIndex":2,"priorTurns":[{"t":1},[]]}""",
@@ -54,7 +59,8 @@ class AgentCoreEvalMemoryValuesAbiTest {
     }
 
     @Test
-    fun simulationResultRoundTripsTurns() {
+    fun simulationResultRoundTripsTurns()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = readJson(
             """{"op":"simulationResult","scenario":{"goal":"win"},"turns":[{"input":{"u":1}},{"input":"two","stop":true,"metadata":{"m":"n"}}],"stoppedBy":"exhausted"}""",
@@ -66,7 +72,8 @@ class AgentCoreEvalMemoryValuesAbiTest {
     }
 
     @Test
-    fun datasetExecutionFillsNullables() {
+    fun datasetExecutionFillsNullables()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val full = readJson(
             """{"op":"datasetExecution","traceId":"t-1","sessionId":"s-1","output":{"rows":[1,2,3]}}""",
@@ -82,7 +89,8 @@ class AgentCoreEvalMemoryValuesAbiTest {
     }
 
     @Test
-    fun memoryRecordFailureFillsNullables() {
+    fun memoryRecordFailureFillsNullables()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val full = readJson(
             """{"op":"memoryRecordFailure","recordId":"rec-1","status":"FAILED","message":"boom"}""",

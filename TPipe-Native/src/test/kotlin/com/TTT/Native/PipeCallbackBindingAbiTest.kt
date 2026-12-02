@@ -53,6 +53,7 @@ class PipeCallbackBindingAbiTest
                 { assertNull(failureField.get(pipe), "onFailure should return to its original null callback") },
             )
         }
+
         finally
         {
             NativeBridge.pipeSetStringValidatorFunctionCallback(pipeHandle, 0L)

@@ -9,8 +9,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Guards the MCP request JSON bridge against losing the declared element types of its public collections. */
-class McpRequestTypedCollectionAbiTest {
-    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String {
+class McpRequestTypedCollectionAbiTest
+{
+    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -18,16 +20,19 @@ class McpRequestTypedCollectionAbiTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun withRequest(block: (TpipeHandle) -> Unit) {
+    private fun withRequest(block: (TpipeHandle) -> Unit)
+    {
         val initializedHere = !TpipeNative.isInitialized() && TpipeNative.init(null)
         assertTrue(initializedHere || TpipeNative.isInitialized())
         val handle = NativeBridge.createMcpRequest()
         try {
             assertTrue(handle.raw != 0L)
             block(handle)
-        } finally {
-            if (handle.raw != 0L) assertEquals(0, NativeBridge.releaseMcpRequest(handle))
-            if (initializedHere) assertTrue(TpipeNative.shutdown())
+        }
+
+        finally {
+            if(handle.raw != 0L) assertEquals(0, NativeBridge.releaseMcpRequest(handle))
+            if(initializedHere) assertTrue(TpipeNative.shutdown())
         }
     }
 
@@ -37,7 +42,8 @@ class McpRequestTypedCollectionAbiTest {
         setter: (TpipeHandle, ByteArray) -> Int,
         getter: (TpipeHandle, ByteArray?, IntArray) -> Int,
         validate: (kotlinx.serialization.json.JsonObject) -> Unit,
-    ) {
+    )
+    {
         assertEquals(0, setter(handle, input.toByteArray()))
         val firstGetterJson = readNativeString { buffer, size -> getter(handle, buffer, size) }
         val first = Json.parseToJsonElement(firstGetterJson)

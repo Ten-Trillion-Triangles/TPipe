@@ -6,9 +6,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Verifies that a JVM deep-copy alias is independently releasable on the ABI. */
-class DeepCopyAliasOwnershipAbiTest {
+class DeepCopyAliasOwnershipAbiTest
+{
     @Test
-    fun `releasing an erased deep-copy alias does not invalidate its source`() {
+    fun `releasing an erased deep-copy alias does not invalidate its source`()
+    {
         assertTrue(TpipeAbiFeature.PIPE)
         assertTrue(TpipeNative.init(null))
 
@@ -28,7 +30,9 @@ class DeepCopyAliasOwnershipAbiTest {
 
             assertEquals(0, NativeBridge.releaseTokenBudgetSettings(source))
             assertTrue(HandleRegistry.lookup(source) == null)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

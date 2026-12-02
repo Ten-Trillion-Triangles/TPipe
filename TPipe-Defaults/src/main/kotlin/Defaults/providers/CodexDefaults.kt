@@ -21,10 +21,14 @@ internal data class ManagedCodexValue<T>(
 internal object CodexDefaults
 {
     /** Invoke the Codex module's internal Native Image cleanup hook without widening its Kotlin API. */
-    internal fun closeAuthManagerForNativeAbi(authManager: CodexAuthManager) {
+    internal fun closeAuthManagerForNativeAbi(authManager: CodexAuthManager)
+    {
         try {
             authManager.javaClass.getMethod("closeForNativeAbi").invoke(authManager)
-        } catch (e: java.lang.reflect.InvocationTargetException) {
+        }
+
+        catch(e: java.lang.reflect.InvocationTargetException)
+        {
             throw (e.targetException ?: e)
         }
     }
@@ -45,8 +49,12 @@ internal object CodexDefaults
                 setManagerPipeline(managedPipeline.value)
                 ManifoldDefaults.applyManifoldMemoryConfiguration(this, config.manifoldMemory)
             }
+
             ManagedCodexValue(manifold, managedPipeline.authManager)
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             closeAuthManagerForNativeAbi(managedPipeline.authManager)
             throw t
         }
@@ -56,13 +64,17 @@ internal object CodexDefaults
     @JvmName("createManagedManagerPipelineForNativeAbi")
     internal fun createManagedManagerPipelineForNativeAbi(
         config: CodexConfiguration,
-    ): ManagedCodexValue<Pipeline> {
+    ): ManagedCodexValue<Pipeline>
+    {
         val authManager = createAuthManager(config)
         return try {
             val pipeline = createManagerPipeline(config, authManager)
             ManifoldDefaults.assignManagerPipelineDefaults(pipeline, config.manifoldMemory)
             ManagedCodexValue(pipeline, authManager)
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             closeAuthManagerForNativeAbi(authManager)
             throw t
         }
@@ -74,7 +86,10 @@ internal object CodexDefaults
         val authManager = createAuthManager(config)
         return try {
             createManagerPipeline(config, authManager)
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             closeAuthManagerForNativeAbi(authManager)
             throw t
         }

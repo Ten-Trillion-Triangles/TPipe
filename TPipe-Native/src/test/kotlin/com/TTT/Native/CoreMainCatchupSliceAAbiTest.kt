@@ -47,8 +47,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class CoreMainCatchupSliceAAbiTest {
-    private fun readString(call: (ByteArray?, IntArray) -> Int): String {
+class CoreMainCatchupSliceAAbiTest
+{
+    private fun readString(call: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         val queryRc = call(null, size)
         assertEquals(0, queryRc)
@@ -59,30 +61,37 @@ class CoreMainCatchupSliceAAbiTest {
     }
 
     @Before
-    fun setUp() {
+    fun setUp()
+    {
         TpipeNative.init(null)
     }
 
     @After
-    fun tearDown() {
+    fun tearDown()
+    {
         FunctionRegistry.clear()
         CallbackRegistry.clear()
     }
 
     @Test
-    fun `todoInjectionPoint getters and setters round-trip and reject invalid ordinals`() {
+    fun `todoInjectionPoint getters and setters round-trip and reject invalid ordinals`()
+    {
         val pipe = DummyPipe()
         val handle = HandleRegistry.allocate(HandleKind.PIPE, pipe)
         try {
             assertEquals(TodoInjectionPoint.SystemPrompt.ordinal, pipeGetTodoInjectionPoint(handle))
-            for (point in TodoInjectionPoint.entries) {
+            for(point in TodoInjectionPoint.entries)
+            {
                 assertEquals(0, pipeSetTodoInjectionPoint(handle, point.ordinal))
                 assertEquals(point.ordinal, pipeGetTodoInjectionPoint(handle))
             }
+
             assertEquals(-5, pipeSetTodoInjectionPoint(handle, -1))
             assertEquals(-5, pipeSetTodoInjectionPoint(handle, 999))
             assertEquals(-2, pipeGetTodoInjectionPoint(TpipeHandle.NULL))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(handle)
         }
     }
@@ -152,17 +161,22 @@ class CoreMainCatchupSliceAAbiTest {
                 )
                 val afterScoped = ContextBank.getPagedTodoListSuspend(key, copy = true, skipRemote = true)
                 assertEquals(listOf("Scoped Task"), afterScoped.tasks.tasks.map { it.task })
-            } finally {
+            }
+
+            finally {
                 HandleRegistry.release(writeHandle)
             }
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(scopeHandle)
             ContextBank.deleteTodoListSuspend(key, skipRemote = true)
         }
     }
 
     @Test
-    fun `stateHashOptions, utilStateHash, and pipeStateSnapshot detect state drift`() {
+    fun `stateHashOptions, utilStateHash, and pipeStateSnapshot detect state drift`()
+    {
         val opts = stateHashOptionsCreate()
         assertNotEquals(0L, opts.raw)
         val pipe = DummyPipe()
@@ -193,14 +207,17 @@ class CoreMainCatchupSliceAAbiTest {
             pipe.setTemperature(0.75)
             assertEquals(1, pipeIsDirtySince(pipeHandle, snap1.toByteArray()))
             assertEquals(1, utilIsDirty(pipeHandle, snap1.toByteArray(), opts))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(pipeHandle)
             assertEquals(0, stateHashOptionsRelease(opts))
         }
     }
 
     @Test
-    fun `pipe preExecuteFunction callback registration, validation, and clearing`() {
+    fun `pipe preExecuteFunction callback registration, validation, and clearing`()
+    {
         val pipe = DummyPipe()
         val handle = HandleRegistry.allocate(HandleKind.PIPE, pipe)
         val dummyToken = CallbackRegistry.register(CallbackRegistry.CallbackKind.HANDLE_MMC_VOID_CALLBACK, 1L, 0L)
@@ -214,7 +231,9 @@ class CoreMainCatchupSliceAAbiTest {
             assertEquals(0, pipeClearPreExecuteFunctionCallback(handle))
             assertEquals(0, pipeHasPreExecuteFunction(handle))
             assertNull(pipe.preExecuteFunction)
-        } finally {
+        }
+
+        finally {
             CallbackRegistry.release(dummyToken)
             CallbackRegistry.release(wrongToken)
             HandleRegistry.release(handle)
@@ -317,7 +336,9 @@ class CoreMainCatchupSliceAAbiTest {
             assertEquals(1, pathObjectHasMessageFunction(allocated[8]))
             assertEquals(0, pathObjectClearMessageFunctionCallback(allocated[8]))
             assertEquals(0, pathObjectHasMessageFunction(allocated[8]))
-        } finally {
+        }
+
+        finally {
             CallbackRegistry.release(badToken)
             CallbackRegistry.release(msgToken)
             HandleRegistry.release(pipeHandle)
@@ -327,11 +348,13 @@ class CoreMainCatchupSliceAAbiTest {
     }
 
     @Test
-    fun `functionRegistry registerAlias and registerAliasAndRemoveSource round-trip`() {
+    fun `functionRegistry registerAlias and registerAliasAndRemoveSource round-trip`()
+    {
         FunctionRegistry.clear()
         FunctionRegistry.registerNativeFunction(
             "origTool",
-            object : NativeFunction() {
+            object : NativeFunction()
+    {
                 override val signature = FunctionSignature(
                     name = "origTool",
                     parameters = emptyList(),
@@ -364,21 +387,25 @@ class CoreMainCatchupSliceAAbiTest {
     }
 
     @Test
-    fun `reasoningStream and serializedFrameEstimator match Kotlin APIs`() {
+    fun `reasoningStream and serializedFrameEstimator match Kotlin APIs`()
+    {
         assertEquals(ReasoningStream.OPEN_TAG, readString { b, s -> reasoningStreamGetOpenTag(b, s) })
         assertEquals(ReasoningStream.CLOSE_TAG, readString { b, s -> reasoningStreamGetCloseTag(b, s) })
         val splitJson = readString { b, s ->
             reasoningStreamSplitJson("<think>plan</think>answer".toByteArray(), b, s)
         }
+
         assertTrue(splitJson.contains("\"reasoning\":\"plan\""))
         assertTrue(splitJson.contains("\"text\":\"answer\""))
 
         val window = ContextWindow().apply {
             contextElements.add("hello context")
         }
+
         val bank = MiniBank().apply {
             contextMap["p1"] = window
         }
+
         val settings = TruncationSettings()
         val wH = HandleRegistry.allocate(HandleKind.CONTEXT_WINDOW, window)
         val bH = HandleRegistry.allocate(HandleKind.MINI_BANK, bank)
@@ -390,7 +417,9 @@ class CoreMainCatchupSliceAAbiTest {
             assertEquals(SerializedFrameEstimator.estimateMiniBankTokens(bank, settings), serializedFrameEstimatorEstimateMiniBankTokens(bH, sH))
             assertEquals(SerializedFrameEstimator.miniBankFrameCost(bank, settings), serializedFrameEstimatorMiniBankFrameCost(bH, sH))
             assertEquals(SerializedFrameEstimator.miniBankContentTokens(bank, settings), serializedFrameEstimatorMiniBankContentTokens(bH, sH))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(wH)
             HandleRegistry.release(bH)
             HandleRegistry.release(sH)

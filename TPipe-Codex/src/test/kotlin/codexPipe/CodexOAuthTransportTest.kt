@@ -88,6 +88,7 @@ class CodexOAuthTransportTest
             assertEquals(2, Files.getPosixFilePermissions(path).size)
             assertTrue(Files.getPosixFilePermissions(path).all { it.name.startsWith("OWNER_") })
         }
+
         assertTrue(store.delete())
         assertNull(store.load())
     }
@@ -481,6 +482,7 @@ class CodexOAuthTransportTest
             assertTrue(snapshot.contains("\"fetchedAtMillis\":"))
             assertEquals(1, calls.get(), "the ABI snapshot helper must keep the JVM five-minute cache")
         }
+
         finally
         {
             manager.closeForNativeAbi()

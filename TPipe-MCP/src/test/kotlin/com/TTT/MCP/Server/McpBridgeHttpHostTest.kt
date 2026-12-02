@@ -100,7 +100,8 @@ class McpBridgeHttpHostTest {
         server = null
         serverPort = 0
         sessionId = null
-        if (activePort > 0) {
+        if(activePort > 0)
+        {
             ServerSocket().use { socket ->
                 socket.reuseAddress = true
                 socket.bind(InetSocketAddress("127.0.0.1", activePort))
@@ -118,9 +119,11 @@ class McpBridgeHttpHostTest {
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
         conn.setRequestProperty("Accept", "application/json, text/event-stream")
-        if (method != "initialize") {
+        if(method != "initialize")
+        {
             sessionId?.let { conn.setRequestProperty("Mcp-Session-Id", it) }
         }
+
         if (token != null) {
             conn.setRequestProperty("Authorization", "Bearer $token")
         }
@@ -160,7 +163,7 @@ class McpBridgeHttpHostTest {
         }
     }
 
-    private fun formatValue(value: Any?): String = when (value) {
+    private fun formatValue(value: Any?): String = when(value) {
         null -> "null"
         is String -> kotlinx.serialization.json.JsonPrimitive(value).toString()
         is Number -> kotlinx.serialization.json.JsonPrimitive(value).toString()
@@ -168,20 +171,24 @@ class McpBridgeHttpHostTest {
         is Map<*, *> -> value.entries.joinToString(",", "{", "}") { (key, nestedValue) ->
             "${kotlinx.serialization.json.JsonPrimitive(key.toString())}:${formatValue(nestedValue)}"
         }
+
         is Iterable<*> -> value.joinToString(",", "[", "]", transform = ::formatValue)
         is Array<*> -> value.joinToString(",", "[", "]", transform = ::formatValue)
         else -> kotlinx.serialization.json.JsonPrimitive(value.toString()).toString()
     }
 
-    private fun initializeServer(token: String? = null): Pair<Int, String> {
+    private fun initializeServer(token: String? = null): Pair<Int, String>
+    {
         val response = sendJsonRpcRequest("initialize", mapOf(
             "protocolVersion" to "2024-11-05",
             "capabilities" to emptyMap<String, Any>(),
             "clientInfo" to mapOf("name" to "test", "version" to "1.0")
         ), token)
-        if (response.first == 200) {
+        if(response.first == 200)
+        {
             assertNotNull("Successful initialize should negotiate Mcp-Session-Id", sessionId)
         }
+
         return response
     }
 
@@ -287,6 +294,7 @@ class McpBridgeHttpHostTest {
             assertEquals("Should return 401 for wrong token", 401, status)
             assertEquals("Rejected requests should receive the Bearer challenge", "Bearer", lastAuthChallenge)
         }
+
         finally
         {
             System.clearProperty("TPIPE_MCP_JSON")

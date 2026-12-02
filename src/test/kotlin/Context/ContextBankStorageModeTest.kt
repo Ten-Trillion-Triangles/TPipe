@@ -182,6 +182,7 @@ class ContextBankStorageModeTest
             ContextBank.setStorageMode(key, StorageMode.REMOTE)
             assertTrue(ContextBank.hasRemoteStorageMode())
         }
+
         finally
         {
             ContextBank.setStorageMode(key, StorageMode.MEMORY_AND_DISK)

@@ -130,6 +130,7 @@ class DynamicFunctionParityTest
         val result = runBlocking {
             FunctionInvoker().invoke("context_dynamic_echo", mapOf("value" to "native"))
         }
+
         assertTrue(result.success)
         assertEquals("echo:native", result.returnValueAsString)
     }

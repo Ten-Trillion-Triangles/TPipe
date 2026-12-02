@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * JVM's exact default filling, enum coercion, and `init` validation for
  * the six AgentCore config value types.
  */
-class AgentCoreConfigValuesAbiTest {
+class AgentCoreConfigValuesAbiTest
+{
     private fun readJson(
         doc: String,
         reader: (ByteArray?, IntArray) -> Int,
-    ): String {
+    ): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "normalize size query failed for: $doc")
@@ -27,7 +29,8 @@ class AgentCoreConfigValuesAbiTest {
         NativeBridge.agentCoreConfigValuesNormalize(doc.toByteArray(Charsets.UTF_8), buffer, size)
 
     @Test
-    fun runtimeClientConfigFillsDefaultsAndOverrides() {
+    fun runtimeClientConfigFillsDefaultsAndOverrides()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val defaults =
             readJson(
@@ -35,6 +38,7 @@ class AgentCoreConfigValuesAbiTest {
             ) { buffer, size ->
                 normalize("""{"op":"runtimeClientConfig","endpoint":"https://x.aws"}""", buffer, size)
             }
+
         assertTrue(defaults.contains("\"endpoint\":\"https://x.aws\""), "the endpoint must round-trip: $defaults")
         assertTrue(defaults.contains("\"invocationPath\":\"/invocations\""), "the invocation default must be /invocations: $defaults")
         assertTrue(defaults.contains("\"requestHeaders\":{}"), "the request-headers default must be empty: $defaults")
@@ -51,17 +55,20 @@ class AgentCoreConfigValuesAbiTest {
                     size,
                 )
             }
+
         assertTrue(full.contains("\"invocationPath\":\"/in\""), "the supplied invocation path must win: $full")
         assertTrue(full.contains("\"runtimeArn\":\"arn-1\""), "the supplied runtime arn must win: $full")
         assertTrue(full.contains("\"qualifier\":\"q1\""), "the supplied qualifier must win: $full")
     }
 
     @Test
-    fun shellReconnectEnforcesRange() {
+    fun shellReconnectEnforcesRange()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val defaults = readJson("""{"op":"shellReconnect"}""") { buffer, size ->
             normalize("""{"op":"shellReconnect"}""", buffer, size)
         }
+
         assertTrue(defaults.contains("\"maxAttempts\":3"), "the max-attempts default must be 3: $defaults")
         assertTrue(defaults.contains("\"initialDelayMillis\":100"), "the initial-delay default must be 100: $defaults")
         assertTrue(defaults.contains("\"maxDelayMillis\":2000"), "the max-delay default must be 2000: $defaults")
@@ -72,6 +79,7 @@ class AgentCoreConfigValuesAbiTest {
             ) { buffer, size ->
                 normalize("""{"op":"shellReconnect","maxAttempts":5,"initialDelayMillis":500,"maxDelayMillis":8000}""", buffer, size)
             }
+
         assertTrue(custom.contains("\"maxAttempts\":5"), "the supplied max attempts must win: $custom")
 
         val size = intArrayOf(0)
@@ -83,7 +91,8 @@ class AgentCoreConfigValuesAbiTest {
     }
 
     @Test
-    fun toolsConfigRoundTripsActionSets() {
+    fun toolsConfigRoundTripsActionSets()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val browser =
             readJson(
@@ -91,6 +100,7 @@ class AgentCoreConfigValuesAbiTest {
             ) { buffer, size ->
                 normalize("""{"op":"browserTools","namespace":"ns__","enabledActions":["Run","Close"]}""", buffer, size)
             }
+
         assertTrue(browser.contains("\"namespace\":\"ns__\""), "the supplied namespace must win: $browser")
         assertTrue(browser.contains("\"Run\"") && browser.contains("\"Close\""), "the enabled actions must round-trip: $browser")
 
@@ -103,11 +113,13 @@ class AgentCoreConfigValuesAbiTest {
     }
 
     @Test
-    fun otelSinkFillsDefaultsAndOverrides() {
+    fun otelSinkFillsDefaultsAndOverrides()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val defaults = readJson("""{"op":"otelSink"}""") { buffer, size ->
             normalize("""{"op":"otelSink"}""", buffer, size)
         }
+
         assertTrue(defaults.contains("\"sinkName\":\"agentcore-otel\""), "the sink-name default: $defaults")
         assertTrue(defaults.contains("\"queueCapacity\":1024"), "the queue-capacity default must be 1024: $defaults")
         assertTrue(defaults.contains("\"maximumSerializedSize\":16384"), "the max-size default must be 16384: $defaults")
@@ -119,13 +131,15 @@ class AgentCoreConfigValuesAbiTest {
             ) { buffer, size ->
                 normalize("""{"op":"otelSink","dropPolicy":"DROP_OLDEST","queueCapacity":64,"includeContent":true}""", buffer, size)
             }
+
         assertTrue(overrides.contains("\"dropPolicy\":\"DROP_OLDEST\""), "the supplied drop policy must win: $overrides")
         assertTrue(overrides.contains("\"queueCapacity\":64"), "the supplied queue capacity must win: $overrides")
         assertTrue(overrides.contains("\"includeContent\":true"), "the supplied include flag must win: $overrides")
     }
 
     @Test
-    fun sessionContextMapsProtocolAndRejectsUnknowns() {
+    fun sessionContextMapsProtocolAndRejectsUnknowns()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson(
@@ -137,6 +151,7 @@ class AgentCoreConfigValuesAbiTest {
                     size,
                 )
             }
+
         assertTrue(out.contains("\"sessionId\":\"s-1\""), "the session id must round-trip: $out")
         assertTrue(out.contains("\"protocol\":\"AGUI\""), "the protocol must round-trip: $out")
         assertTrue(out.contains("\"createdAt\":12345"), "the creation time must round-trip: $out")

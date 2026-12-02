@@ -23,8 +23,10 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-class PumpStationMainCatchupSliceBAbiTest {
-    private fun readString(call: (ByteArray?, IntArray) -> Int): String {
+class PumpStationMainCatchupSliceBAbiTest
+{
+    private fun readString(call: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, call(null, size))
         val buf = ByteArray(size[0])
@@ -32,7 +34,8 @@ class PumpStationMainCatchupSliceBAbiTest {
         return String(buf, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun readStringSingleCall(call: (ByteArray?, IntArray) -> Int): String {
+    private fun readStringSingleCall(call: (ByteArray?, IntArray) -> Int): String
+    {
         val buf = ByteArray(4096)
         val size = intArrayOf(buf.size)
         assertEquals(0, call(buf, size))
@@ -40,17 +43,20 @@ class PumpStationMainCatchupSliceBAbiTest {
     }
 
     @Before
-    fun setUp() {
+    fun setUp()
+    {
         TpipeNative.init(null)
     }
 
     @After
-    fun tearDown() {
+    fun tearDown()
+    {
         CallbackRegistry.clear()
     }
 
     @Test
-    fun `B1 todo configuration round-trips and validates ordinals`() {
+    fun `B1 todo configuration round-trips and validates ordinals`()
+    {
         val station = PumpStation()
         val h = HandleRegistry.allocate(HandleKind.PUMP_STATION, station)
         try {
@@ -65,13 +71,16 @@ class PumpStationMainCatchupSliceBAbiTest {
             assertEquals(0, pumpStationSetJudgeTodoListInstructions(h, "judge inst".toByteArray()))
             assertEquals(0, pumpStationSetGoalTodoListInstructions(h, "goal inst".toByteArray()))
             assertEquals(0, pumpStationSetSummaryTodoListInstructions(h, "summary inst".toByteArray()))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(h)
         }
     }
 
     @Test
-    fun `B2 preMemoryFunction callback registration, validation, and clearing`() {
+    fun `B2 preMemoryFunction callback registration, validation, and clearing`()
+    {
         val station = PumpStation()
         val h = HandleRegistry.allocate(HandleKind.PUMP_STATION, station)
         val okToken = CallbackRegistry.register(CallbackRegistry.CallbackKind.STRING_HANDLE_STRING_CALLBACK, 1L, 0L)
@@ -84,7 +93,9 @@ class PumpStationMainCatchupSliceBAbiTest {
             assertNotNull(station.preMemoryFunctionInternal)
             assertEquals(0, pumpStationClearPreMemoryFunctionCallback(h))
             assertEquals(0, pumpStationHasPreMemoryFunction(h))
-        } finally {
+        }
+
+        finally {
             CallbackRegistry.release(okToken)
             CallbackRegistry.release(badToken)
             HandleRegistry.release(h)
@@ -92,7 +103,8 @@ class PumpStationMainCatchupSliceBAbiTest {
     }
 
     @Test
-    fun `B3 force targets arm, consume, and clear`() {
+    fun `B3 force targets arm, consume, and clear`()
+    {
         val station = PumpStation()
         val h = HandleRegistry.allocate(HandleKind.PUMP_STATION, station)
         try {
@@ -109,7 +121,9 @@ class PumpStationMainCatchupSliceBAbiTest {
             assertEquals(0, pumpStationClearForces(h, 0, 0))
             assertEquals(0, pumpStationIsForceArmed(h, summaryOrd))
             assertEquals(-5, pumpStationForce(h, 999))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(h)
         }
     }
@@ -118,7 +132,8 @@ class PumpStationMainCatchupSliceBAbiTest {
     private fun boolStringFalse(userData: Long, seg: MemorySegment, len: Long): Int = 0
 
     @Test
-    fun `B4 wait policy config and wait handle lifecycle`() {
+    fun `B4 wait policy config and wait handle lifecycle`()
+    {
         val station = PumpStation()
         val h = HandleRegistry.allocate(HandleKind.PUMP_STATION, station)
         val arena = Arena.ofConfined()
@@ -181,7 +196,9 @@ class PumpStationMainCatchupSliceBAbiTest {
             assertEquals("OnCondition", readString { b, s -> pumpStationWaitHandleGetSpecLabel(wh3, b, s) })
             assertEquals(0, pumpStationWaitHandleCancel(wh3))
             assertEquals(0, pumpStationWaitHandleRelease(wh3))
-        } finally {
+        }
+
+        finally {
             CallbackRegistry.release(eventTok)
             CallbackRegistry.release(condTok)
             arena.close()
@@ -190,7 +207,8 @@ class PumpStationMainCatchupSliceBAbiTest {
     }
 
     @Test
-    fun `B5 superPath creation, visibility control, and station lookup`() {
+    fun `B5 superPath creation, visibility control, and station lookup`()
+    {
         val station = PumpStation()
         val stH = HandleRegistry.allocate(HandleKind.PUMP_STATION, station)
         val spH = superPathCreate()
@@ -254,7 +272,9 @@ class PumpStationMainCatchupSliceBAbiTest {
             assertEquals(1, superPathShowPath(spH, "beta".toByteArray()))
             assertEquals(0, superPathSetOmitPathNamesFromSchema(spH, 0))
             assertEquals(0, superPathHasDynamicVisibility(spH))
-        } finally {
+        }
+
+        finally {
             CallbackRegistry.release(availTok)
             CallbackRegistry.release(policyTok)
             CallbackRegistry.release(routerTok)
@@ -267,7 +287,8 @@ class PumpStationMainCatchupSliceBAbiTest {
     }
 
     @Test
-    fun `B6 gateway signal, config, stage actions, and stages round-trip`() {
+    fun `B6 gateway signal, config, stage actions, and stages round-trip`()
+    {
         val station = PumpStation()
         val stH = HandleRegistry.allocate(HandleKind.PUMP_STATION, station)
         val agentPipe = Pipeline()
@@ -318,7 +339,9 @@ class PumpStationMainCatchupSliceBAbiTest {
 
             assertEquals(0, pumpStationRemoveGateway(stH, "gate-1".toByteArray()))
             assertFalse(readString { b, s -> pumpStationGetGatewayNamesJson(stH, b, s) }.contains("gate-1"))
-        } finally {
+        }
+
+        finally {
             CallbackRegistry.release(customTok)
             assertEquals(0, pumpStationGatewayStageRelease(stageH))
             assertEquals(0, pumpStationGatewayConfigRelease(cfgH))

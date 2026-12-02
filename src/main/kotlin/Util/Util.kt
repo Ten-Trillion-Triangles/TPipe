@@ -167,10 +167,12 @@ internal fun <T> deserializeWithSerializer(
         decodeEnumsCaseInsensitive = true
         this.serializersModule = serializersModule
     }
+
     if(jsonString.isEmpty()) return null
     return try {
         json.decodeFromString(serializer, jsonString)
     }
+
     catch(_: Exception)
     {
         if(useRepair) repairWithSerializer(serializer, kClass, jsonString, serializersModule) else null
@@ -236,13 +238,16 @@ internal fun <T> aggressiveExtractionWithSerializer(
         coerceInputValues = true
         this.serializersModule = serializersModule
     }
+
     extractAllJsonObjects(malformedJson).forEach { jsonElement ->
         try {
             val jsonString = Json.encodeToString(JsonElement.serializer(), jsonElement)
             return json.decodeFromString(serializer, jsonString)
         }
+
         catch(_: Exception) { }
     }
+
     mineTextWithSerializer(serializer, kClass, malformedJson, serializersModule)?.let { return it }
     return templateFromSerializer(serializer, kClass, malformedJson, serializersModule)
 }
@@ -273,6 +278,7 @@ private fun <T> reconstructFromSerializer(
                 }
             }
         }
+
         val json = Json {
             prettyPrint = true
             ignoreUnknownKeys = true
@@ -289,8 +295,10 @@ private fun <T> reconstructFromSerializer(
             allowTrailingComma = true
             this.serializersModule = serializersModule
         }
+
         json.decodeFromString(serializer, Json.encodeToString(reconstructed))
     }
+
     catch(_: Exception) { null }
 }
 
@@ -325,6 +333,7 @@ private fun <T> mineTextWithSerializer(
                 ?.takeIf { it.isNotEmpty() }
         }?.let { reconstructed[field.name] = it }
     }
+
     if(reconstructed.isEmpty()) return null
     return try {
         val json = Json {
@@ -333,8 +342,10 @@ private fun <T> mineTextWithSerializer(
             coerceInputValues = true
             this.serializersModule = serializersModule
         }
+
         json.decodeFromString(serializer, Json.encodeToString(reconstructed))
     }
+
     catch(_: Exception) { null }
 }
 
@@ -372,11 +383,14 @@ private fun <T> templateFromSerializer(
                         Double::class.java -> field.set(instance, value.toDoubleOrNull() ?: 0.0)
                     }
                 }
+
                 catch(_: Exception) { }
             }
         }
+
         instance as T
     }
+
     catch(_: Exception) { null }
 }
 
@@ -404,6 +418,7 @@ internal fun validateSerializerFields(serializer: KSerializer<*>, extractedField
             .toSet()
         if(required.isNotEmpty()) required.all(extractedFields::contains) else optional.any(extractedFields::contains)
     }
+
     catch(_: Exception) { false }
 }
 
@@ -431,6 +446,7 @@ internal fun <T> serializeWithSerializer(
         useAlternativeNames = true
         this.serializersModule = serializersModule
     }
+
     return try { json.encodeToString(serializer, value) } catch(_: Exception) { "" }
 }
 
@@ -851,12 +867,14 @@ internal fun takeObservedDeepCopy(
 private const val DEEP_COPY_RECURSION_CAP: Int = 64
  * The journal is scoped to an ABI operation and does not change the ordinary JVM deep-copy path.
  */
-internal class DeepCopyObservation {
+internal class DeepCopyObservation
+{
     internal class Node internal constructor(
         val source: Any,
         val declaredType: KClass<*>,
         val isDataClass: Boolean,
-    ) {
+    )
+    {
         val children: MutableList<Node> = mutableListOf()
         val memberValues: MutableMap<String, Any?> = linkedMapOf()
         var copy: Any? = null
@@ -870,28 +888,33 @@ internal class DeepCopyObservation {
     private var firstFailureNode: Node? = null
     private var firstReflectionFailure: Throwable? = null
 
-    internal fun enter(source: Any, declaredType: KClass<*>): Node {
+    internal fun enter(source: Any, declaredType: KClass<*>): Node
+    {
         // deepCopyInternal handles collections before it considers data classes. Avoid asking Kotlin reflection
         // to classify the implementation class of EmptyList/EmptySet/EmptyMap: Native Image may not register
         // those Kotlin runtime classes, and the answer cannot change this collection-copy branch.
-        val isDataClass = when (source) {
+        val isDataClass = when(source)
+        {
             is List<*>, is Set<*>, is Map<*, *> -> false
             else -> declaredType.isData
         }
+
         val node = Node(source, declaredType, isDataClass)
         (activePath.lastOrNull()?.children ?: roots).add(node)
         activePath.add(node)
         return node
     }
 
-    internal fun complete(node: Node, copy: Any?) {
+    internal fun complete(node: Node, copy: Any?)
+    {
         node.copy = copy
         node.resume = null
         node.completed = true
     }
 
     /** Retain a constructed data-class instance so a failed body-property pass need not rerun its constructor. */
-    internal fun construct(node: Node, copy: Any, resume: () -> Any?) {
+    internal fun construct(node: Node, copy: Any, resume: () -> Any?)
+    {
         node.copy = copy
         node.resume = resume
         // Constructor-argument clones are already embedded in this instance. Do not let a
@@ -899,20 +922,24 @@ internal class DeepCopyObservation {
         node.children.forEach(::consumeSubtree)
     }
 
-    internal fun leave(node: Node) {
+    internal fun leave(node: Node)
+    {
         check(activePath.lastOrNull() === node) { "Deep-copy observation stack is unbalanced" }
         activePath.removeAt(activePath.lastIndex)
     }
 
     /** Cache a successful property read so replay does not repeat observable getters. */
-    internal fun memberValue(node: Node, name: String, read: () -> Any?): Any? {
-        if (node.memberValues.containsKey(name)) return node.memberValues[name]
+    internal fun memberValue(node: Node, name: String, read: () -> Any?): Any?
+    {
+        if(node.memberValues.containsKey(name)) return node.memberValues[name]
         return read().also { node.memberValues[name] = it }
     }
 
     /** Record the first missing-registration failure at its originating traversal node. */
-    internal fun noteFailure(node: Node, failure: Throwable) {
-        if (firstFailureNode == null) {
+    internal fun noteFailure(node: Node, failure: Throwable)
+    {
+        if(firstFailureNode == null)
+        {
             firstFailureNode = node
             firstReflectionFailure = failure
         }
@@ -929,35 +956,49 @@ internal class DeepCopyObservation {
         source: Any,
         declaredType: KClass<*>,
         allowManualFallback: Boolean = false,
-    ): Any? {
+    ): Any?
+    {
         val completedNode = findReusable(roots, source, declaredType)
-        if (completedNode != null) {
+        if(completedNode != null)
+        {
             val copy = completedNode.copy
             consumeSubtree(completedNode)
             return copy
         }
+
         val incompleteNode = findIncomplete(roots, source, declaredType)
-        if (incompleteNode != null && containsFirstFailure(incompleteNode)) {
-            if (allowManualFallback) return null
+        if(incompleteNode != null && containsFirstFailure(incompleteNode))
+        {
+            if(allowManualFallback) return null
             throw firstReflectionFailure ?: error("Missing reflection failure was not retained")
         }
-        if (allowManualFallback && isFailedDataClass(source, declaredType)) return null
+
+        if(allowManualFallback && isFailedDataClass(source, declaredType)) return null
 
         val node = findResumable(roots, source, declaredType)
-        if (node == null) {
-            if (!allowManualFallback) throwFailedDataClass(source, declaredType)
+        if(node == null)
+        {
+            if(!allowManualFallback) throwFailedDataClass(source, declaredType)
             return null
         }
-        if (containsFirstFailure(node)) {
-            if (allowManualFallback) return null
+
+        if(containsFirstFailure(node))
+        {
+            if(allowManualFallback) return null
             throw firstReflectionFailure ?: error("Missing reflection failure was not retained")
         }
-        val copy = if (node.completed) {
+
+        val copy = if(node.completed)
+        {
             node.copy
-        } else {
+        }
+
+        else
+        {
             node.resume?.invoke() ?: return null
         }
-        if (!node.completed) complete(node, copy)
+
+        if(!node.completed) complete(node, copy)
         consumeSubtree(node)
         return copy
     }
@@ -966,56 +1007,72 @@ internal class DeepCopyObservation {
     internal fun nodeForReplay(source: Any, declaredType: KClass<*>): Node? =
         findIncomplete(roots, source, declaredType)
 
-    private fun findReusable(nodes: List<Node>, source: Any, declaredType: KClass<*>): Node? {
-        for (node in nodes) {
-            if (node.consumed) continue
-            if (node.completed && node.source === source && node.declaredType == declaredType) return node
+    private fun findReusable(nodes: List<Node>, source: Any, declaredType: KClass<*>): Node?
+    {
+        for(node in nodes)
+        {
+            if(node.consumed) continue
+            if(node.completed && node.source === source && node.declaredType == declaredType) return node
             findReusable(node.children, source, declaredType)?.let { return it }
         }
+
         return null
     }
 
-    private fun findResumable(nodes: List<Node>, source: Any, declaredType: KClass<*>): Node? {
-        for (node in nodes) {
-            if (node.consumed) continue
-            if (!node.completed && node.resume != null && node.source === source && node.declaredType == declaredType) {
+    private fun findResumable(nodes: List<Node>, source: Any, declaredType: KClass<*>): Node?
+    {
+        for(node in nodes)
+        {
+            if(node.consumed) continue
+            if(!node.completed && node.resume != null && node.source === source && node.declaredType == declaredType)
+            {
                 return node
             }
+
             findResumable(node.children, source, declaredType)?.let { return it }
         }
+
         return null
     }
 
-    private fun findIncomplete(nodes: List<Node>, source: Any, declaredType: KClass<*>): Node? {
-        for (node in nodes) {
-            if (node.consumed) continue
-            if (!node.completed && node.source === source && node.declaredType == declaredType) return node
+    private fun findIncomplete(nodes: List<Node>, source: Any, declaredType: KClass<*>): Node?
+    {
+        for(node in nodes)
+        {
+            if(node.consumed) continue
+            if(!node.completed && node.source === source && node.declaredType == declaredType) return node
             findIncomplete(node.children, source, declaredType)?.let { return it }
         }
+
         return null
     }
 
-    private fun throwFailedDataClass(source: Any, declaredType: KClass<*>) {
-        if (isFailedDataClass(source, declaredType)) {
+    private fun throwFailedDataClass(source: Any, declaredType: KClass<*>)
+    {
+        if(isFailedDataClass(source, declaredType))
+        {
             throw firstReflectionFailure ?: error("Missing reflection failure was not retained")
         }
     }
 
-    private fun isFailedDataClass(source: Any, declaredType: KClass<*>): Boolean {
+    private fun isFailedDataClass(source: Any, declaredType: KClass<*>): Boolean
+    {
         val failedNode = firstFailureNode ?: return false
         return failedNode.source === source && failedNode.declaredType == declaredType && failedNode.isDataClass
     }
 
-    private fun containsFirstFailure(node: Node): Boolean {
+    private fun containsFirstFailure(node: Node): Boolean
+    {
         val failedNode = firstFailureNode ?: return false
-        if (!failedNode.isDataClass) return false
+        if(!failedNode.isDataClass) return false
         return containsNode(node, failedNode)
     }
 
     private fun containsNode(node: Node, sought: Node): Boolean =
         node === sought || node.children.any { child -> containsNode(child, sought) }
 
-    private fun consumeSubtree(node: Node) {
+    private fun consumeSubtree(node: Node)
+    {
         node.consumed = true
         node.children.forEach(::consumeSubtree)
     }
@@ -1033,13 +1090,16 @@ internal fun <T> withDeepCopyObservation(
     observation: DeepCopyObservation,
     recording: Boolean,
     block: () -> T,
-): T {
+): T
+{
     val previous = deepCopyObservationScope.get()
     deepCopyObservationScope.set(DeepCopyObservationScope(observation, recording))
     return try {
         block()
-    } finally {
-        if (previous == null) deepCopyObservationScope.remove() else deepCopyObservationScope.set(previous)
+    }
+
+    finally {
+        if(previous == null) deepCopyObservationScope.remove() else deepCopyObservationScope.set(previous)
     }
 }
 
@@ -1078,22 +1138,27 @@ fun deepCopyInternal(
     depth: Int = 0
 ): Any?
 {
-    if (obj == null) return null
-    if (depth > DEEP_COPY_RECURSION_CAP) return obj
+    if(obj == null) return null
+    if(depth > DEEP_COPY_RECURSION_CAP) return obj
 
     val currentObservationScope = deepCopyObservationScope.get()
-    if (currentObservationScope == null) {
+    if(currentObservationScope == null)
+    {
         visited[obj]?.let { return it }
     }
-    val replayNode = if (currentObservationScope != null && !currentObservationScope.recording) {
+
+    val replayNode = if(currentObservationScope != null && !currentObservationScope.recording)
+    {
         currentObservationScope.observation.take(obj, kClass)?.let { return it }
         currentObservationScope.observation.nodeForReplay(obj, kClass)
-    } else null
+    }
+
+    else null
 
     val observationScope = currentObservationScope?.takeIf { it.recording }
     val trackResult = observationScope != null &&
         (obj is List<*> || obj is Set<*> || obj is Map<*, *> || kClass.isData)
-    val observationNode = if (trackResult) observationScope!!.observation.enter(obj, kClass) else null
+    val observationNode = if(trackResult) observationScope!!.observation.enter(obj, kClass) else null
     val dataClassObservationNode = observationNode ?: replayNode
     val dataClassObservation = when {
         observationNode != null -> observationScope!!.observation
@@ -1112,7 +1177,7 @@ fun deepCopyInternal(
         obj is List<*> ->
         {
             val newList = mutableListOf<Any?>()
-            if (currentObservationScope == null) visited[obj] = newList
+            if(currentObservationScope == null) visited[obj] = newList
             for(item in obj)
             {
                 newList.add(deepCopyInternal(item, item?.let { it::class } ?: Any::class, visited, depth + 1))
@@ -1122,7 +1187,7 @@ fun deepCopyInternal(
         obj is Set<*> ->
         {
             val newSet = mutableSetOf<Any?>()
-            if (currentObservationScope == null) visited[obj] = newSet
+            if(currentObservationScope == null) visited[obj] = newSet
             for(item in obj)
             {
                 newSet.add(deepCopyInternal(item, item?.let { it::class } ?: Any::class, visited, depth + 1))
@@ -1132,7 +1197,7 @@ fun deepCopyInternal(
         obj is Map<*, *> ->
         {
             val newMap = mutableMapOf<Any?, Any?>()
-            if (currentObservationScope == null) visited[obj] = newMap
+            if(currentObservationScope == null) visited[obj] = newMap
             obj.forEach { (key, value) ->
                 newMap[key] = deepCopyInternal(value, value?.let { it::class } ?: Any::class, visited, depth + 1)
             }
@@ -1151,11 +1216,16 @@ fun deepCopyInternal(
                         ?: throw IllegalArgumentException("Property ${param.name} not found")
 
                     property.isAccessible = true
-                    val value = if(dataClassObservationNode != null) {
+                    val value = if(dataClassObservationNode != null)
+                    {
                         dataClassObservation.memberValue(dataClassObservationNode, property.name) { property.get(obj) }
-                    } else {
+                    }
+
+                    else
+                    {
                         property.get(obj)
                     }
+
                     deepCopyInternal(value, param.type.classifier as? KClass<*> ?: Any::class, visited, depth + 1)
                 }
 
@@ -1171,13 +1241,18 @@ fun deepCopyInternal(
                     properties.forEach { property ->
                         if(property.name !in copiedBodyProperties) {
                             property.isAccessible = true
-                            val value = if(dataClassObservationNode != null) {
+                            val value = if(dataClassObservationNode != null)
+                            {
                                 dataClassObservation.memberValue(dataClassObservationNode, property.name) {
                                     property.get(obj)
                                 }
-                            } else {
+                            }
+
+                            else
+                            {
                                 property.get(obj)
                             }
+
                             val copiedValue = deepCopyInternal(
                                 value,
                                 property.returnType.classifier as? KClass<*> ?: Any::class,
@@ -1188,11 +1263,15 @@ fun deepCopyInternal(
                             copiedBodyProperties += property.name
                         }
                     }
+
                     newInstance
                 }
-                if(observationNode != null) {
+
+                if(observationNode != null)
+                {
                     observationScope!!.observation.construct(observationNode, newInstance, resumeBodyCopy)
                 }
+
                 resumeBodyCopy()
 
                 newInstance
@@ -1209,6 +1288,7 @@ fun deepCopyInternal(
                     c.isAccessible = true
                     c
                 }
+
                 catch(_: Exception)
                 {
                     null
@@ -1231,8 +1311,10 @@ fun deepCopyInternal(
                             if(java.lang.reflect.Modifier.isStatic(field.modifiers)) continue
                             if(field.name in targetFieldNames) targetFields.add(field)
                         }
+
                         c = c.superclass
                     }
+
                     targetFields.forEach { field ->
                         field.isAccessible = true
                         @Suppress("UNCHECKED_CAST")
@@ -1273,37 +1355,54 @@ fun deepCopyInternal(
         else -> obj
         }
 
-        if (observationNode != null) observationScope!!.observation.complete(observationNode, result)
+        if(observationNode != null) observationScope!!.observation.complete(observationNode, result)
         result
-    } catch (failure: java.lang.reflect.InvocationTargetException) {
+    }
+
+    catch(failure: java.lang.reflect.InvocationTargetException)
+    {
         var cause: Throwable = failure
-        while (cause is java.lang.reflect.InvocationTargetException && cause.targetException !== cause) {
+        while(cause is java.lang.reflect.InvocationTargetException && cause.targetException !== cause)
+        {
             cause = cause.targetException
         }
-        if (observationNode != null && isMissingReflectionRegistrationError(cause)) {
+
+        if(observationNode != null && isMissingReflectionRegistrationError(cause))
+        {
             observationScope!!.observation.noteFailure(observationNode, cause)
             throw cause
         }
+
         throw failure
-    } catch (failure: Throwable) {
-        if (observationNode != null && isMissingReflectionRegistrationError(failure)) {
+    }
+
+    catch(failure: Throwable)
+    {
+        if(observationNode != null && isMissingReflectionRegistrationError(failure))
+        {
             observationScope!!.observation.noteFailure(observationNode, failure)
         }
+
         throw failure
-    } finally {
-        if (observationNode != null) observationScope!!.observation.leave(observationNode)
+    }
+
+    finally {
+        if(observationNode != null) observationScope!!.observation.leave(observationNode)
     }
 }
 
 private fun isNativeImageCode(): Boolean =
     System.getProperty("org.graalvm.nativeimage.imagecode") != null
 
-private fun isMissingReflectionRegistrationError(failure: Throwable?): Boolean {
+private fun isMissingReflectionRegistrationError(failure: Throwable?): Boolean
+{
     var current = failure
-    while (current != null) {
-        if (current.javaClass.name == "org.graalvm.nativeimage.MissingReflectionRegistrationError") return true
+    while(current != null)
+    {
+        if(current.javaClass.name == "org.graalvm.nativeimage.MissingReflectionRegistrationError") return true
         current = current.cause
     }
+
     return false
 }
 
@@ -1649,12 +1748,13 @@ private fun isDataClassForClone(value: Any): Boolean
     // Native Image because their implementation metadata is not part of the application reflection set.
     // They are collection values, not user data classes; classify them directly without weakening metadata
     // failures for application classes or changing data classes that implement collection interfaces.
-    if (isNativeImageCode() &&
+    if(isNativeImageCode() &&
         (value is Collection<*> || value is Map<*, *>) &&
         value.javaClass.name.startsWith("kotlin.collections."))
     {
         return false
     }
+
     return value::class.isData
 }
 
@@ -1838,7 +1938,9 @@ internal fun constructPipeFromTemplateWithClass(
     val newPipeInstance = try {
         kClass.java.getDeclaredConstructor().newInstance()
     }
-    catch(_: Exception) {
+
+    catch(_: Exception)
+    {
         null
     } ?: return null
 
@@ -1848,6 +1950,7 @@ internal fun constructPipeFromTemplateWithClass(
             val isTransient = prop.annotations.any {
                 it.annotationClass.qualifiedName?.contains("Transient") == true
             }
+
             if(!isTransient)
             {
                 try {
@@ -1858,6 +1961,7 @@ internal fun constructPipeFromTemplateWithClass(
                     @Suppress("UNCHECKED_CAST")
                     (prop as KMutableProperty1<Any, Any?>).set(newPipeInstance, copiedValue)
                 }
+
                 catch(_: Exception) { }
             }
         }
@@ -1875,6 +1979,7 @@ internal fun constructPipeFromTemplateWithClass(
         template.onFailure?.let { newPipe.onFailure = it }
         template.postGenerateFunction?.let { newPipe.postGenerateFunction = it }
     }
+
     if(copyMetadata)
     {
         for(metadata in template.pipeMetadata)
@@ -1882,6 +1987,7 @@ internal fun constructPipeFromTemplateWithClass(
             newPipe.pipeMetadata[metadata.key] = metadata.value
         }
     }
+
     if(copyPipes)
     {
         template.validatorPipe?.let { newPipe.validatorPipe = it }
@@ -1889,6 +1995,7 @@ internal fun constructPipeFromTemplateWithClass(
         template.branchPipe?.let { newPipe.branchPipe = it }
         template.reasoningPipe?.let { newPipe.reasoningPipe = it }
     }
+
     return newPipe
 }
 
@@ -1972,14 +2079,17 @@ private fun copyDirectoryErrorAction(file: File, exception: Throwable): OnErrorA
             println("Error copying $file: Permission denied")
             OnErrorAction.SKIP
         }
+
         is IOException -> {
             println("Error copying $file: I/O error: ${exception.message}")
             OnErrorAction.SKIP // Or consider retrying with a delay
         }
+
         is SecurityException -> {
             println("Error copying $file: Security violation: ${exception.message}")
             OnErrorAction.SKIP // Or log and skip, depending on the severity
         }
+
         else -> {
             println("Unexpected error copying $file: ${exception.message}")
             OnErrorAction.SKIP // Log the error and terminate to prevent further issues

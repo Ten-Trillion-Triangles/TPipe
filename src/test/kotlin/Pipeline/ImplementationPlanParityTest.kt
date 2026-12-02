@@ -75,6 +75,7 @@ class ImplementationPlanParityTest
         (judge.getPipes() + dispatch.getPipes() + goal.getPipes()).forEach { pipe ->
             assertTrue(pipe.getSystemPromptForTest().contains("Implementation plan:\nverify output"))
         }
+
         assertFalse(unrelated.getPipes().first().getSystemPromptForTest().contains("Implementation plan:"))
 
         station.setJudgeSystemPrompt("Custom judge contract")
@@ -107,9 +108,11 @@ class ImplementationPlanParityTest
                 pipeline { add(managerPipe) }
                 agentDispatchPipe("dsl-dispatch")
             }
+
             worker("worker") { pipeline { add(workerPipe) } }
             implementationPlan("  follow the manager contract  ")
         }
+
         assertEquals("follow the manager contract", manifold.getImplementationPlan())
         assertTrue(managerPipe.getSystemPromptForTest().contains("Implementation plan:\nfollow the manager contract"))
 
@@ -123,8 +126,10 @@ class ImplementationPlanParityTest
                     com.TTT.Pipe.MultimodalContent(text = "done", context = content.context)
                 }
             }
+
             implementationPlan("  use the declared workflow  ")
         }
+
         assertEquals("use the declared workflow", station.getImplementationPlan())
         assertTrue(station.getDispatchAgent()!!.getPipes().first().getSystemPromptForTest()
             .contains("Implementation plan:\nuse the declared workflow"))
@@ -139,6 +144,7 @@ class ImplementationPlanParityTest
         assertFailsWith<IllegalStateException> {
             guard.mutateBetweenExecutions { "not allowed" }
         }
+
         guard.endExecution()
         assertEquals("allowed", guard.mutateBetweenExecutions { "allowed" })
     }
@@ -157,8 +163,10 @@ class ImplementationPlanParityTest
                 {
                     scopeSeenInInit.set(ContextAccess.currentScope()?.principal?.id)
                 }
+
                 false
             }
+
         val scope = ContextAccess.issueRootScope(
             ExecutionPrincipal("manifold-context-scope"),
             ContextAccessRights()

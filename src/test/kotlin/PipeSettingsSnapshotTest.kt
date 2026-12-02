@@ -75,8 +75,7 @@ data class NativeAbiInheritedSetterMetadata(val name: String) : NativeAbiSetterM
 
 class NativeAbiDataClassShapeLookalike
 {
-    companion object
-    {
+    companion object {
         @JvmStatic
         fun component1(): String = "not-a-data-class"
 
@@ -150,7 +149,8 @@ class PipeSettingsSnapshotTest
     }
 
     @Test
-    fun nativeAbiDeepCopyRetainsDataClassConstructorAndBodyState() {
+    fun nativeAbiDeepCopyRetainsDataClassConstructorAndBodyState()
+    {
         val source = MetadataDataClass("native-abi").apply {
             mutableBody.add("body-one")
         }
@@ -165,7 +165,8 @@ class PipeSettingsSnapshotTest
     }
 
     @Test
-    fun nativeAbiDeepCopyPreservesJvmAliasBehaviorForNonDataObjects() {
+    fun nativeAbiDeepCopyPreservesJvmAliasBehaviorForNonDataObjects()
+    {
         val source = StringBuilder("alias-preserving")
 
         val copied = deepCopyForNativeAbi(source)
@@ -174,7 +175,8 @@ class PipeSettingsSnapshotTest
     }
 
     @Test
-    fun nativeAbiDeepCopyPreservesJvmDeclaredTypeAliasBehavior() {
+    fun nativeAbiDeepCopyPreservesJvmDeclaredTypeAliasBehavior()
+    {
         val source = NativeAbiDeclaredTypeMetadata(NativeAbiNestedMetadata("declared"))
 
         val jvmCopy = source.deepCopy()
@@ -185,10 +187,12 @@ class PipeSettingsSnapshotTest
     }
 
     @Test
-    fun nativeAbiDeepCopyDocumentsRuntimeAndDeclaredRootTypeSemantics() {
+    fun nativeAbiDeepCopyDocumentsRuntimeAndDeclaredRootTypeSemantics()
+    {
         val source = MetadataDataClass("upcast-root").apply {
             mutableBody.add("source")
         }
+
         val upcast: Any = source
 
         val jvmErasedCopy = upcast.deepCopy()
@@ -211,7 +215,8 @@ class PipeSettingsSnapshotTest
     }
 
     @Test
-    fun nativeAbiDeepCopyInvokesInheritedBodySetterOnceLikeJvm() {
+    fun nativeAbiDeepCopyInvokesInheritedBodySetterOnceLikeJvm()
+    {
         val source = NativeAbiInheritedSetterMetadata("inherited-setter").apply {
             inheritedBody.add("detached-body")
         }
@@ -232,7 +237,8 @@ class PipeSettingsSnapshotTest
     }
 
     @Test
-    fun nativeAbiDeepCopyDoesNotTreatStaticComponentAndCopyMethodsAsDataClass() {
+    fun nativeAbiDeepCopyDoesNotTreatStaticComponentAndCopyMethodsAsDataClass()
+    {
         val source = NativeAbiDataClassShapeLookalike()
         val instanceLookalike = NativeAbiInstanceDataClassShapeLookalike()
 
@@ -243,7 +249,8 @@ class PipeSettingsSnapshotTest
     }
 
     @Test
-    fun nativeAbiDeepCopyDoesNotInvokeBeanMethodsThatAreNotProperties() {
+    fun nativeAbiDeepCopyDoesNotInvokeBeanMethodsThatAreNotProperties()
+    {
         val source = NativeAbiBeanMethodMetadata("bean-method")
 
         NativeAbiBeanMethodProbe.setterCalls = 0
@@ -538,6 +545,7 @@ class PipeSettingsSnapshotTest
         {
             override fun encode(text: String): IntArray = IntArray(text.length)
         }
+
         val source = PipeSettings(
             tokenBudgetSettings = TokenBudgetSettings(
                 truncationSettings = TruncationSettings(
@@ -574,6 +582,7 @@ class PipeSettingsSnapshotTest
                 ).apply { setUUID() }
             )
         }
+
         val sourceContent = MultimodalContent(text = "content").apply {
             addBinary(sourceBinary, "application/octet-stream")
             skipToNextPipe()
@@ -588,15 +597,18 @@ class PipeSettingsSnapshotTest
             metadata["data-class"] = MetadataDataClass("data-class").apply {
                 mutableBody.add("body-one")
             }
+
             @Suppress("UNCHECKED_CAST")
             (metadata as MutableMap<Any, Any?>)["nullable-marker"] = null
         }
+
         val sourcePcp = PcpContext(cinit = true).apply {
             pythonOptions.pythonPath = "/python"
             javascriptOptions.nodePath = "/node"
             forbiddenDirectoryPaths.add("/forbidden")
             enableSessionAccessControl = true
         }
+
         val source = PipeSettings(
             contextWindow = sourceContext,
             multimodalInput = sourceContent,

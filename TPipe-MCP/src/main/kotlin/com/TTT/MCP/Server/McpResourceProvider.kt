@@ -204,7 +204,8 @@ class McpResourceProvider(private val pcpContext: PcpContext) {
     private fun resourceName(option: StdioContextOptions): String {
         val marker = "ResourceName:"
         val description = option.description
-        if (description.startsWith(marker)) {
+        if(description.startsWith(marker))
+        {
             return description.removePrefix(marker)
                 .substringBefore(" Description:")
                 .trim()

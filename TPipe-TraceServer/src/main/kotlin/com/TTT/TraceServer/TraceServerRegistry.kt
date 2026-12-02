@@ -282,9 +282,13 @@ object TraceServerRegistry {
                         "using an in-memory store"
                 )
                 InMemoryTraceStore()
-            } else {
+            }
+
+            else
+            {
                 openFileBackedStore(directory)
             }
+
             resolvedStore = opened
             return opened
         }
@@ -312,7 +316,9 @@ object TraceServerRegistry {
         {
             storeInitializationFailure = null
             FileBackedTraceStore(directory)
-        } catch(failure: Exception)
+        }
+
+        catch(failure: Exception)
         {
             recordStoreInitializationFailure(
                 "FileBackedTraceStore could not be opened at $directory: " +
@@ -402,6 +408,7 @@ object TraceServerRegistry {
         {
             runCatching { previous.close() }
         }
+
         return opened
     }
 
@@ -485,11 +492,13 @@ object TraceServerRegistry {
             override val entries: MutableSet<MutableMap.MutableEntry<String, Long>>
                 get() = object : AbstractMutableSet<MutableMap.MutableEntry<String, Long>>() {
                     override val size: Int get() = backing.size
-                    override fun iterator(): MutableIterator<MutableMap.MutableEntry<String, Long>> {
+                    override fun iterator(): MutableIterator<MutableMap.MutableEntry<String, Long>>
+                    {
                         val iterator = backing.entries.iterator()
                         return object : MutableIterator<MutableMap.MutableEntry<String, Long>> {
                             override fun hasNext(): Boolean = iterator.hasNext()
-                            override fun next(): MutableMap.MutableEntry<String, Long> {
+                            override fun next(): MutableMap.MutableEntry<String, Long>
+                            {
                                 val entry = iterator.next()
                                 return object : MutableMap.MutableEntry<String, Long> {
                                     override val key: String get() = entry.key
@@ -500,11 +509,14 @@ object TraceServerRegistry {
                                                 ClientSession(tenant, newValue, ClientSession.Kind.ACCESS),
                                             )
                                         }
-                                    override fun setValue(newValue: Long): Long {
+
+                                    override fun setValue(newValue: Long): Long
+                                    {
                                         val previous = value
                                         value = newValue
                                         return previous
                                     }
+
                                     override fun equals(other: Any?): Boolean =
                                         other is MutableMap.MutableEntry<*, *> &&
                                             key == other.key && value == other.value
@@ -513,31 +525,42 @@ object TraceServerRegistry {
                                         key.hashCode() xor value.hashCode()
                                 }
                             }
+
                             override fun remove() { iterator.remove() }
                         }
                     }
-                    override fun add(element: MutableMap.MutableEntry<String, Long>): Boolean {
+                    override fun add(element: MutableMap.MutableEntry<String, Long>): Boolean
+                    {
                         throw UnsupportedOperationException("Map entries cannot be added without a key/value mapping")
                     }
-                    override fun contains(element: MutableMap.MutableEntry<String, Long>): Boolean {
+
+                    override fun contains(element: MutableMap.MutableEntry<String, Long>): Boolean
+                    {
                         val key = element.key
                         val value = element.value
                         return backing[key]?.expiresAt == value
                     }
-                    override fun remove(element: MutableMap.MutableEntry<String, Long>): Boolean {
-                        if (!contains(element)) return false
+
+                    override fun remove(element: MutableMap.MutableEntry<String, Long>): Boolean
+                    {
+                        if(!contains(element)) return false
                         return backing.remove(element.key) != null
                     }
+
                     override fun clear() { backing.clear() }
                 }
+
             override val keys: MutableSet<String> get() = backing.keys
             override val values: MutableCollection<Long>
                 get() = object : AbstractMutableCollection<Long>() {
                     override val size: Int get() = backing.size
-                    override fun add(element: Long): Boolean {
+                    override fun add(element: Long): Boolean
+                    {
                         throw UnsupportedOperationException("Map values cannot be added without a key")
                     }
-                    override fun iterator(): MutableIterator<Long> {
+
+                    override fun iterator(): MutableIterator<Long>
+                    {
                         val iterator = backing.entries.iterator()
                         return object : MutableIterator<Long> {
                             override fun hasNext(): Boolean = iterator.hasNext()
@@ -545,19 +568,26 @@ object TraceServerRegistry {
                             override fun remove() { iterator.remove() }
                         }
                     }
+
                     override fun contains(element: Long): Boolean = backing.values.any { it.expiresAt == element }
-                    override fun remove(element: Long): Boolean {
+                    override fun remove(element: Long): Boolean
+                    {
                         val iterator = backing.entries.iterator()
-                        while (iterator.hasNext()) {
-                            if (iterator.next().value.expiresAt == element) {
+                        while(iterator.hasNext())
+                        {
+                            if(iterator.next().value.expiresAt == element)
+                            {
                                 iterator.remove()
                                 return true
                             }
                         }
+
                         return false
                     }
+
                     override fun clear() { backing.clear() }
                 }
+
             override fun clear() { backing.clear() }
             override fun put(key: String, value: Long): Long? {
                 val previous = backing.put(key, ClientSession(tenant, value, ClientSession.Kind.ACCESS))

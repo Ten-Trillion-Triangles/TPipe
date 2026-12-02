@@ -45,6 +45,7 @@ class GenericOpenAIProfileParityTest
                     headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
             }
+
             else
             {
                 respond(
@@ -54,6 +55,7 @@ class GenericOpenAIProfileParityTest
                 )
             }
         }
+
         var refreshed = false
         var recoveries = 0
         val profile = object : GenericOpenAIAccessProfile {
@@ -89,6 +91,7 @@ class GenericOpenAIProfileParityTest
             Assertions.assertEquals(2, calls.get())
             Assertions.assertEquals("/v1/chat/completions", pipe.internalGetEndpointForTest())
         }
+
         finally
         {
             pipe.abortForTest()
@@ -107,12 +110,14 @@ class GenericOpenAIProfileParityTest
                 headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
             )
         }
+
         val profile = object : GenericOpenAIAccessProfile {
             override val profileName = "no-recovery"
             override val responsesWirePolicy: OpenAIResponsesWirePolicy? = null
             override suspend fun headersForRequest(method: String, url: String, body: ByteArray) = mapOf("Authorization" to "Bearer invalid")
             override suspend fun recoverUnauthorized() = false
         }
+
         val pipe = GenericOpenAIPipe()
             .setBaseUrl("https://mock.local/v1")
             .setAccessProfile(profile)
@@ -128,6 +133,7 @@ class GenericOpenAIProfileParityTest
             Assertions.assertEquals(P2PError.auth, (thrown as P2PException).errorType)
             Assertions.assertEquals(1, calls.get())
         }
+
         finally
         {
             pipe.abortForTest()

@@ -595,6 +595,7 @@ object ContextLock
             this.isPageKey = isPageKey
             this.pages.addAll(pages)
         }
+
         locks[normalized] = newKeyBundle
     }
 }

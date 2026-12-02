@@ -12,9 +12,11 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.ConcurrentMap
 
-class PipeTimeoutReleaseAbiTest {
+class PipeTimeoutReleaseAbiTest
+{
     @Test
-    fun `releasing final pipe deep-copy alias clears its native timeout ownership`() {
+    fun `releasing final pipe deep-copy alias clears its native timeout ownership`()
+    {
         assumeTrue(TpipeAbiFeature.PIPE)
         assertTrue(TpipeNative.init(null))
 
@@ -39,7 +41,9 @@ class PipeTimeoutReleaseAbiTest {
             assertEquals(0, NativeBridge.releasePipe(source))
             assertNull(timers[pipe], "final C-handle release must clear the pipe's timer")
             assertFalse(PipeTimeoutManager.isTimeout(pipe))
-        } finally {
+        }
+
+        finally {
             trackedPipe?.let(PipeTimeoutManager::stopTracking)
             TpipeNative.shutdown()
         }

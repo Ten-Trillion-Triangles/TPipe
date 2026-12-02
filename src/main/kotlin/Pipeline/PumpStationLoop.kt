@@ -158,10 +158,11 @@ internal fun PumpStation.applyPromptsToPipeline(
     // ownership chain. Attach an otherwise-unparented agent before applying
     // the prompt so dispatch harness-mode injection can reach this station.
     // Preserve explicit nesting supplied by the caller.
-    if (agent.getParentP2PInterface() == null)
+    if(agent.getParentP2PInterface() == null)
     {
         agent.setParentInterface(this)
     }
+
     val pipes = agent.getPipes()
     for (pipe in pipes)
     {
@@ -3878,13 +3879,15 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent
 internal fun PumpStation.drainBackgroundEventQueue()
 {
     val observer = eventObserverInternal ?: return
-    while (true)
+    while(true)
 {
         val result = backgroundEventQueueInternal.tryReceive()
-        if (result.isSuccess)
+        if(result.isSuccess)
 {
             observer(result.getOrThrow())
-        } else
+        }
+
+        else
         {
             break
         }

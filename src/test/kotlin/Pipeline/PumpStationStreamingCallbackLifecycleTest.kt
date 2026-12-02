@@ -22,6 +22,7 @@ class PumpStationStreamingCallbackLifecycleTest
                 pathName = "owned"
                 setInternalAgent(pipeline)
             }
+
             val station = PumpStation()
             station.addPath(path)
             val retainedChunks = mutableListOf<String>()

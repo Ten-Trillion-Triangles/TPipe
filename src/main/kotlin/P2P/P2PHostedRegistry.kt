@@ -38,7 +38,8 @@ private const val HOSTED_REGISTRY_MUTATION_RESULT_PAYLOAD = "P2PHostedRegistryMu
  * arrays; native-image otherwise prunes children that are only discovered
  * while an RPC payload is being encoded.
  */
-private fun retainHostedRegistrySerializers() {
+private fun retainHostedRegistrySerializers()
+{
     listOf(
         DistributionGridProtocolVersion.serializer(),
         P2PDescriptor.serializer(),

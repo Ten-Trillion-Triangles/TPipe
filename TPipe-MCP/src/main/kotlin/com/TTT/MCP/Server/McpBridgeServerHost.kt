@@ -25,36 +25,49 @@ import java.util.concurrent.CountDownLatch
  * Holds an already-closed stdin until the SDK session close callback is installed, preventing the native `/dev/null`
  * one-shot fixture from racing past the callback while leaving ordinary stream behavior unchanged.
  */
-private class SessionInputStream(private val delegate: InputStream) : InputStream() {
+private class SessionInputStream(private val delegate: InputStream) : InputStream()
+{
     private val eofGate = CountDownLatch(1)
 
+    /** Release the initial EOF latch once the MCP session close callback is attached. */
     fun releaseInitialEof() = eofGate.countDown()
 
-    override fun read(): Int {
+    override fun read(): Int
+    {
         val value = try {
             delegate.read()
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             // Hold an immediate input failure until createSession() has returned
             // and the host has installed the session close callback.
             eofGate.await()
             throw t
         }
-        if (value == -1) eofGate.await()
+
+        if(value == -1) eofGate.await()
         return value
     }
 
-    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int
+    {
         val count = try {
             delegate.read(buffer, offset, length)
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             eofGate.await()
             throw t
         }
-        if (count == -1) eofGate.await()
+
+        if(count == -1) eofGate.await()
         return count
     }
 
-    override fun close() {
+    override fun close()
+    {
         // A transport may close the wrapper while its reader is blocked on the
         // initial EOF gate. Always release that gate so exceptional transport
         // teardown cannot strand the host coroutine.
@@ -178,11 +191,16 @@ class McpBridgeServerHost(
             session.onClose { closed.complete(Unit) }
             input.releaseInitialEof()
             closed.await()
-        } finally {
+        }
+
+        finally {
             input.releaseInitialEof()
             try {
                 transport.close()
-            } catch (_: Throwable) {
+            }
+
+            catch(_: Throwable)
+            {
                 // Preserve the original failure while still attempting best-effort transport cleanup.
             }
         }
@@ -201,11 +219,16 @@ class McpBridgeServerHost(
             session.onClose { closed.complete(Unit) }
             input.releaseInitialEof()
             closed.await()
-        } finally {
+        }
+
+        finally {
             input.releaseInitialEof()
             try {
                 transport.close()
-            } catch (_: Throwable) {
+            }
+
+            catch(_: Throwable)
+            {
                 // Preserve the original failure while still attempting best-effort transport cleanup.
             }
         }

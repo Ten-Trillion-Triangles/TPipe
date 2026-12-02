@@ -104,6 +104,7 @@ class PumpStationControlRoutingParityTest
                     CompletableDeferred<Unit>().await()
                     content
                 }
+
             val root = PumpStation()
             root.setRunIdForTest("root")
             val path = PathObject().apply {
@@ -114,6 +115,7 @@ class PumpStationControlRoutingParityTest
             val execution = async {
                 path.execute(MultimodalContent(text = "input"), root, null, "")
             }
+
             entered.await()
             assertEquals(child.taskState.runId, root.getActiveControlRoute().targetRunId)
             assertEquals(listOf("nested"), root.getActiveControlRoute().pathChain)
@@ -142,6 +144,7 @@ class PumpStationControlRoutingParityTest
                     CompletableDeferred<Unit>().await()
                     content
                 }
+
             val root = PumpStation()
             root.setRunIdForTest("background-root")
             val path = PathObject().apply {
@@ -156,6 +159,7 @@ class PumpStationControlRoutingParityTest
                     registerAsInteractiveControlPath = false
                 )
             }
+
             entered.await()
             assertEquals(
                 PumpStationControlRoute("background-root", 0, emptyList()),
@@ -225,6 +229,7 @@ class PumpStationControlRoutingParityTest
                     CompletableDeferred<Unit>().await()
                     content
                 }
+
             val execution = async { root.executeLocal(MultimodalContent(text = "input")) }
             entered.await()
 

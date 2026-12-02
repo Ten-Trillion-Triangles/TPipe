@@ -27,7 +27,12 @@ import io.ktor.server.netty.Netty
  */
 private const val MAX_FAILURE_SEGMENTS: Int = 12
 
-object TpipeNative {
+/**
+ * Native-side lifecycle singleton holding initialization state, capability manifests,
+ * and coordinating the handle and callback registries for [TPipeBootstrap].
+ */
+object TpipeNative
+{
     @Volatile private var initialized: Boolean = false
     @Volatile private var runtimeFinalized: Boolean = false
     @Volatile private var initTimestamp: Long = 0L
@@ -72,19 +77,25 @@ object TpipeNative {
         com.TTT.Pipe.NativeAbiSettingsScope.withActive(block)
 
     /** Retain a provider target when ABI resource cleanup fails after handle release. */
-    internal fun recordPendingProviderCleanup(pipe: Pipe, failure: Throwable) {
+    internal fun recordPendingProviderCleanup(pipe: Pipe, failure: Throwable)
+    {
         synchronized(pendingProviderCleanupLock) {
             val previous = pendingProviderCleanup[pipe]
-            if (previous == null) {
+            if(previous == null)
+            {
                 pendingProviderCleanup[pipe] = failure
-            } else if (previous !== failure) {
+            }
+
+            else if(previous !== failure)
+            {
                 previous.addSuppressed(failure)
             }
         }
     }
 
     /** Remove a provider target once its ABI-owned resources have been closed successfully. */
-    private fun completePendingProviderCleanup(pipe: Pipe) {
+    private fun completePendingProviderCleanup(pipe: Pipe)
+    {
         synchronized(pendingProviderCleanupLock) {
             pendingProviderCleanup.remove(pipe)
         }
@@ -101,31 +112,39 @@ object TpipeNative {
     }
 
     /** Preserve every cleanup error while presenting the first as the ABI last error. */
-    private fun combineProviderCleanupFailures(failures: List<Throwable>): Throwable? {
+    private fun combineProviderCleanupFailures(failures: List<Throwable>): Throwable?
+    {
         val primary = failures.firstOrNull() ?: return null
-        if (failures.size == 1) return primary
+        if(failures.size == 1) return primary
         val details = failures.joinToString("; ") { failure ->
             "${failure.javaClass.simpleName}: ${failure.message ?: "<no message>"}"
         }
+
         return RuntimeException("Provider cleanup failed for ${failures.size} pipe(s): $details", primary).apply {
             failures.drop(1).forEach { failure ->
-                if (failure !== primary) addSuppressed(failure)
+                if(failure !== primary) addSuppressed(failure)
             }
         }
     }
 
     /** Retry resources whose handle was already invalidated after an earlier close timeout. */
-    private fun retryPendingProviderCleanup(): Throwable? {
+    private fun retryPendingProviderCleanup(): Throwable?
+    {
         val failures = mutableListOf<Throwable>()
         pendingProviderCleanupSnapshot().forEach { pipe ->
             val failure = NativeBridge.releaseProviderPipeResourcesForAbiShutdown(pipe)
-            if (failure == null) {
+            if(failure == null)
+            {
                 completePendingProviderCleanup(pipe)
-            } else {
+            }
+
+            else
+            {
                 recordPendingProviderCleanup(pipe, failure)
                 failures += failure
             }
         }
+
         return combineProviderCleanupFailures(failures)
     }
 
@@ -133,32 +152,43 @@ object TpipeNative {
      * Called from `TPipe_init`. Idempotent. Returns true on success, false on error.
      * On error, the thread-local last error is set.
      */
-    fun init(options: TpipeInitOptions?): Boolean {
-        if (runtimeFinalized) {
+    fun init(options: TpipeInitOptions?): Boolean
+    {
+        if(runtimeFinalized)
+        {
             setLastError(-103, "TPipe runtime has been finalized and cannot be reinitialized")
             return false
         }
-        if (CallbackRegistry.isShutdownInProgress()) {
+
+        if(CallbackRegistry.isShutdownInProgress())
+        {
             setLastError(-103, "TPipe shutdown is still draining native callbacks")
             return false
         }
-        if (hasPendingProviderCleanup() ||
-            (!initialized && NativeBridge.hasNativeOwnedCodexManagers())) {
+
+        if(hasPendingProviderCleanup() ||
+            (!initialized && NativeBridge.hasNativeOwnedCodexManagers()))
+        {
             setLastError(-103, "TPipe has native provider resources awaiting cleanup; retry TPipe_shutdown before initialization")
             return false
         }
-        if (initialized) {
+
+        if(initialized)
+        {
             setLastError(-9, "TPipe is already initialized")
             return false
         }
+
         val effectiveOptions = options ?: TpipeInitOptions()
-        if (effectiveOptions.structVersion != TpipeInitOptions.STRUCT_VERSION ||
+        if(effectiveOptions.structVersion != TpipeInitOptions.STRUCT_VERSION ||
             effectiveOptions.maxHandles !in 1L..(1L shl TpipeHandle.INDEX_BITS) ||
             effectiveOptions.maxStringLength <= 0L
-        ) {
+        )
+        {
             setLastError(-5, "TPipe_init received invalid options")
             return false
         }
+
         val previousMaxHandles = HandleRegistry.configuredMaxHandles()
         val previousProcessName = ProcessName.snapshot()
         val previousRemoteMemory = TPipeConfig.remoteMemoryEnabled
@@ -170,27 +200,32 @@ object TpipeNative {
             // Validate/configure the handle table before mutating any process-wide option.
             HandleRegistry.configure(effectiveOptions.maxHandles)
             ProcessName.set(effectiveOptions.processName)
-            if (effectiveOptions.enableRemoteMemory) {
+            if(effectiveOptions.enableRemoteMemory)
+            {
                 TPipeConfig.remoteMemoryEnabled = true
             }
-            if (effectiveOptions.enableTracing) PipeTracer.enable() else PipeTracer.disable()
-            if (effectiveOptions.enableRemoteMemory) startRemoteMemoryServer()
+
+            if(effectiveOptions.enableTracing) PipeTracer.enable() else PipeTracer.disable()
+            if(effectiveOptions.enableRemoteMemory) startRemoteMemoryServer()
             lastInitOptions = effectiveOptions
             initTimestamp = System.currentTimeMillis()
             cachedCapabilitiesJson = null
             initialized = true
             return true
-        } catch (t: Throwable) {
-            if (remoteMemoryServer == null || !previousRemoteMemory) stopRemoteMemoryServer()
+        }
+
+        catch(t: Throwable)
+        {
+            if(remoteMemoryServer == null || !previousRemoteMemory) stopRemoteMemoryServer()
             HandleRegistry.configure(previousMaxHandles)
             previousProcessName?.let { ProcessName.set(it) }
             TPipeConfig.remoteMemoryEnabled = previousRemoteMemory
             nativeLifecyclePreviousRemoteMemory = null
-            if (previousTracing) PipeTracer.enable() else PipeTracer.disable()
+            if(previousTracing) PipeTracer.enable() else PipeTracer.disable()
             lastInitOptions = previousOptions
             cachedCapabilitiesJson = null
             setLastError(
-                if (t is IllegalArgumentException) -5 else -1,
+                if(t is IllegalArgumentException) -5 else -1,
                 "TPipe_init failed: ${t.javaClass.simpleName}: ${t.message}"
             )
             return false
@@ -198,8 +233,9 @@ object TpipeNative {
     }
 
     /** Start the in-process remote-memory HTTP surface for an ABI lifecycle. */
-    private fun startRemoteMemoryServer() {
-        if (remoteMemoryServer != null) return
+    private fun startRemoteMemoryServer()
+    {
+        if(remoteMemoryServer != null) return
         remoteMemoryServer = embeddedServer(
             Netty,
             port = remoteMemoryPort(),
@@ -209,15 +245,17 @@ object TpipeNative {
     }
 
     /** Resolve the loopback remote-memory port from the host environment. */
-    private fun remoteMemoryPort(): Int {
+    private fun remoteMemoryPort(): Int
+    {
         val configured = System.getenv("TPIPE_HTTP_PORT")?.trim().orEmpty()
-        if (configured.isEmpty()) return 8080
+        if(configured.isEmpty()) return 8080
         return configured.toIntOrNull()?.takeIf { it in 1..65535 }
             ?: throw IllegalArgumentException("TPIPE_HTTP_PORT must be an integer between 1 and 65535")
     }
 
     /** Stop the in-process remote-memory HTTP surface, if enabled. */
-    private fun stopRemoteMemoryServer() {
+    private fun stopRemoteMemoryServer()
+    {
         remoteMemoryServer?.stop(1000, 2000)
         remoteMemoryServer = null
     }
@@ -230,31 +268,41 @@ object TpipeNative {
      * registry, and resets the handle generation. If provider cleanup previously
      * timed out, an uninitialized shutdown retries those retained resources only.
      */
-    fun shutdown(): Boolean {
+    fun shutdown(): Boolean
+    {
         val lifecycleWasInitialized = initialized
-        if (!lifecycleWasInitialized && !hasPendingProviderCleanup() &&
-            !NativeBridge.hasNativeOwnedCodexManagers()) {
+        if(!lifecycleWasInitialized && !hasPendingProviderCleanup() &&
+            !NativeBridge.hasNativeOwnedCodexManagers())
+        {
             setLastError(-8, "TPipe is not initialized")
             return false
         }
-        if (CallbackRegistry.isInvokingOnCurrentThread()) {
+
+        if(CallbackRegistry.isInvokingOnCurrentThread())
+        {
             setLastError(-1, "TPipe_shutdown cannot run reentrantly from a native callback")
             return false
         }
-        if (!CallbackRegistry.beginShutdown()) {
+
+        if(!CallbackRegistry.beginShutdown())
+        {
             setLastError(-1, "TPipe callback shutdown is already in progress")
             return false
         }
+
         try {
-            if (!lifecycleWasInitialized) {
+            if(!lifecycleWasInitialized)
+            {
                 val retryFailures = buildList {
                     retryPendingProviderCleanup()?.let(::add)
                     addAll(NativeBridge.closeNativeOwnedCodexManagers())
                 }
+
                 combineProviderCleanupFailures(retryFailures)?.let {
                     setLastError(it)
                     return false
                 }
+
                 return true
             }
 
@@ -276,19 +324,24 @@ object TpipeNative {
             )
             nativeOwnedPipes.addAll(pendingProviderCleanupSnapshot())
             HandleRegistry.forEachLive { entry ->
-                when (val target = entry.target) {
+                when(val target = entry.target) {
                     is Pipe -> nativeOwnedPipes += target
                     is Pipeline -> nativeOwnedPipes += target.getPipes()
                 }
             }
+
             com.TTT.Pipe.PipeTimeoutManager.shutdownForPipes(nativeOwnedPipes)
             // GenericOpenAI owns a Ktor client that must be joined before the
             // native isolate tears down, even if the host skips explicit release.
             nativeOwnedPipes.forEach { pipe ->
                 val failure = NativeBridge.releaseProviderPipeResourcesForAbiShutdown(pipe)
-                if (failure == null) {
+                if(failure == null)
+                {
                     completePendingProviderCleanup(pipe)
-                } else {
+                }
+
+                else
+                {
                     recordPendingProviderCleanup(pipe, failure)
                     providerCleanupFailures += failure
                 }
@@ -300,6 +353,7 @@ object TpipeNative {
             HandleRegistry.forEachLive { entry ->
                 releaseUnderlying(entry.target)
             }
+
             NativeBridge.clearPumpStationEventObserverBindings()
             NativeBridge.clearPathOutputCaptureBindings()
             NativeBridge.clearPathExecutionFunctionBindings()
@@ -341,11 +395,17 @@ object TpipeNative {
                 setLastError(it)
                 return false
             }
+
             return true
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             setLastError(-1, "TPipe_shutdown failed: ${t.javaClass.simpleName}: ${t.message}")
             return false
-        } finally {
+        }
+
+        finally {
             // Keep registrations blocked until handle/callback bindings and every other
             // shutdown-owned resource are fully torn down.
             CallbackRegistry.finishShutdown()
@@ -360,21 +420,29 @@ object TpipeNative {
      * process safe to unload or tear down after provider servers have created dispatcher workers.
      */
     @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-    fun finalizeNative(): Boolean {
-        if (hasPendingProviderCleanup() || NativeBridge.hasNativeOwnedCodexManagers()) {
+    fun finalizeNative(): Boolean
+    {
+        if(hasPendingProviderCleanup() || NativeBridge.hasNativeOwnedCodexManagers())
+        {
             setLastError(-103, "TPipe provider resources are still awaiting cleanup; retry TPipe_shutdown before finalization")
             return false
         }
-        if (initialized) {
+
+        if(initialized)
+        {
             setLastError(-103, "TPipe_finalize requires TPipe_shutdown first")
             return false
         }
-        if (runtimeFinalized) return true
+
+        if(runtimeFinalized) return true
         return try {
             kotlinx.coroutines.Dispatchers.shutdown()
             runtimeFinalized = true
             true
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             setLastError(-1, "TPipe_finalize failed: ${t.javaClass.simpleName}: ${t.message}")
             false
         }
@@ -386,7 +454,8 @@ object TpipeNative {
      * tpipe version, build timestamp, host, enabled feature groups, the full symbol
      * list, and the implementation limits.
      */
-    fun capabilitiesJson(): String {
+    fun capabilitiesJson(): String
+    {
         cachedCapabilitiesJson?.let { return it }
         val json = buildCapabilitiesJson()
         cachedCapabilitiesJson = json
@@ -413,7 +482,8 @@ object TpipeNative {
      * Sets the most recent error in the current thread. Called from the @CEntryPoint
      * shims when an exception is caught.
      */
-    fun setLastError(code: Int, message: String) {
+    fun setLastError(code: Int, message: String)
+    {
         lastError.get().also {
             it.code = code
             it.message = message
@@ -436,8 +506,10 @@ object TpipeNative {
      *
      * @see [describeFailure]
      */
-    fun setLastError(t: Throwable) {
-        val code = when (t) {
+    fun setLastError(t: Throwable)
+    {
+        val code = when(t)
+        {
             is com.TTT.Context.ContextAccessDeniedException -> -105
             is IllegalArgumentException -> -5
             is IllegalStateException -> -103
@@ -445,6 +517,7 @@ object TpipeNative {
             is OutOfMemoryError -> -6
             else -> -1
         }
+
         setLastError(code, describeFailure(t))
     }
 
@@ -472,8 +545,10 @@ object TpipeNative {
                     appendFailureSegment(rendered, "suppressed ${suppressed.javaClass.simpleName}", suppressed.message)
                 }
             }
+
             current = current.cause
         }
+
         return rendered.toString()
     }
 
@@ -494,9 +569,10 @@ object TpipeNative {
      * Returns the most recent error in the current thread as a JSON string. Returns
      * an empty string if no error has been set.
      */
-    fun lastErrorJson(): String {
+    fun lastErrorJson(): String
+    {
         val err = lastError.get()
-        if (err.code == 0 && err.message.isEmpty()) return ""
+        if(err.code == 0 && err.message.isEmpty()) return ""
         return buildString {
             append("{\"code\":")
             append(err.code)
@@ -512,7 +588,7 @@ object TpipeNative {
      * Returns the symbolic name for a TPipe error code (e.g. "TPIPE_ERR_NOT_INITIALIZED"
      * for -8). Returns "TPIPE_ERR_UNKNOWN" for codes not in the registry.
      */
-    fun errorName(code: Int): String = when (code) {
+    fun errorName(code: Int): String = when(code) {
         0 -> "TPIPE_OK"
         -1 -> "TPIPE_ERR_UNKNOWN"
         -2 -> "TPIPE_ERR_INVALID_HANDLE"
@@ -546,9 +622,11 @@ object TpipeNative {
      * success, or null on failure (with the thread-local last error set). The C-side
      * shims call this as the first line of every function.
      */
-    fun resolveHandle(handle: TpipeHandle, expected: HandleKind): HandleRegistry.Entry? {
+    fun resolveHandle(handle: TpipeHandle, expected: HandleKind): HandleRegistry.Entry?
+    {
         val entry = HandleRegistry.lookup(handle)
-        if (entry == null) {
+        if(entry == null)
+        {
             setLastError(-2, "Invalid or released handle: 0x${handle.raw.toString(16)}")
             return null
         }
@@ -556,28 +634,35 @@ object TpipeNative {
         // entrypoints must remain usable with those handles, just as the JVM
         // inherited API is usable on the provider instance; retain exact-kind
         // validation for every unrelated handle family.
-        if (expected == HandleKind.PIPE && entry.target is Pipe) return entry
-        if (expected == HandleKind.PIPELINE && entry.target is Pipeline) return entry
-        if (entry.kind != expected) {
+        if(expected == HandleKind.PIPE && entry.target is Pipe) return entry
+        if(expected == HandleKind.PIPELINE && entry.target is Pipeline) return entry
+        if(entry.kind != expected)
+        {
             setLastError(-2, "Wrong handle kind: expected $expected, got ${entry.kind}")
             return null
         }
+
         return entry
     }
 
     /** Helper for safely calling close()/dispose() on common TPipe types during shutdown. */
-    private fun releaseUnderlying(target: Any) {
+    private fun releaseUnderlying(target: Any)
+    {
         try {
-            when (target) {
+            when(target) {
                 is Pipe -> {
                     // Pipe has no close() method; nothing to do. The handle
                     // registry entry is removed by the caller.
                 }
+
                 is Pipeline -> {
                     // Pipeline has no close() method; nothing to do.
                 }
             }
-        } catch (_: Throwable) {
+        }
+
+        catch(_: Throwable)
+        {
             // Swallow: shutdown should be best-effort. The last error from each
             // release attempt is not surfaced.
         }
@@ -607,7 +692,8 @@ object TpipeNative {
     @JvmName("configuredMaxStringLengthForAbi")
     internal fun configuredMaxStringLength(): Long = lastInitOptions?.maxStringLength ?: 16L * 1024L * 1024L
 
-    private fun hostTriple(): String {
+    private fun hostTriple(): String
+    {
         val os = System.getProperty("os.name") ?: "unknown"
         val arch = System.getProperty("os.arch") ?: "unknown"
         val osNorm = os.lowercase().let {
@@ -618,25 +704,28 @@ object TpipeNative {
                 else -> it
             }
         }
+
         return "$osNorm-$arch"
     }
 
     private fun jsonEscape(s: String): String = buildString(s.length + 2) {
-        for (ch in s) {
-            when (ch) {
+        for(ch in s)
+        {
+            when(ch) {
                 '\\' -> append("\\\\")
                 '"' -> append("\\\"")
                 '\n' -> append("\\n")
                 '\r' -> append("\\r")
                 '\t' -> append("\\t")
                 '\b' -> append("\\b")
-                else -> if (ch.code < 0x20) append("\\u%04x".format(ch.code)) else append(ch)
+                else -> if(ch.code < 0x20) append("\\u%04x".format(ch.code)) else append(ch)
             }
         }
     }
 
     /** Per-thread error info. */
-    private class ErrorInfo {
+    private class ErrorInfo
+    {
         var code: Int = 0
         var message: String = ""
         var timestampMs: Long = 0L
@@ -654,7 +743,8 @@ data class TpipeInitOptions(
     val enableTracing: Boolean = false,
     val maxHandles: Long = 65536L,
     val maxStringLength: Long = 16L * 1024L * 1024L
-) {
+)
+{
     companion object {
         const val STRUCT_VERSION: Int = 1
     }

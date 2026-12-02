@@ -8,7 +8,8 @@ import kotlin.test.assertTrue
 
 class SchemaGeneratorTest {
     @Test
-    fun `serializer schema helper retains the pre-module Kotlin default bridge`() {
+    fun `serializer schema helper retains the pre-module Kotlin default bridge`()
+    {
         val schemaFacade = Class.forName("com.TTT.Util.SchemaKt")
         val legacyDefaultBridge = schemaFacade.getDeclaredMethod(
             "schemaFor\$default",

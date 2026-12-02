@@ -4,14 +4,17 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-class AbiHeaderFixedWidthTest {
-    private fun nativeCFile(relativePath: String): File {
+class AbiHeaderFixedWidthTest
+{
+    private fun nativeCFile(relativePath: String): File
+    {
         val direct = File(relativePath)
-        return if (direct.exists()) direct else File("..", relativePath)
+        return if(direct.exists()) direct else File("..", relativePath)
     }
 
     @Test
-    fun entryPointDeclarationsDoNotUsePlatformSizedCLong() {
+    fun entryPointDeclarationsDoNotUsePlatformSizedCLong()
+    {
         val header = nativeCFile("test/native/c/graalvm_abi.h")
         assertTrue(header.isFile, "Expected checked-in C ABI header at ${header.absolutePath}")
 
@@ -31,7 +34,8 @@ class AbiHeaderFixedWidthTest {
     }
 
     @Test
-    fun nativeCTestSourcesDoNotUsePlatformSizedCLong() {
+    fun nativeCTestSourcesDoNotUsePlatformSizedCLong()
+    {
         val sourceRoot = nativeCFile("test/native/c")
         assertTrue(sourceRoot.isDirectory, "Expected native C test sources at ${sourceRoot.absolutePath}")
 
@@ -42,8 +46,9 @@ class AbiHeaderFixedWidthTest {
             .filter { it.isFile && it.extension == "c" }
             .flatMap { file ->
                 val code = commentsAndLiterals.replace(file.readText()) { match ->
-                    match.value.map { character -> if (character == '\n') '\n' else ' ' }.joinToString("")
+                    match.value.map { character -> if(character == '\n') '\n' else ' ' }.joinToString("")
                 }
+
                 longLongTypes.replace(code, " ").let { codeWithoutPortableLongLong ->
                     platformSizedLong.findAll(codeWithoutPortableLongLong).map { match ->
                         val line = codeWithoutPortableLongLong.take(match.range.first).count { it == '\n' } + 1

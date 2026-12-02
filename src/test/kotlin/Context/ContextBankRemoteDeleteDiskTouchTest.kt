@@ -44,6 +44,7 @@ class ContextBankRemoteDeleteDiskTouchTest
             ContextBank.deleteTodoListSuspend(todoKey, skipRemote = true)
             ContextBank.deleteContextWindowSuspend(existingContextKey, skipRemote = true)
         }
+
         ContextBank.clearRemotePersistenceBackend()
         TPipeConfig.configDir = previousConfigDir
         TPipeConfig.instanceID = previousInstanceId

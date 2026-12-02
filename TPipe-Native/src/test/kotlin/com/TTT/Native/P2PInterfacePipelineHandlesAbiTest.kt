@@ -13,15 +13,18 @@ import org.junit.jupiter.api.Test
 
 private class PipelineListingP2PInterface(
     private val pipelines: List<Pipeline>,
-) : P2PInterface {
+) : P2PInterface
+{
     override var killSwitch: KillSwitch? = null
 
     override fun getPipelinesFromInterface(): List<Pipeline> = pipelines
 }
 
-class P2PInterfacePipelineHandlesAbiTest {
+class P2PInterfacePipelineHandlesAbiTest
+{
     @Test
-    fun `pipeline listing ABI exposes original pipeline objects as handles`() {
+    fun `pipeline listing ABI exposes original pipeline objects as handles`()
+    {
         TpipeNative.init(null)
         try {
             val first = Pipeline().apply { pipelineName = "first-native-pipeline" }
@@ -47,7 +50,9 @@ class P2PInterfacePipelineHandlesAbiTest {
             assertEquals(HandleKind.P2P_INTERFACE, HandleRegistry.lookup(wrongKindHandle)?.kind)
             assertEquals(0L, p2pInterfaceGetPipelineHandleAt(sourceHandle, -1))
             assertEquals(0L, p2pInterfaceGetPipelineHandleAt(sourceHandle, 2))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

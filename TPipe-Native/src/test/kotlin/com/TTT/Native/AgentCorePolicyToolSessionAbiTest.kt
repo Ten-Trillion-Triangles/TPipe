@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * the JVM's exact enum coercion, default filling, and session-didn't-construct
  * behavior.
  */
-class AgentCorePolicyToolSessionAbiTest {
+class AgentCorePolicyToolSessionAbiTest
+{
     private fun readJson(
         reader: (ByteArray?, IntArray) -> Int,
-    ): String {
+    ): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "normalize size query failed")
@@ -23,7 +25,8 @@ class AgentCorePolicyToolSessionAbiTest {
     }
 
     @Test
-    fun policyConfigNormalizesDefaultsAndOverrides() {
+    fun policyConfigNormalizesDefaultsAndOverrides()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val defaults =
             readJson { buffer, size ->
@@ -33,6 +36,7 @@ class AgentCorePolicyToolSessionAbiTest {
                     size,
                 )
             }
+
         assertTrue(defaults.contains("\"mode\":\"LOG_ONLY\""), "an empty config must normalize to LOG_ONLY: $defaults")
         assertTrue(defaults.contains("\"pollIntervalMillis\":500"), "the poll default must be 500: $defaults")
         assertTrue(defaults.contains("\"timeoutMillis\":30000"), "the timeout default must be 30000: $defaults")
@@ -46,13 +50,15 @@ class AgentCorePolicyToolSessionAbiTest {
                     size,
                 )
             }
+
         assertTrue(enforce.contains("\"mode\":\"ENFORCE\""), "the ENFORCE mode must be preserved: $enforce")
         assertTrue(enforce.contains("\"pollIntervalMillis\":120"), "the overridden poll interval must be preserved: $enforce")
         assertTrue(enforce.contains("\"timeoutMillis\":5000"), "the overridden timeout must be preserved: $enforce")
     }
 
     @Test
-    fun policyBindingRoundTrips() {
+    fun policyBindingRoundTrips()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
@@ -63,13 +69,15 @@ class AgentCorePolicyToolSessionAbiTest {
                     size,
                 )
             }
+
         assertTrue(out.contains("\"gatewayIdentifier\":\"gw-1\""), "the gateway id must round-trip: $out")
         assertTrue(out.contains("\"policyEngineIdentifier\":\"pe-1\""), "the policy engine id must round-trip: $out")
         assertTrue(out.contains("\"mode\":\"ENFORCE\""), "the binding mode must be preserved: $out")
     }
 
     @Test
-    fun toolSessionRoundTripsBothKinds() {
+    fun toolSessionRoundTripsBothKinds()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val browser =
             readJson { buffer, size ->
@@ -80,6 +88,7 @@ class AgentCorePolicyToolSessionAbiTest {
                     size,
                 )
             }
+
         assertTrue(browser.contains("\"kind\":\"browser\""), "the browser kind must round-trip: $browser")
         assertTrue(browser.contains("\"browserIdentifier\":\"br-9\""), "the browser identifier must round-trip: $browser")
 
@@ -92,12 +101,14 @@ class AgentCorePolicyToolSessionAbiTest {
                     size,
                 )
             }
+
         assertTrue(ci.contains("\"kind\":\"codeInterpreter\""), "the code-interpreter kind must round-trip: $ci")
         assertTrue(ci.contains("\"codeInterpreterIdentifier\":\"ci-7\""), "the CI identifier must round-trip: $ci")
     }
 
     @Test
-    fun invalidToolSessionKindRejects() {
+    fun invalidToolSessionKindRejects()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         val status =
@@ -110,7 +121,8 @@ class AgentCorePolicyToolSessionAbiTest {
     }
 
     @Test
-    fun normalizeRejectsNullDocument() {
+    fun normalizeRejectsNullDocument()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(

@@ -13,7 +13,8 @@ package com.TTT.Native
  *
  * @see Abi/specs/graalvm-abi-feature-toggles.md
  */
-object TpipeAbiFeature {
+object TpipeAbiFeature
+{
     /** Lifecycle symbols (init, shutdown, version, capabilities, error). Always on. */
     const val CORE: Boolean = TpipeAbiFeatures.CORE
 
@@ -90,28 +91,28 @@ object TpipeAbiFeature {
      * Used to populate the `featureGroups` field of the capability manifest.
      */
     fun enabledGroups(): List<String> = buildList {
-        if (CORE) add("core")
-        if (HANDLE) add("handle")
-        if (CALLBACKS) add("callbacks")
-        if (PIPE) add("pipe")
-        if (PIPELINE) add("pipeline")
-        if (CONTENT) add("content")
-        if (CONTEXT) add("context")
-        if (CONVERSE) add("converse")
-        if (MANIFOLD) add("manifold")
-        if (JUNCTION) add("junction")
-        if (DISTRIBUTION_GRID) add("distribution_grid")
-        if (SPLITTER) add("splitter")
-        if (CONNECTOR) add("connector")
-        if (P2P) add("p2p")
-        if (MEMORY) add("memory")
-        if (PIPE_CONFIG) add("pipe_config")
-        if (TRUNCATION) add("truncation")
-        if (TRACING) add("tracing")
-        if (REASONING) add("reasoning")
-        if (DISTRIBUTION_GRID_ENVELOPE) add("distribution_grid_envelope")
-        if (PCP) add("pcp")
-        if (CODEX) add("codex")
-        if (AGENTCORE) add("agentcore")
+        if(CORE) add("core")
+        if(HANDLE) add("handle")
+        if(CALLBACKS) add("callbacks")
+        if(PIPE) add("pipe")
+        if(PIPELINE) add("pipeline")
+        if(CONTENT) add("content")
+        if(CONTEXT) add("context")
+        if(CONVERSE) add("converse")
+        if(MANIFOLD) add("manifold")
+        if(JUNCTION) add("junction")
+        if(DISTRIBUTION_GRID) add("distribution_grid")
+        if(SPLITTER) add("splitter")
+        if(CONNECTOR) add("connector")
+        if(P2P) add("p2p")
+        if(MEMORY) add("memory")
+        if(PIPE_CONFIG) add("pipe_config")
+        if(TRUNCATION) add("truncation")
+        if(TRACING) add("tracing")
+        if(REASONING) add("reasoning")
+        if(DISTRIBUTION_GRID_ENVELOPE) add("distribution_grid_envelope")
+        if(PCP) add("pcp")
+        if(CODEX) add("codex")
+        if(AGENTCORE) add("agentcore")
     }
 }

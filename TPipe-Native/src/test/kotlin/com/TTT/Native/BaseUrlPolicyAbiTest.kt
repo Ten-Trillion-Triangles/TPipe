@@ -11,19 +11,22 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * required, loopback HTTP auto-allowed, trailing-slash trim) and
  * `isLoopbackUrl`, with faithful rejection reasons.
  */
-class BaseUrlPolicyAbiTest {
-    private fun readJson(doc: String): Pair<Int, String> {
+class BaseUrlPolicyAbiTest
+{
+    private fun readJson(doc: String): Pair<Int, String>
+    {
         val bytes = doc.toByteArray(Charsets.UTF_8)
         val size = intArrayOf(0)
         val queryStatus = NativeBridge.genericOpenAIBaseUrlPolicyNormalize(bytes, null, size)
-        if (queryStatus < 0 && size[0] == 0) return queryStatus to ""
+        if(queryStatus < 0 && size[0] == 0) return queryStatus to ""
         val buffer = ByteArray(size[0])
         val readStatus = NativeBridge.genericOpenAIBaseUrlPolicyNormalize(bytes, buffer, size)
         return readStatus to String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
     @Test
-    fun validateAcceptsHttpsAndTrimsTrailingSlash() {
+    fun validateAcceptsHttpsAndTrimsTrailingSlash()
+    {
         assumeTrue(TpipeAbiFeature.PIPE, "Pipe feature group is disabled")
         val (status, out) = readJson("""{"op":"validate","url":"https://api.example.com/v1/"}""")
         assertEquals(0, status)
@@ -32,7 +35,8 @@ class BaseUrlPolicyAbiTest {
     }
 
     @Test
-    fun validateRejectsPlainHttpForNonLoopback() {
+    fun validateRejectsPlainHttpForNonLoopback()
+    {
         assumeTrue(TpipeAbiFeature.PIPE, "Pipe feature group is disabled")
         val (status, out) = readJson("""{"op":"validate","url":"http://api.example.com"}""")
         assertEquals(-5, status, "plain HTTP for a non-loopback host must be rejected")
@@ -41,7 +45,8 @@ class BaseUrlPolicyAbiTest {
     }
 
     @Test
-    fun validateAllowsLoopbackHttpAutomatically() {
+    fun validateAllowsLoopbackHttpAutomatically()
+    {
         assumeTrue(TpipeAbiFeature.PIPE, "Pipe feature group is disabled")
         val (status, out) = readJson("""{"op":"validate","url":"http://127.0.0.1:8080"}""")
         assertEquals(0, status, "loopback HTTP is auto-allowed: $out")
@@ -49,7 +54,8 @@ class BaseUrlPolicyAbiTest {
     }
 
     @Test
-    fun validateAllowsInsecureHttpWhenFlagged() {
+    fun validateAllowsInsecureHttpWhenFlagged()
+    {
         assumeTrue(TpipeAbiFeature.PIPE, "Pipe feature group is disabled")
         val (status, out) = readJson("""{"op":"validate","url":"http://api.example.com","allowInsecure":true}""")
         assertEquals(0, status, "allowInsecure must permit non-loopback HTTP: $out")
@@ -57,7 +63,8 @@ class BaseUrlPolicyAbiTest {
     }
 
     @Test
-    fun loopbackClassification() {
+    fun loopbackClassification()
+    {
         assumeTrue(TpipeAbiFeature.PIPE, "Pipe feature group is disabled")
         val (okStatus, okOut) = readJson("""{"op":"loopback","url":"http://localhost:9000"}""")
         assertEquals(0, okStatus)

@@ -9,9 +9,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import com.TTT.Pipeline.Pipeline
 
-class ConnectorPathHandleAbiTest {
+class ConnectorPathHandleAbiTest
+{
     @Test
-    fun `cloning a connector lookup gives the clone independent pipeline cleanup`() {
+    fun `cloning a connector lookup gives the clone independent pipeline cleanup`()
+    {
         assertTrue(TpipeNative.init(null))
 
         var connector = TpipeHandle.NULL
@@ -60,19 +62,22 @@ class ConnectorPathHandleAbiTest {
             clonedPipelineHandle = TpipeHandle.NULL
             assertPipelineResult(clonedPipelineObserver, "")
             assertEquals(0, NativeBridge.pipelineExecuteWithPipelineCompletionCallback(clonedPipelineObserver))
-        } finally {
-            if (!clonedPipelineHandle.isNull) NativeBridge.releasePipeline(clonedPipelineHandle)
-            if (!clonedPipelineObserver.isNull) NativeBridge.releasePipeline(clonedPipelineObserver)
-            if (!lookupPipeline.isNull) NativeBridge.releasePipeline(lookupPipeline)
-            if (!key.isNull) NativeBridge.releaseContent(key)
-            if (!sourcePipeline.isNull) NativeBridge.releasePipeline(sourcePipeline)
-            if (!connector.isNull) NativeBridge.releaseConnector(connector)
+        }
+
+        finally {
+            if(!clonedPipelineHandle.isNull) NativeBridge.releasePipeline(clonedPipelineHandle)
+            if(!clonedPipelineObserver.isNull) NativeBridge.releasePipeline(clonedPipelineObserver)
+            if(!lookupPipeline.isNull) NativeBridge.releasePipeline(lookupPipeline)
+            if(!key.isNull) NativeBridge.releaseContent(key)
+            if(!sourcePipeline.isNull) NativeBridge.releasePipeline(sourcePipeline)
+            if(!connector.isNull) NativeBridge.releaseConnector(connector)
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `connector add get default and execute preserve arbitrary handle-backed path keys`() {
+    fun `connector add get default and execute preserve arbitrary handle-backed path keys`()
+    {
         assertTrue(TpipeNative.init(null))
 
         var connector = TpipeHandle.NULL
@@ -148,22 +153,27 @@ class ConnectorPathHandleAbiTest {
                 assertEquals(-2, NativeBridge.connectorAddPathHandle(TpipeHandle.NULL, key.raw, pipeline))
                 assertTrue(NativeBridge.connectorGetPathHandle(TpipeHandle.NULL, key.raw).isNull)
                 assertEquals(-2, NativeBridge.connectorSetDefaultPathHandle(TpipeHandle.NULL, key.raw))
-            } finally {
+            }
+
+            finally {
                 NativeBridge.releaseContent(missingKey)
             }
-        } finally {
-            if (!result.isNull) NativeBridge.releaseContent(result)
-            if (!lookupPipeline.isNull) NativeBridge.releasePipeline(lookupPipeline)
-            if (!wrongPipelineKind.isNull) NativeBridge.releaseContent(wrongPipelineKind)
-            if (!input.isNull) NativeBridge.releaseContent(input)
-            if (!key.isNull) NativeBridge.releaseContent(key)
-            if (!pipeline.isNull) NativeBridge.releasePipeline(pipeline)
-            if (!connector.isNull) NativeBridge.releaseConnector(connector)
+        }
+
+        finally {
+            if(!result.isNull) NativeBridge.releaseContent(result)
+            if(!lookupPipeline.isNull) NativeBridge.releasePipeline(lookupPipeline)
+            if(!wrongPipelineKind.isNull) NativeBridge.releaseContent(wrongPipelineKind)
+            if(!input.isNull) NativeBridge.releaseContent(input)
+            if(!key.isNull) NativeBridge.releaseContent(key)
+            if(!pipeline.isNull) NativeBridge.releasePipeline(pipeline)
+            if(!connector.isNull) NativeBridge.releaseConnector(connector)
             TpipeNative.shutdown()
         }
     }
 
-    private fun readText(handle: TpipeHandle): String {
+    private fun readText(handle: TpipeHandle): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, NativeBridge.contentGetText(handle, null, size))
         val buffer = ByteArray(size[0])
@@ -171,7 +181,8 @@ class ConnectorPathHandleAbiTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun assertPipelineResult(handle: TpipeHandle, expected: String) {
+    private fun assertPipelineResult(handle: TpipeHandle, expected: String)
+    {
         val size = intArrayOf(0)
         assertEquals(0, NativeBridge.pipelineGetResultText(handle, null, size))
         val buffer = ByteArray(size[0])

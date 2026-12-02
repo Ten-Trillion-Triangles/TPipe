@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class TraceDebugValuesAbiTest {
-    private fun normalize(json: String): String {
+class TraceDebugValuesAbiTest
+{
+    private fun normalize(json: String): String
+    {
         val bytes = json.toByteArray(Charsets.UTF_8)
         val query = intArrayOf(0)
         assertEquals(0, NativeBridge.traceDebugValuesNormalize(bytes, null, query), "size query should succeed")
@@ -16,7 +18,8 @@ class TraceDebugValuesAbiTest {
     }
 
     @Test
-    fun `traceEnums enumerates all five trace enums with ordinal resolution`() {
+    fun `traceEnums enumerates all five trace enums with ordinal resolution`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -29,13 +32,16 @@ class TraceDebugValuesAbiTest {
             assertTrue(out.contains("\"resolvedOrdinal\":2"), "out: $out")
             assertTrue(out.contains("\"phase\""), "out: $out")
             assertTrue(out.contains("\"nodeStatus\""), "out: $out")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `eventPriority maps event types through the real mapper`() {
+    fun `eventPriority maps event types through the real mapper`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -43,13 +49,16 @@ class TraceDebugValuesAbiTest {
             assertTrue(out.contains("\"priority\":\"CRITICAL\""), "out: $out")
             val out2 = normalize("""{"op":"eventPriority","eventTypeName":"PIPE_START"}""")
             assertTrue(out2.contains("\"priority\":\"STANDARD\""), "out: $out2")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `tracingBuilder builds a real TraceConfig through the fluent API`() {
+    fun `tracingBuilder builds a real TraceConfig through the fluent API`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -65,13 +74,16 @@ class TraceDebugValuesAbiTest {
             assertTrue(out.contains("\"includeContext\":false"), "out: $out")
             assertTrue(out.contains("\"includeMetadata\":true"), "out: $out")
             assertTrue(out.contains("\"mergeSplitterTraces\":true"), "out: $out")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `mapEventsToNodes groups events into visual nodes`() {
+    fun `mapEventsToNodes groups events into visual nodes`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -86,13 +98,16 @@ class TraceDebugValuesAbiTest {
             val failEvents = """[{"id":"e1","timestamp":1,"pipeId":"p1","pipeName":"MyPipe","eventType":"PIPE_FAILURE","phase":"POST_PROCESSING"}]"""
             val out2 = normalize("""{"op":"mapEventsToNodes","events":$failEvents}""")
             assertTrue(out2.contains("\"status\":\"FAILURE\""), "out: $out2")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `renderVisual renders events through the TraceVisualizer renderers`() {
+    fun `renderVisual renders events through the TraceVisualizer renderers`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -100,15 +115,18 @@ class TraceDebugValuesAbiTest {
                 {"id":"e1","timestamp":1,"pipeId":"p1","pipeName":"MyPipe","eventType":"PIPE_START","phase":"INITIALIZATION"},
                 {"id":"e2","timestamp":2,"pipeId":"p1","pipeName":"MyPipe","eventType":"PIPE_SUCCESS","phase":"POST_PROCESSING"}
             ]"""
-            for (renderer in listOf("flowChart", "timeline", "console", "markdown", "html")) {
+            for(renderer in listOf("flowChart", "timeline", "console", "markdown", "html"))
+            {
                 val out = normalize("""{"op":"renderVisual","renderer":"$renderer","events":$events}""")
-                val renderedMarker = when (renderer) {
+                val renderedMarker = when(renderer)
+                {
                     "flowChart" -> "Pipeline Flow Chart"
                     "timeline" -> "Execution Timeline"
                     "console" -> "TPipe Execution Trace"
                     "markdown" -> "TPipe Trace Report"
                     else -> "<"
                 }
+
                 assertTrue(out.contains("\"renderer\":\"$renderer\""), "out: $out")
                 assertTrue(out.contains("\"renderedLength\":"), "out: $out")
                 assertTrue(out.contains(renderedMarker), "renderer $renderer should emit: $out")
@@ -118,13 +136,16 @@ class TraceDebugValuesAbiTest {
             val rc = NativeBridge.traceDebugValuesNormalize(
                 """{"op":"renderVisual","renderer":"nope","events":$events}""".toByteArray(Charsets.UTF_8), null, q)
             assertEquals(-1, rc, "unknown renderer should be rejected")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `resolveNodeKey returns the stable grouping key`() {
+    fun `resolveNodeKey returns the stable grouping key`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -132,13 +153,16 @@ class TraceDebugValuesAbiTest {
             val out = normalize("""{"op":"resolveNodeKey","event":$event}""")
             assertTrue(out.contains("\"pipeName\":\"MyPipe\""), "out: $out")
             assertTrue(out.contains("\"nodeKey\":"), "out: $out")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `pumpStationEnums enumerates the three PumpStation enums with ordinal resolution`() {
+    fun `pumpStationEnums enumerates the three PumpStation enums with ordinal resolution`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -155,13 +179,16 @@ class TraceDebugValuesAbiTest {
             assertTrue(out.contains("[\"Prefix\",\"BeforeHistory\",\"AfterHistory\",\"Suffix\"]"), "out: $out")
             val out2 = normalize("""{"op":"pumpStationEnums"}""")
             assertTrue(out2.contains("\"resolvedOrdinal\":null"), "out: $out2")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `interactivityJavaScript generates the page script through the real generator`() {
+    fun `interactivityJavaScript generates the page script through the real generator`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -183,7 +210,9 @@ class TraceDebugValuesAbiTest {
             val rc = NativeBridge.traceDebugValuesNormalize(
                 """{"op":"interactivityJavaScript","nodes":[{"pipeName":"x"}]}""".toByteArray(Charsets.UTF_8), null, q)
             assertEquals(-1, rc, "missing nodeId should be rejected")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

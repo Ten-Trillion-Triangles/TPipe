@@ -17,8 +17,10 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * (known singletons + SdkUnknown fallback), smithy Instant round-trips, and
  * the three derived failure booleans.
  */
-class AgentCoreRegistryBatchGetAbiTest {
-    private fun readJson(doc: String): String {
+class AgentCoreRegistryBatchGetAbiTest
+{
+    private fun readJson(doc: String): String
+    {
         val size = intArrayOf(0)
         val bytes = doc.toByteArray(Charsets.UTF_8)
         val queryStatus = NativeBridge.agentCoreRegistryBatchGetNormalize(bytes, null, size)
@@ -28,7 +30,8 @@ class AgentCoreRegistryBatchGetAbiTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun reject(doc: String, expected: Int) {
+    private fun reject(doc: String, expected: Int)
+    {
         val size = intArrayOf(0)
         assertEquals(expected, NativeBridge.agentCoreRegistryBatchGetNormalize(doc.toByteArray(Charsets.UTF_8), null, size), "expected $expected for: $doc")
     }
@@ -36,7 +39,8 @@ class AgentCoreRegistryBatchGetAbiTest {
     private fun parse(doc: String) = Json.parseToJsonElement(doc).jsonObject
 
     @Test
-    fun emptyDocumentYieldsCompleteFailureFalse() {
+    fun emptyDocumentYieldsCompleteFailureFalse()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = parse(readJson("{}"))
         assertTrue(out["records"]!!.jsonArray.isEmpty(), "omitted records must stay empty: $out")
@@ -47,7 +51,8 @@ class AgentCoreRegistryBatchGetAbiTest {
     }
 
     @Test
-    fun recordsAndErrorsRoundTripWithSealedEnums() {
+    fun recordsAndErrorsRoundTripWithSealedEnums()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val doc = """
             {"records":[
@@ -87,7 +92,8 @@ class AgentCoreRegistryBatchGetAbiTest {
     }
 
     @Test
-    fun errorsOnlyYieldsCompleteFailure() {
+    fun errorsOnlyYieldsCompleteFailure()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = parse(readJson("""{"records":[],"errors":[{"recordId":"r9","registryId":"reg-1","errorCode":"AccessDenied"}]}"""))
         assertTrue(out["isCompleteFailure"]!!.jsonPrimitive.boolean, "no records with errors: completeFailure")
@@ -97,14 +103,16 @@ class AgentCoreRegistryBatchGetAbiTest {
     }
 
     @Test
-    fun nullDocumentRejectsWithNullArgument() {
+    fun nullDocumentRejectsWithNullArgument()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(-3, NativeBridge.agentCoreRegistryBatchGetNormalize(null, null, size), "null document must reject with NULL_ARGUMENT")
     }
 
     @Test
-    fun malformedRecordTypeRejectsWithRouteError() {
+    fun malformedRecordTypeRejectsWithRouteError()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         reject("""{"records":[{"recordId":"r1","createdAt":123}]}""", -1)
     }

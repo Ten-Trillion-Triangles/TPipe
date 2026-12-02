@@ -6,9 +6,11 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-class GenericOpenAIPipeReleaseKindAbiTest {
+class GenericOpenAIPipeReleaseKindAbiTest
+{
     @Test
-    fun `generic OpenAI release rejects and preserves unrelated pipeline handle`() {
+    fun `generic OpenAI release rejects and preserves unrelated pipeline handle`()
+    {
         TpipeNative.init(null)
         val pipeline = Pipeline()
         val handle = HandleRegistry.allocate(HandleKind.PIPELINE, pipeline)
@@ -20,10 +22,14 @@ class GenericOpenAIPipeReleaseKindAbiTest {
             assertSame(pipeline, entry?.target)
             assertEquals(HandleKind.PIPELINE, entry?.kind)
             assertEquals(0, NativeBridge.releasePipeline(handle))
-        } finally {
-            if (HandleRegistry.lookup(handle) != null) {
+        }
+
+        finally {
+            if(HandleRegistry.lookup(handle) != null)
+            {
                 NativeBridge.releasePipeline(handle)
             }
+
             TpipeNative.shutdown()
         }
     }

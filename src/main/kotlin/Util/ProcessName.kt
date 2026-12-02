@@ -63,6 +63,7 @@ object ProcessName {
             val capacity = argv0Capacity ?: findContiguousCapacity(nameSegment).also {
                 argv0Capacity = it
             }
+
             if (capacity < sanitized.length.toLong()) {
                 return@runCatching false
             }
@@ -84,21 +85,26 @@ object ProcessName {
     fun currentLabel(): String? = lastAppliedLabel
 
     /** Capture the current process label so a failed transactional init can restore it. */
-    fun snapshot(): String? {
+    fun snapshot(): String?
+    {
         lastAppliedLabel?.let { return it }
         return runCatching {
             val segment = readProgramInvocationNameSegment() ?: return@runCatching null
-            if (argv0Capacity == null) {
+            if(argv0Capacity == null)
+            {
                 argv0Capacity = findContiguousCapacity(segment)
             }
+
             val bytes = ByteArray(4096)
             var length = 0
-            while (length < bytes.size) {
+            while(length < bytes.size)
+            {
                 val value = segment.get(ValueLayout.JAVA_BYTE, length.toLong())
-                if (value.toInt() == 0) break
+                if(value.toInt() == 0) break
                 bytes[length++] = value
             }
-            if (length == 0) null else String(bytes, 0, length, Charsets.UTF_8)
+
+            if(length == 0) null else String(bytes, 0, length, Charsets.UTF_8)
         }.getOrNull()
     }
 

@@ -57,9 +57,11 @@ class PumpStationSteeringDslTest
             path("noop") {
                 setExecutionFunction { content, _, _, _ -> content }
             }
+
             steeringPolicy {
                 targetMode = PumpStationControlTargetMode.Local
             }
+
             interruptPolicy {
                 targetMode = PumpStationControlTargetMode.Local
             }

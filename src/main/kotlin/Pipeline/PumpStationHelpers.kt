@@ -1119,9 +1119,9 @@ internal fun PumpStation.buildUserMessageForTurn(): String = buildUserMessageFor
 
 internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory): String
 {
-    val originalInputPrefix = taskState.originalInput?.text.orEmpty().let { if (it.isNotBlank()) "$it\n\n" else "" }
-    val summaryPrefix = if (turnSummary.isNotBlank()) "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n" else ""
-    val phaseQuestion = when (taskState.phase)
+    val originalInputPrefix = taskState.originalInput?.text.orEmpty().let { if(it.isNotBlank()) "$it\n\n" else "" }
+    val summaryPrefix = if(turnSummary.isNotBlank()) "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n" else ""
+    val phaseQuestion = when(taskState.phase)
     {
         PumpStationPhase.Judge -> "Is the task complete? Decide based on the conversation history."
         PumpStationPhase.Dispatch -> "Select the next path to invoke."

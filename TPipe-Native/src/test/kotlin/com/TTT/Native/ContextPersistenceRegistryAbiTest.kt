@@ -21,14 +21,17 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
-class ContextPersistenceRegistryAbiTest {
+class ContextPersistenceRegistryAbiTest
+{
     @AfterEach
-    fun clearBackend() {
+    fun clearBackend()
+    {
         ContextPersistenceRegistry.clear()
     }
 
     @Test
-    fun `native persistence registry routes are exported`() {
+    fun `native persistence registry routes are exported`()
+    {
         assumeTrue(TpipeAbiFeatures.MEMORY, "the memory feature group is disabled")
         val requiredEntrypoints = setOf(
             "TPipe_ContextPersistenceRegistry_setBackendCallback",
@@ -49,7 +52,8 @@ class ContextPersistenceRegistryAbiTest {
     }
 
     @Test
-    fun `native backend exposes only opted in optional capabilities`() {
+    fun `native backend exposes only opted in optional capabilities`()
+    {
         val baseOnly = createNativeContextPersistenceBackend("native", 51L, capabilities = 0) { _, _ -> null }
         assertTrue(baseOnly !is ContextResourceMetadataBackend)
         assertTrue(baseOnly !is ContextQueryBackend)
@@ -76,7 +80,8 @@ class ContextPersistenceRegistryAbiTest {
     }
 
     @Test
-    fun `callback registration exposes id and native cleanup preserves jvm backend`() {
+    fun `callback registration exposes id and native cleanup preserves jvm backend`()
+    {
         assumeTrue(TpipeAbiFeatures.MEMORY, "the memory feature group is disabled")
         val arena = Arena.ofShared()
         val callbackHandle = MethodHandles.lookup().findStatic(
@@ -126,7 +131,9 @@ class ContextPersistenceRegistryAbiTest {
 
             assertEquals(0, NativeBridge.contextPersistenceRegistryClearBackend())
             assertEquals("null", readBackendId())
-        } finally {
+        }
+
+        finally {
             ContextPersistenceRegistry.clear()
             CallbackRegistry.release(token)
             arena.close()
@@ -134,7 +141,8 @@ class ContextPersistenceRegistryAbiTest {
     }
 
     @Test
-    fun `registry cleanup does not clear a concurrently replaced backend`() {
+    fun `registry cleanup does not clear a concurrently replaced backend`()
+    {
         val nativeBackend = NativeContextPersistenceBackend("native", 41L) { _, _ -> null }
         val replacement = JvmOwnedContextPersistenceBackend()
         ContextPersistenceRegistry.set(nativeBackend)
@@ -144,14 +152,16 @@ class ContextPersistenceRegistryAbiTest {
         assertSame(replacement, ContextPersistenceRegistry.get())
     }
 
-    private fun readBackendId(): String {
+    private fun readBackendId(): String
+    {
         val output = ByteArray(128)
         val size = intArrayOf(output.size)
         assertEquals(0, NativeBridge.contextPersistenceRegistryGetBackendIdJson(output, size))
         return output.toString(Charsets.UTF_8).trimEnd('\u0000')
     }
 
-    private class JvmOwnedContextPersistenceBackend : ContextPersistenceBackend {
+    private class JvmOwnedContextPersistenceBackend : ContextPersistenceBackend
+    {
         override val id: String = "jvm-owned"
         override suspend fun getContextWindow(key: String): ContextWindow? = null
         override suspend fun putContextWindow(key: String, window: ContextWindow) = Unit
@@ -164,7 +174,8 @@ class ContextPersistenceRegistryAbiTest {
     }
 }
 
-private object ContextPersistenceRegistryAbiTestSupport {
+private object ContextPersistenceRegistryAbiTestSupport
+{
     @JvmStatic
     fun nullStringCallback(userData: Long, request: MemorySegment, requestLength: Long): MemorySegment = MemorySegment.NULL
 }

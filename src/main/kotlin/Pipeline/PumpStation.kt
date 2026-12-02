@@ -419,6 +419,7 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
         val toolsRequest = content.tools.takeIf {
             it.tPipeContextOptions.functionName.isNotBlank()
         }
+
         return toolsRequest ?: extractJson<PcPRequest>(content.text)
     }
 
@@ -662,10 +663,11 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
     internal suspend fun abortOwnedAgentRecursive(visited: MutableSet<PumpStation>)
     {
         val agent = internalAgent ?: return
-        if (agent is PumpStation)
+        if(agent is PumpStation)
         {
             agent.abortRecursiveInternal(visited)
         }
+
         else
         {
             agent.abortRecursive()
@@ -691,7 +693,7 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
         function: (suspend (content: MultimodalContent, stationRef: PumpStation, turnHistory: ConverseHistory?, turnSummary: String) -> MultimodalContent)?,
     )
     {
-        if (executionFunction == null && function != null)
+        if(executionFunction == null && function != null)
         {
             executionFunction = function
         }
@@ -706,7 +708,7 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
         function: (suspend (PumpStation) -> P2PInterface)?,
     )
     {
-        if (agentBuilderFunction == null && function != null)
+        if(agentBuilderFunction == null && function != null)
         {
             agentBuilderFunction = {
                 val station = parentInterface as? PumpStation
@@ -2659,11 +2661,12 @@ private fun pathKey(name: String): String = name.lowercase()
     internal fun setNativeRevealWhenCallback(predicate: ReservePathRevealPredicate?)
     {
         nativeRevealWhenCallback = predicate
-        for (path in pathList.values)
+        for(path in pathList.values)
         {
             path.setNativeRevealWhen(predicate)
         }
-        for (path in reservePaths.values)
+
+        for(path in reservePaths.values)
         {
             path.setNativeRevealWhen(predicate)
         }
@@ -2678,11 +2681,12 @@ private fun pathKey(name: String): String = name.lowercase()
     )
     {
         nativeOutputCaptureFunction = function
-        for (path in pathList.values)
+        for(path in pathList.values)
         {
             path.setNativeOutputCaptureFunction(function)
         }
-        for (path in reservePaths.values)
+
+        for(path in reservePaths.values)
         {
             path.setNativeOutputCaptureFunction(function)
         }
@@ -3297,11 +3301,11 @@ private fun pathKey(name: String): String = name.lowercase()
             implementationPlanLifecycleGuard.beginExecution()
             try
             {
-                if (!harnessIsReady) P2PInit()
+                if(!harnessIsReady) P2PInit()
                 runPreInitPhase(content)
                 val trip = runHarnessLoop()
                 val result = runFinalizationPhase()
-                if (trip != null) throw trip
+                if(trip != null) throw trip
                 return result
             }
             finally
@@ -3450,7 +3454,7 @@ private fun pathKey(name: String): String = name.lowercase()
         goalAgent?.clearStreamingCallbacksRecursive()
         preInitAgent?.clearStreamingCallbacksRecursive()
         pathSafetyAgent?.clearStreamingCallbacksRecursive()
-        for (slot in additionalHarnessAgentSlots)
+        for(slot in additionalHarnessAgentSlots)
         {
             slot.agent?.clearStreamingCallbacksRecursive()
         }
@@ -3512,7 +3516,7 @@ private fun pathKey(name: String): String = name.lowercase()
         abort(goalAgent)
         abort(preInitAgent)
         abort(pathSafetyAgent)
-        for (slot in additionalHarnessAgentSlots) abort(slot.agent)
+        for(slot in additionalHarnessAgentSlots) abort(slot.agent)
         pathList.values.forEach { it.abortOwnedAgentRecursive(visited) }
         reservePaths.values.forEach { it.abortOwnedAgentRecursive(visited) }
         activeForegroundChild.get()?.station?.abortRecursiveInternal(visited)

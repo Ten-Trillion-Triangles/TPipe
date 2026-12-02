@@ -27,13 +27,15 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
-class NativeContextPersistenceBackendTest {
+class NativeContextPersistenceBackendTest
+{
     @Test
     fun `all provider-neutral operations cross the callback with exact values`() = runBlocking {
         val contextWindow = ContextWindow().apply {
             contextElements += "persisted C page"
             version = 17L
         }
+
         val todoList = TodoList(
             tasks = TodoTaskArray(mutableListOf(TodoListTask(4, "C-backed task", isComplete = true))),
             version = 9L,
@@ -43,7 +45,7 @@ class NativeContextPersistenceBackendTest {
             assertEquals(91L, token)
             val parsed = Json.parseToJsonElement(request).jsonObject
             requests += parsed
-            val result = when (parsed.getValue("operation").let { (it as JsonPrimitive).content }) {
+            val result = when(parsed.getValue("operation").let { (it as JsonPrimitive).content }) {
                 "getContextWindow" -> Json.parseToJsonElement(serialize(contextWindow))
                 "putContextWindow", "putTodoList" -> JsonNull
                 "deleteContextWindow" -> JsonPrimitive(true)
@@ -53,6 +55,7 @@ class NativeContextPersistenceBackendTest {
                 "listTodoListKeys" -> JsonArray(listOf(JsonPrimitive("todo/key")))
                 else -> error("Unexpected operation: $parsed")
             }
+
             buildJsonObject {
                 put("ok", true)
                 put("result", result)
@@ -92,12 +95,14 @@ class NativeContextPersistenceBackendTest {
     fun `missing values deletes and empty key lists remain distinct`() = runBlocking {
         val backend = NativeContextPersistenceBackend("c-host", 92L) { _, request ->
             val operation = (Json.parseToJsonElement(request).jsonObject.getValue("operation") as JsonPrimitive).content
-            val result = when (operation) {
+            val result = when(operation)
+            {
                 "getContextWindow", "getTodoList" -> JsonNull
                 "deleteContextWindow", "deleteTodoList" -> JsonPrimitive(false)
                 "listContextWindowKeys", "listTodoListKeys" -> JsonArray(emptyList())
                 else -> JsonNull
             }
+
             buildJsonObject {
                 put("ok", true)
                 put("result", result)
@@ -134,7 +139,8 @@ class NativeContextPersistenceBackendTest {
             val parsed = Json.parseToJsonElement(request).jsonObject
             requests += parsed
             val operation = (parsed.getValue("operation") as JsonPrimitive).content
-            val result = when (operation) {
+            val result = when(operation)
+            {
                 "getResourceMetadata" -> Json.parseToJsonElement(serialize(metadata))
                 "putResourceMetadata", "addLock" -> JsonNull
                 "deleteResourceMetadata", "removeLock" -> JsonPrimitive(true)
@@ -147,11 +153,13 @@ class NativeContextPersistenceBackendTest {
                 "simulateLorebookTrigger" -> JsonArray(listOf(JsonPrimitive("Lore-Key")))
                 else -> error("Unexpected operation: $parsed")
             }
+
             buildJsonObject {
                 put("ok", true)
                 put("result", result)
             }.toString()
         }
+
         val metadataBackend = backend as ContextResourceMetadataBackend
         val lockBackend = backend as ContextLockBackend
         val queryBackend = backend as ContextQueryBackend
@@ -205,6 +213,7 @@ class NativeContextPersistenceBackendTest {
                 put("result", existsResponse)
             }.toString()
         }
+
         val metadataBackend = backend as ContextResourceMetadataBackend
 
         assertEquals(null, metadataBackend.resourceExists(ContextResourceKind.CONTEXT_WINDOW, "page/key"))
@@ -215,7 +224,8 @@ class NativeContextPersistenceBackendTest {
     }
 
     @Test
-    fun `callback absence malformed results and backend errors throw`() {
+    fun `callback absence malformed results and backend errors throw`()
+    {
         val callbacks = listOf<(Long, String) -> String?>(
             { _, _ -> null },
             { _, _ -> "not-json" },
@@ -233,6 +243,7 @@ class NativeContextPersistenceBackendTest {
         val invalidDelete = NativeContextPersistenceBackend("c-host", 99L) { _, _ ->
             "{\"ok\":true,\"result\":null}"
         }
+
         assertThrows(IllegalStateException::class.java) {
             runBlocking { invalidDelete.deleteTodoList("key") }
         }

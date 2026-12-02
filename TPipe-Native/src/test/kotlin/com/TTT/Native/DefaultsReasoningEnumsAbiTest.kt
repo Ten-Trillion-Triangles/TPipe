@@ -11,8 +11,10 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * the C side can round-trip enum values without knowing the ordinal in
  * advance.
  */
-class DefaultsReasoningEnumsAbiTest {
-    private fun readJson(doc: String): String {
+class DefaultsReasoningEnumsAbiTest
+{
+    private fun readJson(doc: String): String
+    {
         val size = intArrayOf(0)
         val bytes = doc.toByteArray(Charsets.UTF_8)
         val queryStatus = NativeBridge.defaultsReasoningEnumsNormalize(bytes, null, size)
@@ -23,7 +25,8 @@ class DefaultsReasoningEnumsAbiTest {
     }
 
     @Test
-    fun enumeratesAllFourReasoningEnums() {
+    fun enumeratesAllFourReasoningEnums()
+    {
         assumeTrue(TpipeAbiFeature.REASONING, "Reasoning feature group is disabled")
         val out = readJson("{}")
         assertTrue(out.contains("\"method\""), "the method enum must be enumerated: $out")
@@ -36,7 +39,8 @@ class DefaultsReasoningEnumsAbiTest {
     }
 
     @Test
-    fun resolvesSuppliedNamesToOrdinals() {
+    fun resolvesSuppliedNamesToOrdinals()
+    {
         assumeTrue(TpipeAbiFeature.REASONING, "Reasoning feature group is disabled")
         val out = readJson("""{"method":"ChainOfDraft","depth":"High","duration":"Long","injector":"AsContext"}""")
         assertTrue(out.contains("\"resolvedOrdinal\":6"), "ChainOfDraft is ordinal 6: $out")
@@ -50,7 +54,8 @@ class DefaultsReasoningEnumsAbiTest {
     }
 
     @Test
-    fun unknownNamesFallBackToNull() {
+    fun unknownNamesFallBackToNull()
+    {
         assumeTrue(TpipeAbiFeature.REASONING, "Reasoning feature group is disabled")
         val out = readJson("""{"method":"Nope"}""")
         val methodBlock = out.substringAfter("\"method\":{").substringBefore("},\"injector\"")
@@ -59,7 +64,8 @@ class DefaultsReasoningEnumsAbiTest {
     }
 
     @Test
-    fun rejectsNullDocuments() {
+    fun rejectsNullDocuments()
+    {
         assumeTrue(TpipeAbiFeature.REASONING, "Reasoning feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(-3, NativeBridge.defaultsReasoningEnumsNormalize(null, null, size), "a null document must reject with NULL_ARGUMENT")

@@ -90,23 +90,27 @@ class StreamingCallbackManagerAbiTest
                 assertEquals(listOf(0xCAFEL, 0xBEEFL), completionCallbackUserData.toList())
             }
         }
+
         finally
         {
-            if (!managerHandle.isNull)
+            if(!managerHandle.isNull)
             {
                 NativeBridge.streamingCallbackManagerClearCompleteCallbacks(managerHandle)
                 NativeBridge.releaseStreamingCallbackManager(managerHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 NativeBridge.releaseStreamingCallbackBinding(callbackToken)
                 CallbackRegistry.release(callbackToken)
             }
-            if (distinctCallbackToken != 0L)
+
+            if(distinctCallbackToken != 0L)
             {
                 NativeBridge.releaseStreamingCallbackBinding(distinctCallbackToken)
                 CallbackRegistry.release(distinctCallbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -142,20 +146,24 @@ class StreamingCallbackManagerAbiTest
 
             assertSame(boundErrorCallback, manager.onError)
         }
+
         finally
         {
-            if (!managerHandle.isNull)
+            if(!managerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(managerHandle)
             }
-            if (!pipeHandle.isNull)
+
+            if(!pipeHandle.isNull)
             {
                 NativeBridge.releasePipe(pipeHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -194,20 +202,24 @@ class StreamingCallbackManagerAbiTest
             pipeHandle = TpipeHandle.NULL
             assertNull(manager.onError)
         }
+
         finally
         {
-            if (!managerHandle.isNull)
+            if(!managerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(managerHandle)
             }
-            if (!pipeHandle.isNull)
+
+            if(!pipeHandle.isNull)
             {
                 NativeBridge.releasePipe(pipeHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -228,6 +240,7 @@ class StreamingCallbackManagerAbiTest
             val generationField = HandleRegistry::class.java.getDeclaredField("generation").apply {
                 isAccessible = true
             }
+
             registryGeneration = generationField.get(HandleRegistry) as AtomicInteger
             originalGeneration = registryGeneration.get()
             registryGeneration.set(1 shl (TpipeHandle.GENERATION_BITS - 1))
@@ -252,24 +265,29 @@ class StreamingCallbackManagerAbiTest
             managerHandle = TpipeHandle.NULL
             assertSame(boundErrorCallback, manager.onError)
         }
+
         finally
         {
-            if (!managerHandle.isNull)
+            if(!managerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(managerHandle)
             }
-            if (!pipeHandle.isNull)
+
+            if(!pipeHandle.isNull)
             {
                 NativeBridge.releasePipe(pipeHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
-            if (registryGeneration != null && originalGeneration != null)
+
+            if(registryGeneration != null && originalGeneration != null)
             {
                 registryGeneration.set(originalGeneration)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -307,16 +325,19 @@ class StreamingCallbackManagerAbiTest
             managerHandle = TpipeHandle.NULL
             assertSame(latestJvmCallback, manager.onError)
         }
+
         finally
         {
-            if (!managerHandle.isNull)
+            if(!managerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(managerHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -346,16 +367,19 @@ class StreamingCallbackManagerAbiTest
             managerHandle = TpipeHandle.NULL
             assertSame(laterJvmCallback, manager.onError)
         }
+
         finally
         {
-            if (!managerHandle.isNull)
+            if(!managerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(managerHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -418,25 +442,29 @@ class StreamingCallbackManagerAbiTest
                     managerHandle = TpipeHandle.NULL
                     assertNull(manager.onError, provider.name)
                 }
+
                 finally
                 {
-                    if (!managerHandle.isNull)
+                    if(!managerHandle.isNull)
                     {
                         NativeBridge.releaseStreamingCallbackManager(managerHandle)
                     }
-                    if (!pipeHandle.isNull)
+
+                    if(!pipeHandle.isNull)
                     {
                         provider.release(pipeHandle)
                     }
                 }
             }
         }
+
         finally
         {
-            if (callbackToken != 0L)
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -473,20 +501,24 @@ class StreamingCallbackManagerAbiTest
             managerHandle = TpipeHandle.NULL
             assertSame(null, manager.onError)
         }
+
         finally
         {
-            if (!managerHandle.isNull)
+            if(!managerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(managerHandle)
             }
-            if (!pipeHandle.isNull)
+
+            if(!pipeHandle.isNull)
             {
                 NativeBridge.releasePipe(pipeHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -517,16 +549,19 @@ class StreamingCallbackManagerAbiTest
             managerHandle = TpipeHandle.NULL
             assertSame(originalErrorCallback, manager.onError)
         }
+
         finally
         {
-            if (!managerHandle.isNull)
+            if(!managerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(managerHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -579,30 +614,36 @@ class StreamingCallbackManagerAbiTest
             assertEquals(1, manager.executionMode.ordinal)
             assertSame(boundErrorCallback, manager.onError)
         }
+
         finally
         {
-            if (!managerHandle.isNull)
+            if(!managerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(managerHandle)
             }
-            if (!pipeHandle.isNull)
+
+            if(!pipeHandle.isNull)
             {
                 NativeBridge.releasePipe(pipeHandle)
             }
-            if (chunkToken != 0L)
+
+            if(chunkToken != 0L)
             {
                 NativeBridge.releaseStreamingCallbackBinding(chunkToken)
                 CallbackRegistry.release(chunkToken)
             }
-            if (completeToken != 0L)
+
+            if(completeToken != 0L)
             {
                 NativeBridge.releaseStreamingCallbackBinding(completeToken)
                 CallbackRegistry.release(completeToken)
             }
-            if (errorToken != 0L)
+
+            if(errorToken != 0L)
             {
                 CallbackRegistry.release(errorToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -646,20 +687,24 @@ class StreamingCallbackManagerAbiTest
             assertSame(copiedJvmCallback, targetManager.onError)
             assertTrue(targetManager.onError !== previousTargetCallback)
         }
+
         finally
         {
-            if (!sourceManagerHandle.isNull)
+            if(!sourceManagerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(sourceManagerHandle)
             }
-            if (!pipeHandle.isNull)
+
+            if(!pipeHandle.isNull)
             {
                 NativeBridge.releasePipe(pipeHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
@@ -699,26 +744,29 @@ class StreamingCallbackManagerAbiTest
             pipeHandle = TpipeHandle.NULL
             assertSame(previousTargetCallback, targetManager.onError)
         }
+
         finally
         {
-            if (!sourceManagerHandle.isNull)
+            if(!sourceManagerHandle.isNull)
             {
                 NativeBridge.releaseStreamingCallbackManager(sourceManagerHandle)
             }
-            if (!pipeHandle.isNull)
+
+            if(!pipeHandle.isNull)
             {
                 NativeBridge.releasePipe(pipeHandle)
             }
-            if (callbackToken != 0L)
+
+            if(callbackToken != 0L)
             {
                 CallbackRegistry.release(callbackToken)
             }
+
             TpipeNative.shutdown()
         }
     }
 
-    companion object
-    {
+    companion object {
         private val firstCompletionCallbackCount = AtomicInteger(0)
         private val secondCompletionCallbackCount = AtomicInteger(0)
         private val completionCallbackUserData = CopyOnWriteArrayList<Long>()
@@ -728,7 +776,7 @@ class StreamingCallbackManagerAbiTest
         fun onStreamingComplete(userData: Long)
         {
             completionCallbackUserData.add(userData)
-            when (userData)
+            when(userData)
             {
                 0xCAFEL -> firstCompletionCallbackCount.incrementAndGet()
                 0xBEEFL -> secondCompletionCallbackCount.incrementAndGet()

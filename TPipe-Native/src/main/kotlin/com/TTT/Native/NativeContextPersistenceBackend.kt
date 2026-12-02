@@ -23,7 +23,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /** Optional persistence capabilities a native host can explicitly enable. */
-internal object NativeContextPersistenceCapabilities {
+internal object NativeContextPersistenceCapabilities
+{
     const val RESOURCE_METADATA: Int = 1
     const val QUERY: Int = 2
     const val LOCK: Int = 4
@@ -31,7 +32,8 @@ internal object NativeContextPersistenceCapabilities {
 }
 
 /** Marker used to remove only an ABI-installed backend during native shutdown. */
-internal interface NativeContextPersistenceBackendBinding {
+internal interface NativeContextPersistenceBackendBinding
+{
     val callbackToken: Long
 }
 
@@ -42,7 +44,8 @@ internal interface NativeContextPersistenceBackendBinding {
  */
 internal open class NativeContextPersistenceBackend internal constructor(
     protected val protocol: NativePersistenceCallbackProtocol,
-) : ContextPersistenceBackend, NativeContextPersistenceBackendBinding {
+) : ContextPersistenceBackend, NativeContextPersistenceBackendBinding
+{
     internal constructor(
         id: String,
         callbackToken: Long,
@@ -72,12 +75,15 @@ internal fun createNativeContextPersistenceBackend(
     dispatch: (Long, String) -> String? = { token, request ->
         NativeCallbackDispatcher.fireStringString(token, request)
     },
-): ContextPersistenceBackend {
+): ContextPersistenceBackend
+{
     require(capabilities and NativeContextPersistenceCapabilities.ALL.inv() == 0) {
         "Unknown native persistence backend capability bits: $capabilities"
     }
+
     val protocol = NativePersistenceCallbackProtocol(id, callbackToken, dispatch)
-    return when (capabilities) {
+    return when(capabilities)
+    {
         0 -> NativeContextPersistenceBackend(protocol)
         NativeContextPersistenceCapabilities.RESOURCE_METADATA -> NativePersistenceMetadataBackend(protocol)
         NativeContextPersistenceCapabilities.QUERY -> NativePersistenceQueryBackend(protocol)
@@ -128,11 +134,13 @@ internal class NativePersistenceCallbackProtocol(
     override val id: String,
     val callbackToken: Long,
     private val dispatch: (Long, String) -> String?,
-) : ContextPersistenceBackend, ContextResourceMetadataBackend, ContextQueryBackend, ContextLockBackend {
+) : ContextPersistenceBackend, ContextResourceMetadataBackend, ContextQueryBackend, ContextLockBackend
+{
     override suspend fun getContextWindow(key: String): ContextWindow? =
         decodeNullable("getContextWindow", invoke("getContextWindow", key))
 
-    override suspend fun putContextWindow(key: String, window: ContextWindow) {
+    override suspend fun putContextWindow(key: String, window: ContextWindow)
+    {
         requireVoidResult("putContextWindow", invoke("putContextWindow", key, encode(window)))
     }
 
@@ -145,7 +153,8 @@ internal class NativePersistenceCallbackProtocol(
     override suspend fun getTodoList(key: String): TodoList? =
         decodeNullable("getTodoList", invoke("getTodoList", key))
 
-    override suspend fun putTodoList(key: String, todoList: TodoList) {
+    override suspend fun putTodoList(key: String, todoList: TodoList)
+    {
         requireVoidResult("putTodoList", invoke("putTodoList", key, encode(todoList)))
     }
 
@@ -163,7 +172,8 @@ internal class NativePersistenceCallbackProtocol(
         invoke("getResourceMetadata", key, fields = mapOf("kind" to JsonPrimitive(kind.name))),
     )
 
-    override suspend fun putResourceMetadata(kind: ContextResourceKind, key: String, metadata: ContextResourceMetadata) {
+    override suspend fun putResourceMetadata(kind: ContextResourceKind, key: String, metadata: ContextResourceMetadata)
+    {
         requireVoidResult(
             "putResourceMetadata",
             invoke(
@@ -180,9 +190,10 @@ internal class NativePersistenceCallbackProtocol(
         invoke("deleteResourceMetadata", key, fields = mapOf("kind" to JsonPrimitive(kind.name))),
     )
 
-    override suspend fun resourceExists(kind: ContextResourceKind, key: String): Boolean? {
+    override suspend fun resourceExists(kind: ContextResourceKind, key: String): Boolean?
+    {
         val result = invoke("resourceExists", key, fields = mapOf("kind" to JsonPrimitive(kind.name)))
-        return if (result == JsonNull) null else decodeBoolean("resourceExists", result)
+        return if(result == JsonNull) null else decodeBoolean("resourceExists", result)
     }
 
     override suspend fun queryLorebook(
@@ -219,7 +230,8 @@ internal class NativePersistenceCallbackProtocol(
     override suspend fun isPageLocked(pageKey: String): Boolean =
         decodeBoolean("isPageLocked", invoke("isPageLocked", pageKey))
 
-    override suspend fun addLock(request: LockRequest) {
+    override suspend fun addLock(request: LockRequest)
+    {
         requireVoidResult("addLock", invoke("addLock", fields = mapOf("request" to encode(request))))
     }
 
@@ -235,61 +247,77 @@ internal class NativePersistenceCallbackProtocol(
         key: String? = null,
         value: JsonElement? = null,
         fields: Map<String, JsonElement> = emptyMap(),
-    ): JsonElement {
+    ): JsonElement
+    {
         val request = buildJsonObject {
             put("operation", JsonPrimitive(operation))
             key?.let { put("key", JsonPrimitive(it)) }
             value?.let { put("value", it) }
             fields.forEach { (name, fieldValue) -> put(name, fieldValue) }
         }
+
         val response = dispatch(callbackToken, request.toString())
             ?: throw IllegalStateException("C persistence callback for '$id' returned null during $operation")
         val envelope = try {
             Json.parseToJsonElement(response).jsonObject
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             throw IllegalStateException("C persistence callback for '$id' returned invalid JSON during $operation", t)
         }
+
         val ok = (envelope["ok"] as? JsonPrimitive)
             ?.takeUnless { it.isString }
             ?.booleanOrNull
             ?: throw IllegalStateException("C persistence callback for '$id' omitted boolean 'ok' during $operation")
-        if (!ok) {
+        if(!ok)
+        {
             val message = (envelope["error"] as? JsonPrimitive)
                 ?.takeIf { it.isString }
                 ?.content
                 ?: throw IllegalStateException("C persistence callback for '$id' failed without a string 'error' during $operation")
             throw IllegalStateException("C persistence backend '$id' failed during $operation: $message")
         }
+
         return envelope["result"]
             ?: throw IllegalStateException("C persistence callback for '$id' omitted 'result' during $operation")
     }
 
-    private inline fun <reified T : Any> encode(value: T, encodeDefaults: Boolean = false): JsonElement {
+    private inline fun <reified T : Any> encode(value: T, encodeDefaults: Boolean = false): JsonElement
+    {
         val serialized = serialize(value, encodedefault = encodeDefaults)
-        if (serialized.isEmpty()) {
+        if(serialized.isEmpty())
+        {
             throw IllegalStateException("C persistence backend '$id' could not serialize ${value::class.qualifiedName}")
         }
+
         return try {
             Json.parseToJsonElement(serialized)
-        } catch (t: Throwable) {
+        }
+
+        catch(t: Throwable)
+        {
             throw IllegalStateException("C persistence backend '$id' produced invalid serialized JSON", t)
         }
     }
 
     private inline fun <reified T : Any> decodeNullable(operation: String, value: JsonElement): T? =
-        if (value == JsonNull) null else decodeRequired(operation, value)
+        if(value == JsonNull) null else decodeRequired(operation, value)
 
     private inline fun <reified T : Any> decodeRequired(operation: String, value: JsonElement): T =
         deserialize<T>(value.toString(), useRepair = false)
             ?: throw IllegalStateException("C persistence callback for '$id' returned an invalid $operation value")
 
-    private fun decodeBoolean(operation: String, value: JsonElement): Boolean {
+    private fun decodeBoolean(operation: String, value: JsonElement): Boolean
+    {
         val primitive = value as? JsonPrimitive
         return primitive?.takeUnless { it.isString }?.booleanOrNull
             ?: throw IllegalStateException("C persistence callback for '$id' returned a non-boolean $operation result")
     }
 
-    private fun decodeStringList(operation: String, value: JsonElement): List<String> {
+    private fun decodeStringList(operation: String, value: JsonElement): List<String>
+    {
         val values = value as? JsonArray
             ?: throw IllegalStateException("C persistence callback for '$id' returned a non-array $operation result")
         return values.map { item ->
@@ -300,8 +328,10 @@ internal class NativePersistenceCallbackProtocol(
         }
     }
 
-    private fun requireVoidResult(operation: String, value: JsonElement) {
-        if (value != JsonNull) {
+    private fun requireVoidResult(operation: String, value: JsonElement)
+    {
+        if(value != JsonNull)
+        {
             throw IllegalStateException("C persistence callback for '$id' returned a non-null $operation result")
         }
     }

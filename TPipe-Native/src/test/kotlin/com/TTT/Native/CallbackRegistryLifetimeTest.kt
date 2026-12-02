@@ -17,7 +17,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
-private object CallbackRegistryLifetimeTestSupport {
+private object CallbackRegistryLifetimeTestSupport
+{
     @JvmField
     var callbackEntered = CountDownLatch(1)
 
@@ -52,9 +53,10 @@ private object CallbackRegistryLifetimeTestSupport {
         resourceSize: Long,
         boundary: MemorySegment,
         boundarySize: Long,
-    ): Int {
+    ): Int
+    {
         callbackEntered.countDown()
-        return if (allowCallbackReturn.await(5, TimeUnit.SECONDS)) 1 else 0
+        return if(allowCallbackReturn.await(5, TimeUnit.SECONDS)) 1 else 0
     }
 
     @JvmStatic
@@ -64,7 +66,8 @@ private object CallbackRegistryLifetimeTestSupport {
         resourceSize: Long,
         boundary: MemorySegment,
         boundarySize: Long,
-    ): Int {
+    ): Int
+    {
         selfReleaseResult.set(TPipeBootstrap.TPipe_UnregisterLambda(null, selfReleaseToken.get()))
         return 1
     }
@@ -76,7 +79,8 @@ private object CallbackRegistryLifetimeTestSupport {
         resourceSize: Long,
         boundary: MemorySegment,
         boundarySize: Long,
-    ): Int {
+    ): Int
+    {
         otherReleaseResult.set(CallbackRegistry.release(otherReleaseToken.get()))
         return 1
     }
@@ -88,20 +92,22 @@ private object CallbackRegistryLifetimeTestSupport {
         resourceSize: Long,
         boundary: MemorySegment,
         boundarySize: Long,
-    ): Int {
+    ): Int
+    {
         callbackEntered.countDown()
         val mayReturn = allowCallbackReturn.await(5, TimeUnit.SECONDS)
         shutdownCallbackSawHandle.set(
             HandleRegistry.lookup(TpipeHandle.fromRaw(userData)) != null,
         )
-        return if (mayReturn) 1 else 0
+        return if(mayReturn) 1 else 0
     }
 
-    private fun returnBorrowedStringAfterUnregister(): MemorySegment {
+    private fun returnBorrowedStringAfterUnregister(): MemorySegment
+    {
         callbackEntered.countDown()
         val token = borrowedStringToken.get()
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-        while (CallbackRegistry.lookup(token) != null && System.nanoTime() < deadline) Thread.yield()
+        while(CallbackRegistry.lookup(token) != null && System.nanoTime() < deadline) Thread.yield()
         check(CallbackRegistry.lookup(token) == null) { "unregister did not begin before callback return" }
         return MemorySegment.ofAddress(borrowedStringAddress.get())
     }
@@ -114,9 +120,11 @@ private object CallbackRegistryLifetimeTestSupport {
         returnBorrowedStringAfterUnregister()
 }
 
-class CallbackRegistryLifetimeTest {
+class CallbackRegistryLifetimeTest
+{
     @Test
-    fun `unregister waits for an in-flight resolver downcall`() {
+    fun `unregister waits for an in-flight resolver downcall`()
+    {
         CallbackRegistryLifetimeTestSupport.callbackEntered = CountDownLatch(1)
         CallbackRegistryLifetimeTestSupport.allowCallbackReturn = CountDownLatch(1)
         val arena = Arena.ofShared()
@@ -151,6 +159,7 @@ class CallbackRegistryLifetimeTest {
                 NativeCallbackDispatcher.fireTwoStringBool(token, "resource", "boundary") == true,
             )
         }
+
         val releaseThread = Thread {
             releaseStarted.countDown()
             releaseResult.set(CallbackRegistry.release(token))
@@ -179,7 +188,9 @@ class CallbackRegistryLifetimeTest {
             assertTrue(callbackResult.get(), "the in-flight resolver must finish normally")
             assertTrue(releaseResult.get(), "unregister reports success after the callback is quiescent")
             assertEquals(null, CallbackRegistry.lookup(token), "released callbacks are no longer discoverable")
-        } finally {
+        }
+
+        finally {
             CallbackRegistryLifetimeTestSupport.allowCallbackReturn.countDown()
             callbackThread.join(5_000)
             releaseThread.join(5_000)
@@ -189,7 +200,8 @@ class CallbackRegistryLifetimeTest {
     }
 
     @Test
-    fun `reentrant unregister refuses until the callback has returned`() {
+    fun `reentrant unregister refuses until the callback has returned`()
+    {
         CallbackRegistryLifetimeTestSupport.selfReleaseToken.set(0L)
         CallbackRegistryLifetimeTestSupport.selfReleaseResult.set(0)
         val arena = Arena.ofShared()
@@ -225,14 +237,17 @@ class CallbackRegistryLifetimeTest {
                 "the ABI unregister route rejects reentrant release without removing the registration",
             )
             assertEquals(token, CallbackRegistry.lookup(token)?.token, "reentrant refusal keeps the registration live")
-        } finally {
+        }
+
+        finally {
             assertTrue(CallbackRegistry.release(token), "the host can release after the callback returns")
             arena.close()
         }
     }
 
     @Test
-    fun `callback can unregister a different inactive callback reentrantly`() {
+    fun `callback can unregister a different inactive callback reentrantly`()
+    {
         CallbackRegistryLifetimeTestSupport.otherReleaseToken.set(0L)
         CallbackRegistryLifetimeTestSupport.otherReleaseResult.set(false)
         val arena = Arena.ofShared()
@@ -270,7 +285,9 @@ class CallbackRegistryLifetimeTest {
             assertTrue(CallbackRegistryLifetimeTestSupport.otherReleaseResult.get())
             assertEquals(null, CallbackRegistry.lookup(unrelatedToken))
             assertEquals(activeToken, CallbackRegistry.lookup(activeToken)?.token)
-        } finally {
+        }
+
+        finally {
             CallbackRegistry.release(activeToken)
             CallbackRegistry.release(unrelatedToken)
             arena.close()
@@ -278,7 +295,8 @@ class CallbackRegistryLifetimeTest {
     }
 
     @Test
-    fun `unregister waits for the exact token when callback pointers are shared`() {
+    fun `unregister waits for the exact token when callback pointers are shared`()
+    {
         CallbackRegistryLifetimeTestSupport.callbackEntered = CountDownLatch(1)
         CallbackRegistryLifetimeTestSupport.allowCallbackReturn = CountDownLatch(1)
         val arena = Arena.ofShared()
@@ -313,6 +331,7 @@ class CallbackRegistryLifetimeTest {
         val callbackThread = Thread {
             NativeCallbackDispatcher.fireTwoStringBool(activeToken, "resource", "boundary")
         }
+
         val releaseStarted = CountDownLatch(1)
         val releaseFinished = CountDownLatch(1)
         val releaseResult = AtomicBoolean()
@@ -342,7 +361,9 @@ class CallbackRegistryLifetimeTest {
             assertFalse(callbackThread.isAlive, "shared-pointer callback invocation must terminate")
             assertFalse(releaseThread.isAlive, "shared-pointer unregister must terminate")
             assertTrue(releaseResult.get(), "unregister succeeds only after its own invocation quiesces")
-        } finally {
+        }
+
+        finally {
             CallbackRegistryLifetimeTestSupport.allowCallbackReturn.countDown()
             callbackThread.join(5_000)
             releaseThread.join(5_000)
@@ -353,7 +374,8 @@ class CallbackRegistryLifetimeTest {
     }
 
     @Test
-    fun `no-argument string callback retains its registration through result copying`() {
+    fun `no-argument string callback retains its registration through result copying`()
+    {
         val callbackMethod = MethodHandles.lookup().findStatic(
             CallbackRegistryLifetimeTestSupport::class.java,
             "gatedNoArgsString",
@@ -367,7 +389,8 @@ class CallbackRegistryLifetimeTest {
     }
 
     @Test
-    fun `two-handle string callback retains its registration through result copying`() {
+    fun `two-handle string callback retains its registration through result copying`()
+    {
         val callbackMethod = MethodHandles.lookup().findStatic(
             CallbackRegistryLifetimeTestSupport::class.java,
             "gatedHandleHandleString",
@@ -390,7 +413,8 @@ class CallbackRegistryLifetimeTest {
         descriptor: java.lang.foreign.FunctionDescriptor,
         callbackMethod: java.lang.invoke.MethodHandle,
         fire: (Long, (Long) -> String?) -> String?,
-    ) {
+    )
+    {
         val expectedResult = "borrowed result remains live until copied"
         val resultBytes = (expectedResult + "\u0000").toByteArray(Charsets.UTF_8)
         val resultArena = Arena.ofShared()
@@ -416,10 +440,13 @@ class CallbackRegistryLifetimeTest {
                     check(allowCopyToFinish.await(5, TimeUnit.SECONDS)) { "test must release the borrowed-result copy" }
                     MemorySegment.ofAddress(pointer).reinterpret(resultBytes.size.toLong()).getString(0L)
                 })
-            } finally {
+            }
+
+            finally {
                 copyFinished.countDown()
             }
         }
+
         val releaseThread = Thread {
             releaseStarted.countDown()
             releaseResult.set(CallbackRegistry.release(token))
@@ -435,7 +462,7 @@ class CallbackRegistryLifetimeTest {
             releaseThread.start()
             assertTrue(releaseStarted.await(5, TimeUnit.SECONDS), "unregister worker must start")
             val removalDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-            while (CallbackRegistry.lookup(token) != null && System.nanoTime() < removalDeadline) Thread.yield()
+            while(CallbackRegistry.lookup(token) != null && System.nanoTime() < removalDeadline) Thread.yield()
             assertEquals(null, CallbackRegistry.lookup(token), "unregister removes discovery before waiting for active calls")
             assertFalse(
                 releaseFinished.await(100, TimeUnit.MILLISECONDS),
@@ -456,7 +483,9 @@ class CallbackRegistryLifetimeTest {
             assertFalse(releaseThread.isAlive)
             assertEquals(expectedResult, copiedResult.get(), "dispatcher returns the complete copied string")
             assertTrue(releaseResult.get())
-        } finally {
+        }
+
+        finally {
             allowCopyToFinish.countDown()
             copyThread.join(5_000)
             releaseThread.join(5_000)
@@ -467,7 +496,8 @@ class CallbackRegistryLifetimeTest {
     }
 
     @Test
-    fun `shutdown drains callbacks before invalidating their borrowed handles`() {
+    fun `shutdown drains callbacks before invalidating their borrowed handles`()
+    {
         assertTrue(TpipeNative.init(TpipeInitOptions()))
         CallbackRegistryLifetimeTestSupport.callbackEntered = CountDownLatch(1)
         CallbackRegistryLifetimeTestSupport.allowCallbackReturn = CountDownLatch(1)
@@ -504,6 +534,7 @@ class CallbackRegistryLifetimeTest {
         val callbackThread = Thread {
             callbackResult.set(NativeCallbackDispatcher.fireTwoStringBool(token, "resource", "boundary") == true)
         }
+
         val shutdownThread = Thread {
             shutdownStarted.countDown()
             shutdownResult.set(TpipeNative.shutdown())
@@ -543,21 +574,26 @@ class CallbackRegistryLifetimeTest {
             assertTrue(shutdownResult.get(), "native shutdown completes after callback drain")
             assertEquals(null, HandleRegistry.lookup(borrowedHandle), "shutdown releases the handle after callbacks drain")
             assertFalse(CallbackRegistry.isShutdownInProgress(), "callback registration gate reopens after teardown")
-        } finally {
+        }
+
+        finally {
             CallbackRegistryLifetimeTestSupport.allowCallbackReturn.countDown()
             callbackThread.join(5_000)
             shutdownThread.join(5_000)
-            if (TpipeNative.isInitialized()) TpipeNative.shutdown()
+            if(TpipeNative.isInitialized()) TpipeNative.shutdown()
             arena.close()
         }
     }
 
-    private fun awaitCallbackShutdownGate(): Boolean {
+    private fun awaitCallbackShutdownGate(): Boolean
+    {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-        while (System.nanoTime() < deadline) {
-            if (CallbackRegistry.isShutdownInProgress()) return true
+        while(System.nanoTime() < deadline)
+        {
+            if(CallbackRegistry.isShutdownInProgress()) return true
             Thread.yield()
         }
+
         return CallbackRegistry.isShutdownInProgress()
     }
 }

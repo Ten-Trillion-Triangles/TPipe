@@ -6,8 +6,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-class ProviderMainCatchupSliceCAbiTest {
-    private fun readString(call: (ByteArray?, IntArray) -> Int): String {
+class ProviderMainCatchupSliceCAbiTest
+{
+    private fun readString(call: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, call(null, size))
         val buf = ByteArray(size[0])
@@ -16,12 +18,14 @@ class ProviderMainCatchupSliceCAbiTest {
     }
 
     @Before
-    fun setUp() {
+    fun setUp()
+    {
         TpipeNative.init(null)
     }
 
     @Test
-    fun `C1 GenericOpenAI MantleServiceTier and pipe setters round-trip`() {
+    fun `C1 GenericOpenAI MantleServiceTier and pipe setters round-trip`()
+    {
         assertEquals("default", readString { b, s -> genericOpenAIMantleServiceTierToWireValue(0, b, s) })
         assertEquals("priority", readString { b, s -> genericOpenAIMantleServiceTierToWireValue(1, b, s) })
         assertEquals("flex", readString { b, s -> genericOpenAIMantleServiceTierToWireValue(2, b, s) })
@@ -55,13 +59,16 @@ class ProviderMainCatchupSliceCAbiTest {
             assertEquals(0, genericOpenAIPipeSetLastResponseServiceTier(pipe, null, 0))
             assertEquals("", readString { b, s -> genericOpenAIPipeGetLastResponseServiceTier(pipe, b, s, hasTier) })
             assertEquals(0, hasTier[0])
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(pipe)
         }
     }
 
     @Test
-    fun `C2 Ollama OLL-A through I pipe setters and DTO normalizers round-trip`() {
+    fun `C2 Ollama OLL-A through I pipe setters and DTO normalizers round-trip`()
+    {
         val pipe = NativeBridge.createOllamaPipe()
         assertNotEquals(0L, pipe.raw)
         try {
@@ -100,6 +107,7 @@ class ProviderMainCatchupSliceCAbiTest {
                     s,
                 )
             }
+
             assertTrue(normReq.contains("nomic-embed-text") && normReq.contains("256"))
 
             val normResp = readString { b, s ->
@@ -109,6 +117,7 @@ class ProviderMainCatchupSliceCAbiTest {
                     s,
                 )
             }
+
             assertTrue(normResp.contains("nomic-embed-text") && normResp.contains("prompt_eval_count"))
 
             val normChat = readString { b, s ->
@@ -118,16 +127,20 @@ class ProviderMainCatchupSliceCAbiTest {
                     s,
                 )
             }
+
             assertTrue(normChat.contains("qwen3") && normChat.contains("tool_name") && normChat.contains("top_logprobs"))
             val sz = intArrayOf(0)
             assertEquals(-5, ollamaChatRequestNormalizeJson("{bad json".toByteArray(), null, sz))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.release(pipe)
         }
     }
 
     @Test
-    fun `C3 OpenRouter P2 fields, ToolCallStreamAccumulator, and Responses serializer-parser round-trip`() {
+    fun `C3 OpenRouter P2 fields, ToolCallStreamAccumulator, and Responses serializer-parser round-trip`()
+    {
         val pipe = NativeBridge.createOpenRouterPipe()
         assertNotEquals(0L, pipe.raw)
         val acc = openRouterToolCallAccumulatorCreate()
@@ -197,6 +210,7 @@ class ProviderMainCatchupSliceCAbiTest {
                     s,
                 )
             }
+
             assertTrue(ser.contains("openai/gpt-4o-mini") && ser.contains("be brief"))
 
             val flat = readString { b, s ->
@@ -206,8 +220,11 @@ class ProviderMainCatchupSliceCAbiTest {
                     s,
                 )
             }
+
             assertTrue(flat.contains("hello world") && flat.contains("\"total_tokens\":5"))
-        } finally {
+        }
+
+        finally {
             assertEquals(0, openRouterToolCallAccumulatorRelease(acc))
             HandleRegistry.release(pipe)
         }

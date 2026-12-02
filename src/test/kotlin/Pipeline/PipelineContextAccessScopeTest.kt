@@ -20,13 +20,16 @@ import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
-class PipelineContextAccessScopeTest {
-    private class ThrowingAccessDeniedPipe : Pipe() {
+class PipelineContextAccessScopeTest
+{
+    private class ThrowingAccessDeniedPipe : Pipe()
+    {
         override fun truncateModuleContext(): Pipe = this
 
         override suspend fun generateText(promptInjector: String): String = promptInjector
 
-        override suspend fun execute(content: MultimodalContent): MultimodalContent {
+        override suspend fun execute(content: MultimodalContent): MultimodalContent
+        {
             throw ContextAccessDeniedException(
                 ContextAccessOperation.READ,
                 ContextResourceKind.CONTEXT_WINDOW,
@@ -36,7 +39,8 @@ class PipelineContextAccessScopeTest {
     }
 
     @Test
-    fun `execute propagates a thread-local scope across dispatcher changes`() {
+    fun `execute propagates a thread-local scope across dispatcher changes`()
+    {
         val previousPolicy = ContextAccess.currentUnscopedPolicy()
         ContextAccess.setUnscopedPolicy(ContextAccessUnscopedPolicy.LEGACY_ALLOWED)
         val pipeline = Pipeline()
@@ -49,11 +53,15 @@ class PipelineContextAccessScopeTest {
                         copy = true,
                         skipRemote = true,
                     )
-                } catch (_: ContextAccessDeniedException) {
+                }
+
+                catch(_: ContextAccessDeniedException)
+                {
                     denied.set(true)
                 }
             }
         }
+
         val scope = ContextAccess.issueRootScope(
             ExecutionPrincipal("pipeline-scope-test"),
             ContextAccessRights(),
@@ -64,8 +72,11 @@ class PipelineContextAccessScopeTest {
             ContextAccess.withScope(scope) {
                 runBlocking { pipeline.execute(MultimodalContent()) }
             }
+
             assertEquals(true, denied.get(), "Pipeline.execute must reinstall the scope before dispatcher changes")
-        } finally {
+        }
+
+        finally {
             ContextAccess.setUnscopedPolicy(previousPolicy)
         }
     }
@@ -82,6 +93,7 @@ class PipelineContextAccessScopeTest {
                 skipRemote = true,
             )
         }
+
         val scope = ContextAccess.issueRootScope(
             ExecutionPrincipal("pipeline-denial-test"),
             ContextAccessRights(),
@@ -91,15 +103,20 @@ class PipelineContextAccessScopeTest {
         var accessDenied = false
         try {
             ContextAccess.withCoroutineScope(scope) { pipeline.execute(MultimodalContent()) }
-        } catch (_: ContextAccessDeniedException) {
+        }
+
+        catch(_: ContextAccessDeniedException)
+        {
             accessDenied = true
         }
+
         assertEquals(true, accessDenied, "pre-validation denial must be propagated")
         assertEquals(0, callbackCalls.get(), "authorization rejection occurs before pipeline execution completion")
     }
 
     @Test
-    fun `P2P pipeline execution propagates a thread-local scope across dispatcher changes`() {
+    fun `P2P pipeline execution propagates a thread-local scope across dispatcher changes`()
+    {
         val previousPolicy = ContextAccess.currentUnscopedPolicy()
         ContextAccess.setUnscopedPolicy(ContextAccessUnscopedPolicy.LEGACY_ALLOWED)
         val pipeline = Pipeline()
@@ -112,6 +129,7 @@ class PipelineContextAccessScopeTest {
                 )
             }
         }
+
         val scope = ContextAccess.issueRootScope(
             ExecutionPrincipal("pipeline-p2p-scope-test"),
             ContextAccessRights(),
@@ -124,11 +142,17 @@ class PipelineContextAccessScopeTest {
                 ContextAccess.withScope(scope) {
                     runBlocking { pipeline.executeP2PRequest(P2PRequest()) }
                 }
-            } catch (_: ContextAccessDeniedException) {
+            }
+
+            catch(_: ContextAccessDeniedException)
+            {
                 accessDenied = true
             }
+
             assertEquals(true, accessDenied, "executeP2PRequest must reinstall the scope before dispatcher changes")
-        } finally {
+        }
+
+        finally {
             ContextAccess.setUnscopedPolicy(previousPolicy)
         }
     }
@@ -145,7 +169,10 @@ class PipelineContextAccessScopeTest {
         var accessDenied = false
         try {
             pipeline.execute(MultimodalContent())
-        } catch (_: ContextAccessDeniedException) {
+        }
+
+        catch(_: ContextAccessDeniedException)
+        {
             accessDenied = true
         }
 

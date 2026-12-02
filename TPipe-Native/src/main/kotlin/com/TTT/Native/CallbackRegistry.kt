@@ -23,7 +23,8 @@ import java.util.concurrent.locks.ReentrantLock
  *
  * @see Abi/specs/graalvm-abi-callback-bridge.md
  */
-object CallbackRegistry {
+object CallbackRegistry
+{
     private val entries = ConcurrentHashMap<Long, CallbackEntry>()
     private val nextToken = AtomicLong(1) // 0 is the "null token" sentinel
     private val lifecycleLock = ReentrantLock()
@@ -36,12 +37,15 @@ object CallbackRegistry {
     internal class InvocationLease internal constructor(
         internal val entry: CallbackEntry,
         private val owner: Thread,
-    ) : AutoCloseable {
+    ) : AutoCloseable
+    {
         private val closed = AtomicBoolean(false)
 
-        override fun close() {
+        override fun close()
+        {
             check(Thread.currentThread() === owner) { "Callback invocation leases must close on their acquiring thread" }
-            if (closed.compareAndSet(false, true)) {
+            if(closed.compareAndSet(false, true))
+            {
                 finishInvocation(entry)
             }
         }
@@ -59,7 +63,8 @@ object CallbackRegistry {
         val kind: CallbackKind,
         val function: Long,
         val userData: Long,
-    ) {
+    )
+    {
         /** Optional host deallocator for malloc-like string callback results. */
         var resultDeallocator: Long = 0L
             private set
@@ -70,13 +75,15 @@ object CallbackRegistry {
             function: Long,
             userData: Long,
             resultDeallocator: Long,
-        ) : this(token, kind, function, userData) {
+        ) : this(token, kind, function, userData)
+        {
             this.resultDeallocator = resultDeallocator
         }
     }
 
     /** Discriminator for the callback signature. The C side passes one of these at register time. */
-    enum class CallbackKind(val intValue: Int) {
+    enum class CallbackKind(val intValue: Int)
+    {
         STREAMING_TEXT(1),         // void fn(uint64_t user_data, const char*, size_t)
         STREAMING_REASONING(2),    // same
         PIPE_COMPLETION(3),        // void fn(uint64_t user_data, tpipe_handle_t, tpipe_handle_t)
@@ -160,36 +167,45 @@ object CallbackRegistry {
         function: Long,
         userData: Long,
         resultDeallocator: Long,
-    ): Long {
-        if (function == 0L) return 0L
-        if (resultDeallocator != 0L &&
+    ): Long
+    {
+        if(function == 0L) return 0L
+        if(resultDeallocator != 0L &&
             kind != CallbackKind.STRING_STRING_CALLBACK &&
             kind != CallbackKind.STRING_HANDLE_STRING_CALLBACK
-        ) {
+        )
+        {
             TpipeNative.setLastError(
                 -5,
                 "A result deallocator is valid only for STRING_STRING_CALLBACK or STRING_HANDLE_STRING_CALLBACK",
             )
             return 0L
         }
+
         val token = nextToken.getAndIncrement()
         val entry = CallbackEntry(token, kind, function, userData, resultDeallocator)
         lifecycleLock.lock()
         try {
-            if (clearing) {
+            if(clearing)
+            {
                 TpipeNative.setLastError(-1, "Cannot register a callback while callback shutdown is draining")
                 return 0L
             }
+
             entries[token] = entry
-        } finally {
+        }
+
+        finally {
             lifecycleLock.unlock()
         }
+
         return token
     }
 
     /** Look up a callback by token. Returns null if not found. */
-    fun lookup(token: Long): CallbackEntry? {
-        if (token == 0L) return null
+    fun lookup(token: Long): CallbackEntry?
+    {
+        if(token == 0L) return null
         return entries[token]
     }
 
@@ -197,7 +213,8 @@ object CallbackRegistry {
      * Acquire a lease for a callback function pointer before a foreign downcall.
      * A null result means the registration was removed before invocation began.
      */
-    internal fun acquire(entry: CallbackEntry): InvocationLease? {
+    internal fun acquire(entry: CallbackEntry): InvocationLease?
+    {
         lifecycleLock.lock()
         try {
             val activeEntry = invocationsOnCurrentThread.get().lastOrNull { it === entry }
@@ -206,7 +223,9 @@ object CallbackRegistry {
             activeInvocations[activeEntry.token] = (activeInvocations[activeEntry.token] ?: 0) + 1
             invocationsOnCurrentThread.get().add(activeEntry)
             return InvocationLease(activeEntry, Thread.currentThread())
-        } finally {
+        }
+
+        finally {
             lifecycleLock.unlock()
         }
     }
@@ -215,11 +234,14 @@ object CallbackRegistry {
     internal fun isInvokingOnCurrentThread(): Boolean = invocationsOnCurrentThread.get().isNotEmpty()
 
     /** True while shutdown has closed registration and is draining callbacks or native state. */
-    internal fun isShutdownInProgress(): Boolean {
+    internal fun isShutdownInProgress(): Boolean
+    {
         lifecycleLock.lock()
         try {
             return clearing
-        } finally {
+        }
+
+        finally {
             lifecycleLock.unlock()
         }
     }
@@ -231,19 +253,24 @@ object CallbackRegistry {
      * retry after the active callback has returned. An unrelated inactive registration
      * can still be released reentrantly.
      */
-    fun release(token: Long): Boolean {
+    fun release(token: Long): Boolean
+    {
         lifecycleLock.lock()
         try {
             val entry = entries[token] ?: return false
             val currentInvocations = invocationsOnCurrentThread.get()
-            if (currentInvocations.any { it === entry }) return false
-            if (currentInvocations.isNotEmpty() && (activeInvocations[token] ?: 0) > 0) return false
-            if (!entries.remove(token, entry)) return false
-            while ((activeInvocations[token] ?: 0) > 0) {
+            if(currentInvocations.any { it === entry }) return false
+            if(currentInvocations.isNotEmpty() && (activeInvocations[token] ?: 0) > 0) return false
+            if(!entries.remove(token, entry)) return false
+            while((activeInvocations[token] ?: 0) > 0)
+            {
                 invocationsDrained.awaitUninterruptibly()
             }
+
             return true
-        } finally {
+        }
+
+        finally {
             lifecycleLock.unlock()
         }
     }
@@ -255,37 +282,47 @@ object CallbackRegistry {
      * Clear all callbacks. Called from [TpipeNative.shutdown]. Tokens issued
      * before this call are no longer valid.
      */
-    internal fun beginShutdown(): Boolean {
+    internal fun beginShutdown(): Boolean
+    {
         check(!isInvokingOnCurrentThread()) {
             "TPipe callback shutdown cannot run reentrantly from a native callback"
         }
+
         lifecycleLock.lock()
         try {
-            if (clearing) return false
+            if(clearing) return false
             clearing = true
             entries.clear()
-            while (activeInvocations.isNotEmpty()) {
+            while(activeInvocations.isNotEmpty())
+            {
                 invocationsDrained.awaitUninterruptibly()
             }
+
             return true
-        } finally {
+        }
+
+        finally {
             lifecycleLock.unlock()
         }
     }
 
     /** Reopen callback registration after all shutdown-owned native state has been torn down. */
-    internal fun finishShutdown() {
+    internal fun finishShutdown()
+    {
         lifecycleLock.lock()
         try {
             check(clearing) { "Callback shutdown was not started" }
             clearing = false
             invocationsDrained.signalAll()
-        } finally {
+        }
+
+        finally {
             lifecycleLock.unlock()
         }
     }
 
-    fun clear() {
+    fun clear()
+    {
         check(beginShutdown()) { "Callback shutdown is already in progress" }
         finishShutdown()
         // Don't reset the token counter; the next register should hand out a token
@@ -294,20 +331,23 @@ object CallbackRegistry {
         // re-bound after re-init.
     }
 
-    private fun finishInvocation(entry: CallbackEntry) {
+    private fun finishInvocation(entry: CallbackEntry)
+    {
         lifecycleLock.lock()
         try {
             val current = invocationsOnCurrentThread.get()
             val localIndex = current.indexOfLast { it === entry }
             check(localIndex >= 0) { "Callback invocation lease is not active on this thread" }
             current.removeAt(localIndex)
-            if (current.isEmpty()) invocationsOnCurrentThread.remove()
+            if(current.isEmpty()) invocationsOnCurrentThread.remove()
 
             val remaining = (activeInvocations[entry.token] ?: 0) - 1
-            if (remaining <= 0) activeInvocations.remove(entry.token)
+            if(remaining <= 0) activeInvocations.remove(entry.token)
             else activeInvocations[entry.token] = remaining
             invocationsDrained.signalAll()
-        } finally {
+        }
+
+        finally {
             lifecycleLock.unlock()
         }
     }

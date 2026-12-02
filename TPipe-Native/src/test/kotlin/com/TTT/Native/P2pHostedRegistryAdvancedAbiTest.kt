@@ -8,12 +8,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
-class P2pHostedRegistryAdvancedAbiTest {
+class P2pHostedRegistryAdvancedAbiTest
+{
     @TempDir
     lateinit var tmp: Path
 
     @Test
-    fun storeLifecycleAndDescribeKind() {
+    fun storeLifecycleAndDescribeKind()
+    {
         assumeTrue(TpipeAbiFeature.P2P, "P2P feature group is disabled")
         TpipeNative.init(null)
         try {
@@ -30,13 +32,16 @@ class P2pHostedRegistryAdvancedAbiTest {
 
             // unknown kind is rejected
             assertEquals(0L, NativeBridge.createP2PHostedRegistryStore("bogus".toByteArray(), "".toByteArray()).raw)
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun advancedRegistryUsesTheFileStore() {
+    fun advancedRegistryUsesTheFileStore()
+    {
         assumeTrue(TpipeAbiFeature.P2P, "P2P feature group is disabled")
         TpipeNative.init(null)
         try {
@@ -50,13 +55,16 @@ class P2pHostedRegistryAdvancedAbiTest {
             assertEquals(0, NativeBridge.p2pHostedRegistryGetListingCount(reg))
             assertEquals(0, NativeBridge.releaseP2PHostedRegistry(reg))
             assertEquals(0, NativeBridge.releaseP2PHostedRegistryStore(store))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun policyWrapsTheSettingsHandle() {
+    fun policyWrapsTheSettingsHandle()
+    {
         assumeTrue(TpipeAbiFeature.P2P, "P2P feature group is disabled")
         TpipeNative.init(null)
         try {
@@ -67,12 +75,15 @@ class P2pHostedRegistryAdvancedAbiTest {
             assertNotEquals(0L, policy.raw, "the policy handle must wrap the settings object")
             assertEquals(0, NativeBridge.releaseP2PHostedRegistryPolicy(policy))
             assertEquals(0, NativeBridge.releaseP2PHostedRegistryPolicySettings(settings))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
-    private fun describeKind(handle: com.TTT.Native.TpipeHandle): String {
+    private fun describeKind(handle: com.TTT.Native.TpipeHandle): String
+    {
         val q = intArrayOf(0)
         assertEquals(0, NativeBridge.p2pHostedRegistryStoreDescribeKind(handle, null, q))
         val buf = ByteArray(q[0])

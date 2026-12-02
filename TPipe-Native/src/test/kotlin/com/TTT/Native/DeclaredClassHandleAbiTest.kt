@@ -6,8 +6,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** JVM-side contract tests for the generic retained declared-class ABI path. */
-class DeclaredClassHandleAbiTest {
-    private fun readJson(call: (ByteArray?, IntArray) -> Int): String {
+class DeclaredClassHandleAbiTest
+{
+    private fun readJson(call: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, call(null, size))
         val buffer = ByteArray(size[0])
@@ -16,7 +18,8 @@ class DeclaredClassHandleAbiTest {
     }
 
     @Test
-    fun `declared class handles preserve serializer fields and mutable provider properties`() {
+    fun `declared class handles preserve serializer fields and mutable provider properties`()
+    {
         TpipeNative.init(null)
         try {
             val budget = NativeBridge.utilityDeserializeHandleForClass(
@@ -48,8 +51,11 @@ class DeclaredClassHandleAbiTest {
                 val serializedBudget = readJson { buffer, size ->
                     NativeBridge.utilitySerializeDeclaredHandle(budget, 0, buffer, size)
                 }
+
                 assertTrue(serializedBudget.contains("654"), serializedBudget)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.utilityReleaseAnyHandle(budget))
             }
 
@@ -98,10 +104,14 @@ class DeclaredClassHandleAbiTest {
                         )
                     },
                 )
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.utilityReleaseAnyHandle(model))
             }
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

@@ -96,6 +96,7 @@ class GenericOpenAIAccessProfileAbiTest
             assertEquals(0, NativeBridge.genericOpenAIPipeSetAccessProfileJson(handle, null, 0))
             assertEquals("Bearer native-key", runBlocking { pipe.internalGetAuthHeadersForTestAsync() }["Authorization"])
         }
+
         finally
         {
             NativeBridge.releaseGenericOpenAIPipe(handle)
@@ -128,6 +129,7 @@ class GenericOpenAIAccessProfileAbiTest
                 "C profile fallback must not cache the environment key into the JVM pipe",
             )
         }
+
         finally
         {
             NativeBridge.genericOpenAIPipeSetAccessProfileJson(handle, null, 0)
@@ -167,8 +169,10 @@ class GenericOpenAIAccessProfileAbiTest
                     "a rejected profile must not replace the installed profile: $json",
                 )
             }
+
             assertEquals(-5, NativeBridge.genericOpenAIPipeSetAccessProfileJson(handle, null, 2))
         }
+
         finally
         {
             NativeBridge.genericOpenAIPipeSetAccessProfileJson(handle, null, 0)
@@ -279,6 +283,7 @@ class GenericOpenAIAccessProfileAbiTest
             ).jsonObject
             assertEquals("Bearer expired", recoveryRequest["Authorization"].toString().trim('"'))
         }
+
         finally
         {
             NativeBridge.genericOpenAIPipeSetAccessProfileJson(handle, null, 0)

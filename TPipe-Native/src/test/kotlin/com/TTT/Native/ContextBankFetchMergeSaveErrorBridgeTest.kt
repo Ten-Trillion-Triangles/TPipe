@@ -55,6 +55,7 @@ class ContextBankFetchMergeSaveErrorBridgeTest
             contextElements.add("remote-part")
             version = 5L
         }
+
         ContextPersistenceRegistry.set(SuccessfulPutBackend(remoteWindow))
         val localJson = "{\"contextElements\":[\"local-part\"],\"version\":0}".toByteArray()
         val buffer = ByteArray(4096)

@@ -11,9 +11,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class LoreBookTokenAccountingAbiTest {
+class LoreBookTokenAccountingAbiTest
+{
     @Test
-    fun `legacy constructor and copy JVM bridges remain callable`() {
+    fun `legacy constructor and copy JVM bridges remain callable`()
+    {
         val budget = TokenBudgetSettings(loreBookTokenAccounting = LoreBookTokenAccounting.FullContextSerialized)
         val truncation = TruncationSettings(loreBookTokenAccounting = LoreBookTokenAccounting.FullContextSerialized)
 
@@ -40,7 +42,8 @@ class LoreBookTokenAccountingAbiTest {
     }
 
     @Test
-    fun `enum policy survives typed handles serialization and settings conversion`() {
+    fun `enum policy survives typed handles serialization and settings conversion`()
+    {
         assumeTrue(TpipeAbiFeature.PIPE && TpipeAbiFeature.TRUNCATION)
         TpipeNative.init(null)
         val budgetHandle = NativeBridge.createTokenBudgetSettings()
@@ -52,7 +55,8 @@ class LoreBookTokenAccountingAbiTest {
             assertEquals(-5, NativeBridge.tokenBudgetSetLoreBookTokenAccounting(budgetHandle, -1))
             assertEquals(-5, NativeBridge.truncationSettingsSetLoreBookTokenAccounting(truncationHandle, 3))
 
-            for (policy in LoreBookTokenAccounting.entries) {
+            for(policy in LoreBookTokenAccounting.entries)
+            {
                 assertEquals(0, NativeBridge.tokenBudgetSetLoreBookTokenAccounting(budgetHandle, policy.ordinal))
                 assertEquals(policy.ordinal, NativeBridge.tokenBudgetGetLoreBookTokenAccounting(budgetHandle))
                 assertEquals(0, NativeBridge.truncationSettingsSetLoreBookTokenAccounting(truncationHandle, policy.ordinal))
@@ -76,7 +80,9 @@ class LoreBookTokenAccountingAbiTest {
                     LoreBookTokenAccounting.FullContextSerialized,
                     (HandleRegistry.lookup(nativeBudgetCopy)!!.target as TokenBudgetSettings).loreBookTokenAccounting,
                 )
-            } finally {
+            }
+
+            finally {
                 NativeBridge.utilityReleaseAnyHandle(nativeBudgetCopy)
             }
 
@@ -108,7 +114,9 @@ class LoreBookTokenAccountingAbiTest {
                     String(settingsJson, 0, size[0] - 1),
                 ).tokenBudgetSettings?.loreBookTokenAccounting,
             )
-        } finally {
+        }
+
+        finally {
             NativeBridge.releasePipe(pipeHandle)
             NativeBridge.releaseTruncationSettings(truncationHandle)
             NativeBridge.releaseTokenBudgetSettings(budgetHandle)
@@ -121,38 +129,49 @@ class LoreBookTokenAccountingAbiTest {
         oldArgumentCount: Int,
         changedArgumentIndex: Int,
         changedValue: Any,
-    ): Any {
+    ): Any
+    {
         val method = receiver.javaClass.declaredMethods.single {
             it.name == "copy\$default" && it.parameterCount == oldArgumentCount + 3
         }
+
         val arguments = arrayOfNulls<Any?>(method.parameterCount)
         arguments[0] = receiver
-        for (index in 0 until oldArgumentCount) {
-            arguments[index + 1] = if (index == changedArgumentIndex) {
+        for(index in 0 until oldArgumentCount)
+        {
+            arguments[index + 1] = if(index == changedArgumentIndex) {
                 changedValue
-            } else {
+            }
+
+            else
+            {
                 primitiveDefault(method.parameterTypes[index + 1])
             }
         }
+
         arguments[oldArgumentCount + 1] = ((1 shl oldArgumentCount) - 1) xor (1 shl changedArgumentIndex)
         arguments[oldArgumentCount + 2] = null
         return method.invoke(null, *arguments)!!
     }
 
-    private fun invokeLegacyDefaultConstructor(type: Class<*>, oldArgumentCount: Int): Any {
+    private fun invokeLegacyDefaultConstructor(type: Class<*>, oldArgumentCount: Int): Any
+    {
         val constructor = type.declaredConstructors.single {
             it.parameterCount == oldArgumentCount + 2
         }
+
         val arguments = arrayOfNulls<Any?>(constructor.parameterCount)
-        for (index in 0 until oldArgumentCount) {
+        for(index in 0 until oldArgumentCount)
+        {
             arguments[index] = primitiveDefault(constructor.parameterTypes[index])
         }
+
         arguments[oldArgumentCount] = (1 shl oldArgumentCount) - 1
         arguments[oldArgumentCount + 1] = null
         return constructor.newInstance(*arguments)
     }
 
-    private fun primitiveDefault(type: Class<*>): Any? = when (type) {
+    private fun primitiveDefault(type: Class<*>): Any? = when(type) {
         java.lang.Boolean.TYPE -> false
         java.lang.Integer.TYPE -> 0
         java.lang.Double.TYPE -> 0.0

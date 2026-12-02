@@ -9,10 +9,12 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * Verifies the AgentCore identity value-type C route reproduces the JVM's
  * exact token masking, scope cache-key, and config validation.
  */
-class AgentCoreIdentityAbiTest {
+class AgentCoreIdentityAbiTest
+{
     private fun readJson(
         reader: (ByteArray?, IntArray) -> Int,
-    ): String {
+    ): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "identity size query failed")
@@ -22,7 +24,8 @@ class AgentCoreIdentityAbiTest {
     }
 
     @Test
-    fun tokenOpMasksTheDiagnosticRepresentation() {
+    fun tokenOpMasksTheDiagnosticRepresentation()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
@@ -32,6 +35,7 @@ class AgentCoreIdentityAbiTest {
                     size,
                 )
             }
+
         assertTrue(out.contains("\"value\":\"abc-123\""), "the token value must round-trip: $out")
         assertTrue(
             out.contains("\"authorizationHeader\":\"Bearer abc-123\""),
@@ -45,7 +49,8 @@ class AgentCoreIdentityAbiTest {
     }
 
     @Test
-    fun scopeOpProducesTheDeterministicCacheKey() {
+    fun scopeOpProducesTheDeterministicCacheKey()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
@@ -56,6 +61,7 @@ class AgentCoreIdentityAbiTest {
                     size,
                 )
             }
+
         assertTrue(
             out.contains("\"cacheKey\":\"8:WORKLOAD3:p-13:r-13:s-a3:s-b\""),
             "the scope cache key must be deterministic and non-secret: $out",
@@ -64,7 +70,8 @@ class AgentCoreIdentityAbiTest {
     }
 
     @Test
-    fun configOpRoundTripsTheExpirySkew() {
+    fun configOpRoundTripsTheExpirySkew()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
@@ -74,11 +81,13 @@ class AgentCoreIdentityAbiTest {
                     size,
                 )
             }
+
         assertTrue(out.contains("\"expirySkewMillis\":9000"), "the expiry skew must round-trip: $out")
     }
 
     @Test
-    fun tokenOpRejectsBlankValues() {
+    fun tokenOpRejectsBlankValues()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         val status =

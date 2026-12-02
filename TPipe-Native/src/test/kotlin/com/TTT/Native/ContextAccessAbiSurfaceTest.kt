@@ -230,10 +230,11 @@ class ContextAccessAbiSurfaceTest
             )
             assertEquals("TPIPE_ERR_ACCESS_DENIED", TpipeNative.errorName(-105))
         }
+
         finally
         {
-            if (childScope != 0L) NativeBridge.contextAccessReleaseScope(childScope)
-            if (rootScope != 0L) NativeBridge.contextAccessReleaseScope(rootScope)
+            if(childScope != 0L) NativeBridge.contextAccessReleaseScope(childScope)
+            if(rootScope != 0L) NativeBridge.contextAccessReleaseScope(rootScope)
             TPipeConfig.configDir = previousConfigDir
             TPipeConfig.instanceID = previousInstanceId
             com.TTT.Context.ContextAccess.setUnscopedPolicy(previousPolicy)
@@ -244,6 +245,7 @@ class ContextAccessAbiSurfaceTest
                     ContextBank.deleteContextWindowSuspend(unregisteredKey, skipRemote = true)
                 }
             }
+
             sandbox.deleteRecursively()
         }
     }
@@ -315,10 +317,11 @@ class ContextAccessAbiSurfaceTest
             assertTrue(visibleTodos.second.contains(todoKey))
             assertEquals(1, NativeBridge.contextBankDeleteTodoListScoped(todoScope, todoKey.toByteArray(), 1))
         }
+
         finally
         {
-            if (contextScope != 0L) NativeBridge.contextAccessReleaseScope(contextScope)
-            if (todoScope != 0L) NativeBridge.contextAccessReleaseScope(todoScope)
+            if(contextScope != 0L) NativeBridge.contextAccessReleaseScope(contextScope)
+            if(todoScope != 0L) NativeBridge.contextAccessReleaseScope(todoScope)
             TPipeConfig.configDir = previousConfigDir
             TPipeConfig.instanceID = previousInstanceId
             runCatching {
@@ -327,6 +330,7 @@ class ContextAccessAbiSurfaceTest
                     ContextBank.deleteTodoListSuspend(todoKey, skipRemote = true)
                 }
             }
+
             sandbox.deleteRecursively()
         }
     }
@@ -356,6 +360,7 @@ class ContextAccessAbiSurfaceTest
                     ContextResourceMetadata(ContextResourceKind.BANKED_CONTEXT, bankedResource)
                 )
             }
+
             val rights = """{"readableResources":[{"resource":"$bankedResource"},{"resource":"$pageResource"}],"writableResources":[{"resource":"$bankedResource"}],"creatableResources":[{"resource":"$pageResource"}],"deletableResources":[{"resource":"$pageResource"}]}"""
             scope = NativeBridge.contextAccessIssueRootScopeJson("bank-host".toByteArray(), rights.toByteArray(), 1)
             assertNotEquals(0L, scope)
@@ -388,10 +393,11 @@ class ContextAccessAbiSurfaceTest
             assertEquals(-105, NativeBridge.contextBankUpdateBankedContextScopedJson(deniedScope, "{}".toByteArray()))
             assertEquals(-105, NativeBridge.contextBankSwapBankScoped(deniedScope, pageKey.toByteArray(), 1))
         }
+
         finally
         {
-            if (deniedScope != 0L) NativeBridge.contextAccessReleaseScope(deniedScope)
-            if (scope != 0L) NativeBridge.contextAccessReleaseScope(scope)
+            if(deniedScope != 0L) NativeBridge.contextAccessReleaseScope(deniedScope)
+            if(scope != 0L) NativeBridge.contextAccessReleaseScope(scope)
             TPipeConfig.configDir = sandbox.absolutePath
             TPipeConfig.instanceID = "abi-$suffix"
             com.TTT.Context.ContextAccess.setUnscopedPolicy(com.TTT.Context.ContextAccessUnscopedPolicy.LEGACY_ALLOWED)
@@ -403,6 +409,7 @@ class ContextAccessAbiSurfaceTest
                     ContextBank.deleteResourceMetadataSuspend("<banked-context>", ContextResourceKind.BANKED_CONTEXT)
                 }
             }
+
             TPipeConfig.configDir = previousConfigDir
             TPipeConfig.instanceID = previousInstanceId
             com.TTT.Context.ContextAccess.setUnscopedPolicy(previousPolicy)
@@ -421,6 +428,7 @@ class ContextAccessAbiSurfaceTest
                 observedPrincipals += com.TTT.Context.ContextAccess.currentScope()?.principal?.id
             }
         }
+
         val pipelineHandle = HandleRegistry.allocate(HandleKind.PIPELINE, pipeline)
         val inputHandle = HandleRegistry.allocate(HandleKind.CONTENT, MultimodalContent(text = "scope-content"))
         var resultHandle = com.TTT.Native.TpipeHandle.NULL
@@ -435,6 +443,7 @@ class ContextAccessAbiSurfaceTest
                     pipelineHandle, scope, "scope-text".toByteArray(), buffer, size
                 )
             }
+
             assertEquals(0, textResult.first)
             assertEquals("scope-text", textResult.second)
             assertEquals("pipeline-host", observedPrincipals.last())
@@ -445,9 +454,10 @@ class ContextAccessAbiSurfaceTest
             assertEquals(0, NativeBridge.pipelineExecuteWithCompletionCallbackScoped(pipelineHandle, scope))
             assertEquals("pipeline-host", observedPrincipals.last())
         }
+
         finally
         {
-            if (!resultHandle.isNull) HandleRegistry.release(resultHandle)
+            if(!resultHandle.isNull) HandleRegistry.release(resultHandle)
             HandleRegistry.release(inputHandle)
             HandleRegistry.release(pipelineHandle)
             NativeBridge.contextAccessReleaseScope(scope)
@@ -458,7 +468,7 @@ class ContextAccessAbiSurfaceTest
     {
         val size = intArrayOf(0)
         val queryStatus = call(null, size)
-        if (queryStatus != 0) return queryStatus to ""
+        if(queryStatus != 0) return queryStatus to ""
         val output = ByteArray(size[0])
         val status = call(output, intArrayOf(output.size))
         val payloadSize = (output.indexOf(0).takeIf { it >= 0 } ?: output.size)

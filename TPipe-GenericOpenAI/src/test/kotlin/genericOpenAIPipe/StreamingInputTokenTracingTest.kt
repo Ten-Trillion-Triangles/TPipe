@@ -181,6 +181,7 @@ class StreamingInputTokenTracingTest
                 "totalTokens must equal inputTokens + outputTokens."
             )
         }
+
         finally
         {
             pipe.abortForTest()
@@ -200,6 +201,7 @@ class StreamingInputTokenTracingTest
             Assertions.assertEquals(0, readIntMetadata(successEvent, "outputTokens"))
             Assertions.assertEquals(61, readIntMetadata(successEvent, "totalTokens"))
         }
+
         finally
         {
             pipe.abortForTest()
@@ -223,6 +225,7 @@ class StreamingInputTokenTracingTest
                 override fun close() = heldOpenInput.close()
             }
         }
+
         val pipe = GenericOpenAIPipe()
             .setApiKey("mock-key")
             .setBaseUrl("https://mock.local/v1")
@@ -243,10 +246,12 @@ class StreamingInputTokenTracingTest
             {
                 result.set(runBlocking { pipe.generateTextForTest("hi") })
             }
+
             catch(error: Throwable)
             {
                 failure.set(error)
             }
+
             finally
             {
                 completed.countDown()
@@ -270,6 +275,7 @@ class StreamingInputTokenTracingTest
             Assertions.assertEquals(0, readIntMetadata(successEvent, "outputTokens"))
             Assertions.assertEquals(61, readIntMetadata(successEvent, "totalTokens"))
         }
+
         finally
         {
             heldOpenInput.close()
@@ -298,6 +304,7 @@ class StreamingInputTokenTracingTest
             Assertions.assertEquals(17, readIntMetadata(successEvent, "outputTokens"))
             Assertions.assertEquals(10699, readIntMetadata(successEvent, "totalTokens"))
         }
+
         finally
         {
             pipe.abortForTest()
@@ -351,6 +358,7 @@ class StreamingInputTokenTracingTest
             Assertions.assertEquals(17, readIntMetadata(successEvent, "outputTokens"))
             Assertions.assertEquals(10699, readIntMetadata(successEvent, "totalTokens"))
         }
+
         finally
         {
             pipe.abortForTest()
@@ -385,9 +393,11 @@ class StreamingInputTokenTracingTest
             {
                 invokeAnthropicKtorStreamHandler(pipe, responseChannel, textBuilder)
             }
+
             Assertions.assertEquals("Hello", textBuilder.toString())
             Assertions.assertFalse(responseChannel.isClosedForRead, "The handler must finish before channel EOF.")
         }
+
         finally
         {
             responseChannel.cancel(IllegalStateException("Test completed."))
@@ -575,6 +585,7 @@ data: {"type":"response.completed","response":{"id":"resp_p","status":"completed
             {
                 return readResult
             }
+
             allowEof.await()
             return -1
         }
@@ -605,10 +616,12 @@ data: {"type":"response.completed","response":{"id":"resp_p","status":"completed
                     continuation.resumeWith(Result.success(Unit))
                 }
             }
+
             catch(error: InvocationTargetException)
             {
                 continuation.resumeWith(Result.failure(error.targetException))
             }
+
             catch(error: Throwable)
             {
                 continuation.resumeWith(Result.failure(error))

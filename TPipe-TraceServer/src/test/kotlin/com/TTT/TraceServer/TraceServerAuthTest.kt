@@ -100,7 +100,8 @@ class TraceServerAuthTest {
     }
 
     @Test
-    fun legacyClientSessionsViewsRemainMutableAndWriteThrough() {
+    fun legacyClientSessionsViewsRemainMutableAndWriteThrough()
+    {
         val sessions = TraceServerRegistry.clientSessions
         sessions["entry-token"] = 10L
 

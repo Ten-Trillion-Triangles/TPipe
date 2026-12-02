@@ -21,12 +21,14 @@ import kotlinx.coroutines.runBlocking
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 
-private fun Application.installMcpBearerAuth(path: String, authKey: String) {
+private fun Application.installMcpBearerAuth(path: String, authKey: String)
+{
     val expectedToken = authKey.toByteArray(StandardCharsets.UTF_8)
 
     intercept(ApplicationCallPipeline.Call) {
         val requestPath = call.request.path()
-        if (requestPath == path || requestPath == "$path/") {
+        if(requestPath == path || requestPath == "$path/")
+        {
             val authorization = call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single
             val token = authorization
                 ?.takeIf { it.authScheme.equals(AuthScheme.Bearer, ignoreCase = true) }
@@ -35,7 +37,8 @@ private fun Application.installMcpBearerAuth(path: String, authKey: String) {
                 MessageDigest.isEqual(expectedToken, it.toByteArray(StandardCharsets.UTF_8))
             } ?: false
 
-            if (!valid) {
+            if(!valid)
+            {
                 call.response.headers.append(HttpHeaders.WWWAuthenticate, AuthScheme.Bearer)
                 call.respond(HttpStatusCode.Unauthorized)
                 finish()
@@ -61,7 +64,9 @@ object McpHttpHost {
             val server = createServer(port, authKey, bindAddress)
             try {
                 server.start(wait = true)
-            } finally {
+            }
+
+            finally {
                 server.stop(gracePeriodMillis = 1_000, timeoutMillis = 2_000)
             }
         }
@@ -72,7 +77,8 @@ object McpHttpHost {
         port: Int,
         authKey: String? = null,
         bindAddress: String = "127.0.0.1",
-    ): EmbeddedServer<*, *> {
+    ): EmbeddedServer<*, *>
+    {
         val host = McpServerHost(createPcpContext(), McpCapabilityConfig().buildServerCapabilities())
         return buildServer(port, authKey, bindAddress, host)
     }
@@ -85,7 +91,9 @@ object McpHttpHost {
             val server = createServer(port, capabilities, authKey, bindAddress)
             try {
                 server.start(wait = true)
-            } finally {
+            }
+
+            finally {
                 server.stop(gracePeriodMillis = 1_000, timeoutMillis = 2_000)
             }
         }
@@ -97,7 +105,8 @@ object McpHttpHost {
         capabilities: ServerCapabilities,
         authKey: String? = null,
         bindAddress: String = "127.0.0.1",
-    ): EmbeddedServer<*, *> {
+    ): EmbeddedServer<*, *>
+    {
         val host = McpServerHost(createPcpContext(), capabilities)
         return buildServer(port, authKey, bindAddress, host)
     }
@@ -109,14 +118,17 @@ object McpHttpHost {
         bindAddress: String,
         host: McpServerHost,
     ): EmbeddedServer<*, *> = embeddedServer(CIO, host = bindAddress, port = port) {
-        if (!authKey.isNullOrBlank()) {
+        if(!authKey.isNullOrBlank())
+        {
             installMcpBearerAuth("/mcp", authKey)
         }
+
         mcpStreamableHttp("/mcp") { host.getServer() }
     }
 
     /** Builds a PCP context from the currently registered functions. */
-    private fun createPcpContext(): PcpContext {
+    private fun createPcpContext(): PcpContext
+    {
         val pcpContext = PcpContext()
         FunctionRegistry.listFunctions().forEach { descriptor ->
             pcpContext.addTPipeOption(TPipeContextOptions().apply {

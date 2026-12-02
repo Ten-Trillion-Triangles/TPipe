@@ -7,8 +7,10 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /** Verifies bridge-side guards agree with generated symbol feature groups. */
-class FeatureGuardParityAbiTest {
-    private fun readString(reader: (ByteArray?, IntArray) -> Int): String {
+class FeatureGuardParityAbiTest
+{
+    private fun readString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -17,7 +19,8 @@ class FeatureGuardParityAbiTest {
     }
 
     @Test
-    fun `trace node bridge follows tracing group without pipeline`() {
+    fun `trace node bridge follows tracing group without pipeline`()
+    {
         assumeTrue(
             TpipeAbiFeature.enabledGroups() == listOf("core", "handle", "callbacks", "tracing"),
             "Run this regression with -PtpipeAbi.include=core,handle,callbacks,tracing",
@@ -36,14 +39,17 @@ class FeatureGuardParityAbiTest {
             val nodeHandle = TpipeHandle.fromRaw(node)
             assertEquals("node-1", readString { buffer, size -> traceNodeGetNodeId(nodeHandle, buffer, size) })
             assertEquals("pipe-1", readString { buffer, size -> traceNodeGetPipeName(nodeHandle, buffer, size) })
-        } finally {
-            if (node > 0L) assertEquals(0, releaseTraceNode(TpipeHandle.fromRaw(node)))
+        }
+
+        finally {
+            if(node > 0L) assertEquals(0, releaseTraceNode(TpipeHandle.fromRaw(node)))
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `MCP annotations bridge follows pipe group without pipeline`() {
+    fun `MCP annotations bridge follows pipe group without pipeline`()
+    {
         assumeTrue(
             TpipeAbiFeature.enabledGroups() == listOf("core", "handle", "callbacks", "pipe"),
             "Run this regression with -PtpipeAbi.include=core,handle,callbacks,pipe",
@@ -56,14 +62,17 @@ class FeatureGuardParityAbiTest {
         try {
             assertTrue(annotations > 0L)
             assertEquals("null", readString { buffer, size -> mcpGetMcpAnnotationsAudienceJson(TpipeHandle.fromRaw(annotations), buffer, size) })
-        } finally {
-            if (annotations > 0L) assertEquals(0, releaseMcpAnnotations(TpipeHandle.fromRaw(annotations)))
+        }
+
+        finally {
+            if(annotations > 0L) assertEquals(0, releaseMcpAnnotations(TpipeHandle.fromRaw(annotations)))
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `context bridge follows context group without pipeline`() {
+    fun `context bridge follows context group without pipeline`()
+    {
         assumeTrue(
             TpipeAbiFeature.enabledGroups() == listOf("core", "handle", "callbacks", "context"),
             "Run this regression with -PtpipeAbi.include=core,handle,callbacks,context",
@@ -82,15 +91,18 @@ class FeatureGuardParityAbiTest {
             assertFalse(config.isNull)
             assertEquals(0, NativeBridge.memoryIntrospectionConfigSetAllowRead(config, false))
             assertEquals(0, NativeBridge.memoryIntrospectionConfigGetAllowRead(config))
-        } finally {
-            if (config.isNull.not()) assertEquals(0, NativeBridge.releaseMemoryIntrospectionConfig(config))
-            if (result > 0L) assertEquals(0, NativeBridge.releaseContextElementSearchResult(result))
+        }
+
+        finally {
+            if(config.isNull.not()) assertEquals(0, NativeBridge.releaseMemoryIntrospectionConfig(config))
+            if(result > 0L) assertEquals(0, NativeBridge.releaseContextElementSearchResult(result))
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `manifold private-field bridge follows manifold group without pipeline`() {
+    fun `manifold private-field bridge follows manifold group without pipeline`()
+    {
         assumeTrue(
             TpipeAbiFeature.enabledGroups() == listOf("core", "handle", "callbacks", "manifold"),
             "Run this regression with -PtpipeAbi.include=core,handle,callbacks,manifold",
@@ -110,8 +122,10 @@ class FeatureGuardParityAbiTest {
                 "[\"alpha\",\"beta\"]",
                 readString { buffer, size -> manifoldGetAgentPipeNamesJson(manifold, buffer, size) },
             )
-        } finally {
-            if (manifold.isNull.not()) assertEquals(0, NativeBridge.releaseManifold(manifold))
+        }
+
+        finally {
+            if(manifold.isNull.not()) assertEquals(0, NativeBridge.releaseManifold(manifold))
             TpipeNative.shutdown()
         }
     }

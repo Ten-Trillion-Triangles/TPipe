@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class AgentCoreMemoryExceptionAbiTest {
-    private fun normalize(doc: String): String {
+class AgentCoreMemoryExceptionAbiTest
+{
+    private fun normalize(doc: String): String
+    {
         val size = intArrayOf(0)
         val bytes = doc.toByteArray(Charsets.UTF_8)
         assertEquals(0, NativeBridge.agentCoreMemoryExceptionNormalize(bytes, null, size), "query failed for: $doc")
@@ -16,7 +18,8 @@ class AgentCoreMemoryExceptionAbiTest {
     }
 
     @Test
-    fun recordFailureRoundTripsNullableFields() {
+    fun recordFailureRoundTripsNullableFields()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val full = normalize("""{"op":"recordFailure","recordId":"r-1","status":"NOT_FOUND","message":"missing"}""")
         assertTrue(full.contains("\"recordId\":\"r-1\""), "out: $full")
@@ -28,7 +31,8 @@ class AgentCoreMemoryExceptionAbiTest {
     }
 
     @Test
-    fun backendExceptionEmitsTheFaithfulSummaryMessage() {
+    fun backendExceptionEmitsTheFaithfulSummaryMessage()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = normalize(
             """{"op":"backendException","operation":"deleteRecords","failures":[
@@ -49,7 +53,8 @@ class AgentCoreMemoryExceptionAbiTest {
     }
 
     @Test
-    fun rejectsUnknownOpsAndNullDocs() {
+    fun rejectsUnknownOpsAndNullDocs()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val q = intArrayOf(0)
         assertEquals(-1, NativeBridge.agentCoreMemoryExceptionNormalize(

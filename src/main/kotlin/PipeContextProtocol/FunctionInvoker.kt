@@ -48,7 +48,8 @@ class FunctionInvoker
         nativeFunction: NativeFunction,
         parameters: Map<String, String>,
         startTime: Long,
-    ): InvocationResult {
+    ): InvocationResult
+    {
         return try
         {
             // Validate parameters against the function signature.

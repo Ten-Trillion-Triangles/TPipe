@@ -10,9 +10,11 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class PipeTokenCountingAbiTest {
+class PipeTokenCountingAbiTest
+{
     @Test
-    fun `Pipe token counting ABI routes preserve JVM behavior and handle kinds`() {
+    fun `Pipe token counting ABI routes preserve JVM behavior and handle kinds`()
+    {
         assumeTrue(
             TpipeAbiFeature.PIPE && TpipeAbiFeature.CONTENT && TpipeAbiFeature.PIPELINE,
             "Pipe token-counting parity requires pipe, content, and pipeline feature groups",
@@ -54,11 +56,13 @@ class PipeTokenCountingAbiTest {
 
             assertEquals(-2, NativeBridge.pipeCountBinaryTokens(pipeHandle, contentHandle, contentHandle))
             assertEquals(-2, NativeBridge.pipeCountContextWindowTokens(pipeHandle, contentHandle, truncationHandle))
-        } finally {
-            if (!truncationHandle.isNull) NativeBridge.releaseTruncationSettings(truncationHandle)
-            if (!contextHandle.isNull) NativeBridge.releaseContextWindow(contextHandle)
-            if (!contentHandle.isNull) NativeBridge.releaseContent(contentHandle)
-            if (!pipeHandle.isNull) NativeBridge.releasePipe(pipeHandle)
+        }
+
+        finally {
+            if(!truncationHandle.isNull) NativeBridge.releaseTruncationSettings(truncationHandle)
+            if(!contextHandle.isNull) NativeBridge.releaseContextWindow(contextHandle)
+            if(!contentHandle.isNull) NativeBridge.releaseContent(contentHandle)
+            if(!pipeHandle.isNull) NativeBridge.releasePipe(pipeHandle)
             TpipeNative.shutdown()
         }
     }

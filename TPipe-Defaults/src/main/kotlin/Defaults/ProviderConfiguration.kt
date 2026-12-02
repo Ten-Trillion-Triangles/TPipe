@@ -217,6 +217,7 @@ data class BedrockGridConfiguration(
         pipeCount = 1
     )
 
+    /** Legacy binary-compatibility `copy` bridge preserving the pre-`pipeCount` signature. */
     @Deprecated("Binary compatibility bridge")
     fun copy(
         region: String = this.region,
@@ -415,6 +416,7 @@ data class OllamaGridConfiguration(
         useBearerAuth = false
     )
 
+    /** Legacy binary-compatibility `copy` bridge preserving the pre-`pipeCount` signature. */
     @Deprecated("Binary compatibility bridge")
     fun copy(
         model: String = this.model,

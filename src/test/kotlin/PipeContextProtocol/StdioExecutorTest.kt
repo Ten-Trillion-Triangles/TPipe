@@ -62,6 +62,7 @@ class StdioExecutorTest
                 assertTrue(result.success, "Interactive session creation should succeed")
                 assertTrue(result.output.contains("Session created:"), "Should indicate session creation")
             }
+
             finally
             {
                 sessionId?.let { StdioSessionManager.closeSession(it) }

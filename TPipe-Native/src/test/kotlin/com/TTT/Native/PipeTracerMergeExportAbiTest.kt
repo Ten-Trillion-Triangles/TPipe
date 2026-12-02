@@ -6,12 +6,14 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class PipeTracerMergeExportAbiTest {
+class PipeTracerMergeExportAbiTest
+{
     private val ev1 = """{"id":"m1","timestamp":1,"pipeId":"p","pipeName":"P","eventType":"PIPE_START","phase":"INITIALIZATION"}"""
     private val ev2 = """{"id":"m2","timestamp":2,"pipeId":"p","pipeName":"P","eventType":"PIPE_SUCCESS","phase":"POST_PROCESSING"}"""
 
     @Test
-    fun `mergeTrace appends to an existing trace stream`() {
+    fun `mergeTrace appends to an existing trace stream`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -28,24 +30,30 @@ class PipeTracerMergeExportAbiTest {
             assertEquals(0, NativeBridge.pipeTracerClearTrace(id))
             assertEquals(0, NativeBridge.pipeTracerGetTraceEventCount(id), "cleared")
             assertEquals(0, NativeBridge.pipeTracerDisable())
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `mergeTrace rejects an invalid events array`() {
+    fun `mergeTrace rejects an invalid events array`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
             val id = "merge-pipe-bad".toByteArray(Charsets.UTF_8)
             assertEquals(-5, NativeBridge.pipeTracerMergeTraceJson(id, "not-json".toByteArray(Charsets.UTF_8)))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
-    private fun export(id: String, format: TraceFormat): String {
+    private fun export(id: String, format: TraceFormat): String
+    {
         val query = intArrayOf(0)
         assertEquals(0, NativeBridge.pipeTracerExportTrace(id.toByteArray(Charsets.UTF_8), format.ordinal, null, query))
         val buf = ByteArray(query[0])
@@ -55,7 +63,8 @@ class PipeTracerMergeExportAbiTest {
     }
 
     @Test
-    fun `exportTrace renders all four trace formats through the real exporter`() {
+    fun `exportTrace renders all four trace formats through the real exporter`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -73,7 +82,9 @@ class PipeTracerMergeExportAbiTest {
             val console = export(id, TraceFormat.CONSOLE)
             assertTrue(console.contains("PIPE_START") || console.contains("P"), "console export: ${console.take(120)}")
             assertEquals(-5, NativeBridge.pipeTracerExportTrace(bytes, 99, null, intArrayOf(0)), "unknown format ordinal rejected")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

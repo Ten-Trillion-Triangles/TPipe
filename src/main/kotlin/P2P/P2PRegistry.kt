@@ -215,10 +215,12 @@ object P2PRegistry
         val scheduler: ExecutorService?,
         val dispatcher: ExecutorCoroutineDispatcher?,
         val nativeAbiOwned: Boolean,
-    ) {
+    )
+    {
         val cleanupStarted = AtomicBoolean()
         val cleanupScheduled = AtomicBoolean()
     }
+
     private val trustedRegistryRefreshPendingShutdowns = linkedSetOf<TrustedRegistryRefreshResources>()
     private var trustedRegistryRefreshLifecycleRevision = 0L
     private var trustedRegistryRefreshScope: CoroutineScope? = null
@@ -559,19 +561,22 @@ object P2PRegistry
     private fun startTrustedRegistryAutoRefreshLoop(intervalMillis: Long, nativeAbiOwned: Boolean)
     {
         val (revision, pendingShutdowns) = synchronized(trustedRegistryRefreshLifecycleLock) {
-            if (nativeAbiOwned && trustedRegistryRefreshJob?.isActive == true &&
+            if(nativeAbiOwned && trustedRegistryRefreshJob?.isActive == true &&
                 !trustedRegistryRefreshNativeAbiOwned
-            ) {
+            )
+            {
                 return
             }
+
             trustedRegistryRefreshLifecycleRevision += 1
             detachTrustedRegistryRefreshLocked()
             trustedRegistryRefreshLifecycleRevision to trustedRegistryRefreshPendingShutdowns.toList()
         }
+
         finishTrustedRegistryRefreshShutdowns(pendingShutdowns)
 
         synchronized(trustedRegistryRefreshLifecycleLock) {
-            if (revision != trustedRegistryRefreshLifecycleRevision) return
+            if(revision != trustedRegistryRefreshLifecycleRevision) return
             startTrustedRegistryAutoRefreshLocked(intervalMillis, nativeAbiOwned)
         }
     }
@@ -610,6 +615,7 @@ object P2PRegistry
             detachTrustedRegistryRefreshLocked()
             trustedRegistryRefreshPendingShutdowns.toList()
         }
+
         finishTrustedRegistryRefreshShutdowns(pendingShutdowns)
     }
 
@@ -619,12 +625,13 @@ object P2PRegistry
         val pendingShutdowns = synchronized(trustedRegistryRefreshLifecycleLock) {
             val hasOwnedActiveLoop = trustedRegistryRefreshNativeAbiOwned && trustedRegistryRefreshJob != null
             val ownedPendingShutdowns = trustedRegistryRefreshPendingShutdowns.filter { it.nativeAbiOwned }
-            if (!hasOwnedActiveLoop && ownedPendingShutdowns.isEmpty()) return
+            if(!hasOwnedActiveLoop && ownedPendingShutdowns.isEmpty()) return
 
             trustedRegistryRefreshLifecycleRevision += 1
-            if (hasOwnedActiveLoop) detachTrustedRegistryRefreshLocked()
+            if(hasOwnedActiveLoop) detachTrustedRegistryRefreshLocked()
             trustedRegistryRefreshPendingShutdowns.filter { it.nativeAbiOwned }
         }
+
         finishTrustedRegistryRefreshShutdowns(pendingShutdowns)
     }
 
@@ -643,7 +650,8 @@ object P2PRegistry
         trustedRegistryRefreshScheduler = null
         trustedRegistryRefreshDispatcher = null
         trustedRegistryRefreshNativeAbiOwned = false
-        if (resources.job != null || resources.scope != null || resources.scheduler != null || resources.dispatcher != null) {
+        if(resources.job != null || resources.scope != null || resources.scheduler != null || resources.dispatcher != null)
+        {
             trustedRegistryRefreshPendingShutdowns.add(resources)
             resources.job?.cancel()
         }
@@ -656,39 +664,50 @@ object P2PRegistry
     private fun finishTrustedRegistryRefreshShutdowns(resources: List<TrustedRegistryRefreshResources>)
     {
         val mayWait = trustedRegistryRefreshExecution.get() != true
-        for (resource in resources) {
+        for(resource in resources)
+        {
             val job = resource.job
-            if (job != null && !job.isCompleted) {
-                if (!mayWait) {
+            if(job != null && !job.isCompleted)
+            {
+                if(!mayWait)
+                {
                     scheduleTrustedRegistryRefreshCleanup(resource)
                     continue
                 }
+
                 try {
                     kotlinx.coroutines.runBlocking { job.join() }
                 }
-                catch (failure: Throwable) {
+
+                catch(failure: Throwable)
+                {
                     scheduleTrustedRegistryRefreshCleanup(resource)
                     throw failure
                 }
             }
+
             cleanupTrustedRegistryRefreshResources(resource)
         }
     }
 
     private fun scheduleTrustedRegistryRefreshCleanup(resource: TrustedRegistryRefreshResources)
     {
-        if (!resource.cleanupScheduled.compareAndSet(false, true)) return
+        if(!resource.cleanupScheduled.compareAndSet(false, true)) return
         val job = resource.job
-        if (job == null) {
+        if(job == null)
+        {
             cleanupTrustedRegistryRefreshResources(resource)
-        } else {
+        }
+
+        else
+        {
             job.invokeOnCompletion { cleanupTrustedRegistryRefreshResources(resource) }
         }
     }
 
     private fun cleanupTrustedRegistryRefreshResources(resource: TrustedRegistryRefreshResources)
     {
-        if (!resource.cleanupStarted.compareAndSet(false, true)) return
+        if(!resource.cleanupStarted.compareAndSet(false, true)) return
         resource.scope?.cancel()
         resource.dispatcher?.close()
         resource.scheduler?.shutdown()

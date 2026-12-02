@@ -5,8 +5,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
-class AgentCoreMemoryCodecAbiTest {
-    private fun readString(reader: (ByteArray?, IntArray) -> Int): String {
+class AgentCoreMemoryCodecAbiTest
+{
+    private fun readString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -15,13 +17,15 @@ class AgentCoreMemoryCodecAbiTest {
     }
 
     @Test
-    fun codecRoutesPreservePayloadEncodingChunksAndChecksum() {
+    fun codecRoutesPreservePayloadEncodingChunksAndChecksum()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
 
         val original = "{\"message\":\"TPipe π\",\"line\":\"one\\ntwo\"}"
         val encoded = readString { buffer, size ->
             NativeBridge.agentCoreMemoryCodecEncode(original.toByteArray(Charsets.UTF_8), buffer, size)
         }
+
         assertEquals(
             original,
             readString { buffer, size ->
@@ -50,7 +54,8 @@ class AgentCoreMemoryCodecAbiTest {
     }
 
     @Test
-    fun nativeReachabilityMetadataKeepsCodecReflectionAvailableWithoutTheBroadRegistrationFeature() {
+    fun nativeReachabilityMetadataKeepsCodecReflectionAvailableWithoutTheBroadRegistrationFeature()
+    {
         val path = "META-INF/native-image/com.TTT/TPipe/1.0.0/reachability-metadata.json"
         val metadata = javaClass.classLoader.getResourceAsStream(path)
             ?.bufferedReader()

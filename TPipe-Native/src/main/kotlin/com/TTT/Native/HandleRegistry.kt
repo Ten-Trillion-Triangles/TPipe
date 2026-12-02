@@ -25,7 +25,8 @@ import java.util.TreeSet
  * access because TPipe's underlying objects are not generally safe for concurrent
  * access either.
  */
-object HandleRegistry {
+object HandleRegistry
+{
     private const val MAX_GENERATION = (1 shl TpipeHandle.GENERATION_BITS) - 1
     private const val INDEX_CAPACITY = 1L shl TpipeHandle.INDEX_BITS
 
@@ -53,18 +54,21 @@ object HandleRegistry {
         val handle: TpipeHandle,
         val kind: HandleKind,
         val target: Any,
-    ) {
+    )
+    {
         /** Optional provider-owned context needed to operate on an opaque target without losing static type state. */
         var context: Any? = null
             private set
 
-        constructor(handle: TpipeHandle, kind: HandleKind, target: Any, context: Any?) : this(handle, kind, target) {
+        constructor(handle: TpipeHandle, kind: HandleKind, target: Any, context: Any?) : this(handle, kind, target)
+        {
             this.context = context
         }
     }
 
     /** Outcome of validating and committing a batch of stable object handles. */
-    sealed interface BatchAllocationResult {
+    sealed interface BatchAllocationResult
+    {
         data class Success(val handles: List<TpipeHandle>) : BatchAllocationResult
         data object CapacityExceeded : BatchAllocationResult
         data object RejectedBeforeCommit : BatchAllocationResult
@@ -81,23 +85,30 @@ object HandleRegistry {
      * Returns [TpipeHandle.NULL] if the registry is full.
      */
     @JvmOverloads
-    fun allocate(kind: HandleKind, target: Any, context: Any? = null): TpipeHandle {
+    fun allocate(kind: HandleKind, target: Any, context: Any? = null): TpipeHandle
+    {
         return synchronized(allocationLock) {
             allocateLocked(kind, target, context)
         }
     }
 
     /** Allocate a handle while the caller already owns [allocationLock]. */
-    private fun allocateLocked(kind: HandleKind, target: Any, context: Any?): TpipeHandle {
-        if (entries.size.toLong() >= maxHandles) return TpipeHandle.NULL
-        val idx = if (freeIndices.isNotEmpty()) {
+    private fun allocateLocked(kind: HandleKind, target: Any, context: Any?): TpipeHandle
+    {
+        if(entries.size.toLong() >= maxHandles) return TpipeHandle.NULL
+        val idx = if(freeIndices.isNotEmpty())
+        {
             freeIndices.pollFirst()
-        } else {
+        }
+
+        else
+        {
             val next = nextIndex.get()
-            if (next >= INDEX_CAPACITY) return TpipeHandle.NULL
+            if(next >= INDEX_CAPACITY) return TpipeHandle.NULL
             nextIndex.incrementAndGet()
             next
         }
+
         val nextGeneration = slotGenerations[idx]?.let {
             check(it < MAX_GENERATION) { "A retired handle index cannot be reused" }
             it + 1
@@ -113,8 +124,9 @@ object HandleRegistry {
      * Look up the entry for a handle. Returns null if the handle is null, the
      * generation doesn't match, or the index was never allocated (or was released).
      */
-    fun lookup(handle: TpipeHandle): Entry? {
-        if (handle.isNull) return null
+    fun lookup(handle: TpipeHandle): Entry?
+    {
+        if(handle.isNull) return null
         val idx = TpipeHandle.indexOf(handle)
         return entries[idx]?.takeIf { it.handle.raw == handle.raw }
     }
@@ -133,13 +145,18 @@ object HandleRegistry {
      * such as erased `deepCopy` whose original contract returns the same object. Each successful
      * retain must be paired with a release, while the final release removes the registry entry.
      */
-    fun retain(handle: TpipeHandle): Boolean {
-        if (handle.isNull) return false
+    fun retain(handle: TpipeHandle): Boolean
+    {
+        if(handle.isNull) return false
         return synchronized(allocationLock) {
             val current = entries[TpipeHandle.indexOf(handle)]
-            if (current == null || current.handle.raw != handle.raw) {
+            if(current == null || current.handle.raw != handle.raw)
+            {
                 false
-            } else {
+            }
+
+            else
+            {
                 retainedReferences[handle.raw] = (retainedReferences[handle.raw] ?: 1) + 1
                 true
             }
@@ -152,31 +169,37 @@ object HandleRegistry {
      * re-enter the registry while the global allocation lock is held. Callbacks receive the
      * removed entry directly and must not depend on a subsequent registry lookup.
      */
-    fun release(handle: TpipeHandle, onFinalRelease: (Entry) -> Unit): Entry? {
-        if (handle.isNull) return null
+    fun release(handle: TpipeHandle, onFinalRelease: (Entry) -> Unit): Entry?
+    {
+        if(handle.isNull) return null
         val idx = TpipeHandle.indexOf(handle)
         var finalRelease = false
         val removed = synchronized(allocationLock) {
             val current = entries[idx]
-            if (current == null || current.handle.raw != handle.raw) return@synchronized null
+            if(current == null || current.handle.raw != handle.raw) return@synchronized null
 
             val references = retainedReferences[handle.raw] ?: 1
-            if (references > 1) {
+            if(references > 1)
+            {
                 retainedReferences[handle.raw] = references - 1
                 return@synchronized current
             }
 
             finalRelease = true
             val removed = entries.remove(idx)
-            if (removed != null) {
+            if(removed != null)
+            {
                 retainedReferences.remove(handle.raw)
-                if ((slotGenerations[idx] ?: MAX_GENERATION) < MAX_GENERATION) {
+                if((slotGenerations[idx] ?: MAX_GENERATION) < MAX_GENERATION)
+                {
                     freeIndices.add(idx)
                 }
             }
+
             removed
         }
-        if (finalRelease && removed != null) onFinalRelease(removed)
+
+        if(finalRelease && removed != null) onFinalRelease(removed)
         return removed
     }
 
@@ -185,8 +208,9 @@ object HandleRegistry {
      * as a `Long` from the dispatcher (e.g. MMC handles passed across the
      * FFM boundary). No-op for the null sentinel.
      */
-    fun releaseByRaw(raw: Long) {
-        if (raw == 0L) return
+    fun releaseByRaw(raw: Long)
+    {
+        if(raw == 0L) return
         release(TpipeHandle.fromRaw(raw))
     }
 
@@ -195,7 +219,8 @@ object HandleRegistry {
      * release everything. The callback may freely call [release] on each entry
      * (the iteration is a snapshot of the keys at the time of the call).
      */
-    fun forEachLive(action: (Entry) -> Unit) {
+    fun forEachLive(action: (Entry) -> Unit)
+    {
         entries.values.forEach(action)
     }
 
@@ -214,7 +239,8 @@ object HandleRegistry {
      * same handle even though the JVM model is replaced with its updated
      * copy.
      */
-    fun replaceTarget(handle: TpipeHandle, target: Any): Boolean {
+    fun replaceTarget(handle: TpipeHandle, target: Any): Boolean
+    {
         return synchronized(allocationLock) {
             val current = entries[TpipeHandle.indexOf(handle)]
                 ?.takeIf { it.handle.raw == handle.raw }
@@ -238,7 +264,8 @@ object HandleRegistry {
      * Returns [TpipeHandle.NULL] if the registry is full and a new
      * allocation is required.
      */
-    fun findOrAllocate(kind: HandleKind, target: Any): TpipeHandle {
+    fun findOrAllocate(kind: HandleKind, target: Any): TpipeHandle
+    {
         return synchronized(allocationLock) {
             entries.values.firstOrNull {
                 it.kind == kind && it.target === target
@@ -270,10 +297,15 @@ object HandleRegistry {
             val existing = entries.values.firstOrNull {
                 it.kind == kind && it.target === target && it.context === context
             }
-            if (existing != null) {
+
+            if(existing != null)
+            {
                 retainedReferences[existing.handle.raw] = (retainedReferences[existing.handle.raw] ?: 1) + 1
                 existing.handle
-            } else {
+            }
+
+            else
+            {
                 allocateLocked(kind, target, context)
             }
         }
@@ -298,37 +330,49 @@ object HandleRegistry {
         // Index current entries once; repeatedly scanning entries.values for every request makes a
         // large batch quadratic while this global allocation lock is held.
         val existingByKind = mutableMapOf<HandleKind, IdentityHashMap<Any, Entry>>()
-        for (entry in entries.values) {
-            if (entry.context !== context) continue
+        for(entry in entries.values)
+        {
+            if(entry.context !== context) continue
             existingByKind.getOrPut(entry.kind) { IdentityHashMap() }
                 .putIfAbsent(entry.target, entry)
         }
+
         val plannedByKind = mutableMapOf<HandleKind, IdentityHashMap<Any, PlannedAllocation>>()
 
-        for ((requestIndex, request) in requests.withIndex()) {
+        for((requestIndex, request) in requests.withIndex())
+        {
             val (kind, target) = request
             val existing = existingByKind[kind]?.get(target)
-            if (existing != null) {
+            if(existing != null)
+            {
                 plannedHandles[requestIndex] = existing.handle
                 continue
             }
 
             val plannedForKind = plannedByKind.getOrPut(kind) { IdentityHashMap() }
             val duplicatePlan = plannedForKind[target]
-            if (duplicatePlan != null) {
+            if(duplicatePlan != null)
+            {
                 plannedHandles[requestIndex] = duplicatePlan.handle
                 continue
             }
 
-            if (entries.size.toLong() + plannedAllocations.size >= maxHandles) {
+            if(entries.size.toLong() + plannedAllocations.size >= maxHandles)
+            {
                 return@synchronized BatchAllocationResult.CapacityExceeded
             }
-            val index = if (simulatedFreeIndices.isNotEmpty()) {
+
+            val index = if(simulatedFreeIndices.isNotEmpty())
+            {
                 simulatedFreeIndices.pollFirst()
-            } else {
-                if (simulatedNextIndex >= INDEX_CAPACITY) return@synchronized BatchAllocationResult.CapacityExceeded
+            }
+
+            else
+            {
+                if(simulatedNextIndex >= INDEX_CAPACITY) return@synchronized BatchAllocationResult.CapacityExceeded
                 simulatedNextIndex++
             }
+
             val plannedGeneration = simulatedSlotGenerations[index]?.let {
                 check(it < MAX_GENERATION) { "A retired handle index cannot be reused" }
                 it + 1
@@ -340,16 +384,19 @@ object HandleRegistry {
             plannedHandles[requestIndex] = planned.handle
         }
 
-        if (!validateBeforeCommit(plannedHandles.toList())) {
+        if(!validateBeforeCommit(plannedHandles.toList()))
+        {
             return@synchronized BatchAllocationResult.RejectedBeforeCommit
         }
 
-        for (planned in plannedAllocations) {
+        for(planned in plannedAllocations)
+        {
             val allocated = allocateLocked(planned.kind, planned.target, context)
             check(allocated.raw == planned.handle.raw) {
                 "Handle registry allocation diverged from its validated batch plan"
             }
         }
+
         BatchAllocationResult.Success(plannedHandles.toList())
     }
 
@@ -358,7 +405,8 @@ object HandleRegistry {
      * Called from [TpipeNative.shutdown]. Indices remain monotonic across resets, so stale
      * raw handles can never alias new entries even after the packed generation saturates.
      */
-    fun reset() {
+    fun reset()
+    {
         synchronized(allocationLock) {
             entries.clear()
             retainedReferences.clear()
@@ -372,10 +420,12 @@ object HandleRegistry {
     fun size(): Int = entries.size
 
     /** Set the maximum handle count. Called from init. */
-    fun configure(maxHandles: Long) {
+    fun configure(maxHandles: Long)
+    {
         require(maxHandles in 1..(1L shl TpipeHandle.INDEX_BITS)) {
             "maxHandles out of range: $maxHandles"
         }
+
         synchronized(allocationLock) {
             this.maxHandles = maxHandles
         }

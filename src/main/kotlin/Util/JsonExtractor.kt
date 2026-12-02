@@ -346,19 +346,25 @@ internal fun <T> deserializeFirstMatchWithSerializer(
         decodeEnumsCaseInsensitive = true
         this.serializersModule = serializersModule
     }
+
     jsonElements.forEach { element ->
         try {
             val jsonString = json.encodeToString(JsonElement.serializer(), element)
             return json.decodeFromString(serializer, jsonString)
         }
-        catch(_: Exception) {
-            if(element is kotlinx.serialization.json.JsonArray && element.isNotEmpty()) {
+
+        catch(_: Exception)
+        {
+            if(element is kotlinx.serialization.json.JsonArray && element.isNotEmpty())
+            {
                 try {
                     val first = json.encodeToString(JsonElement.serializer(), element[0])
                     return json.decodeFromString(serializer, first)
                 }
+
                 catch(_: Exception) { }
             }
+
             try {
                 val jsonString = json.encodeToString(JsonElement.serializer(), element)
                 return com.TTT.Util.deserializeWithSerializer(
@@ -368,9 +374,11 @@ internal fun <T> deserializeFirstMatchWithSerializer(
                     serializersModule = serializersModule,
                 )
             }
+
             catch(_: Exception) { }
         }
     }
+
     return null
 }
 

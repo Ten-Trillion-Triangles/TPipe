@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * exact `toMcpRemoteClientConfig` behavior: endpoint, nested client fields,
  * namespace prefix, and the temporal-policy request header.
  */
-class AgentCoreGatewayConfigAbiTest {
+class AgentCoreGatewayConfigAbiTest
+{
     private fun readJson(
         reader: (ByteArray?, IntArray) -> Int,
-    ): String {
+    ): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "mapping size query failed")
@@ -35,12 +37,14 @@ class AgentCoreGatewayConfigAbiTest {
             .toByteArray(Charsets.UTF_8)
 
     @Test
-    fun mapsGatewayConfigToMcpRemoteClientConfig() {
+    fun mapsGatewayConfigToMcpRemoteClientConfig()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
                 NativeBridge.agentCoreGatewayConfigToMcp(doc, buffer, size)
             }
+
         assertTrue(
             out.contains("\"endpoint\":\"https://gateway.aws.us-east-1.amazonaws.com/mcp/agent-core\""),
             "the mapped config must carry the gateway endpoint: $out",
@@ -68,7 +72,8 @@ class AgentCoreGatewayConfigAbiTest {
     }
 
     @Test
-    fun mappingDefaultsMcpSubDocument() {
+    fun mappingDefaultsMcpSubDocument()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val minimal =
             """{"endpoint":"https://gateway.example/mcp"}""".toByteArray(Charsets.UTF_8)
@@ -76,6 +81,7 @@ class AgentCoreGatewayConfigAbiTest {
             readJson { buffer, size ->
                 NativeBridge.agentCoreGatewayConfigToMcp(minimal, buffer, size)
             }
+
         assertTrue(
             out.contains("\"endpoint\":\"https://gateway.example/mcp\""),
             "the endpoint must survive when no mcp sub-document is supplied: $out",
@@ -87,7 +93,8 @@ class AgentCoreGatewayConfigAbiTest {
     }
 
     @Test
-    fun mappingRejectsNullDocument() {
+    fun mappingRejectsNullDocument()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(

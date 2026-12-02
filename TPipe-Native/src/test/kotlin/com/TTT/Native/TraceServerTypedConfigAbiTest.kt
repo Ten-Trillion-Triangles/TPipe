@@ -11,8 +11,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Verifies typed TraceServer configuration handles retain provider field semantics. */
-class TraceServerTypedConfigAbiTest {
-    private fun readString(reader: (ByteArray?, IntArray) -> Int): String {
+class TraceServerTypedConfigAbiTest
+{
+    private fun readString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -20,14 +22,17 @@ class TraceServerTypedConfigAbiTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun withAbi(block: () -> Unit) {
+    private fun withAbi(block: () -> Unit)
+    {
         assertTrue(TpipeAbiFeature.TRACING)
         val initializedHere = !TpipeNative.isInitialized() && TpipeNative.init(null)
         assertTrue(initializedHere || TpipeNative.isInitialized())
         try {
             block()
-        } finally {
-            if (initializedHere) assertTrue(TpipeNative.shutdown())
+        }
+
+        finally {
+            if(initializedHere) assertTrue(TpipeNative.shutdown())
         }
     }
 
@@ -53,7 +58,9 @@ class TraceServerTypedConfigAbiTest {
             assertEquals(1, NativeBridge.traceCorsConfigGetAllowCredentials(cors))
             assertEquals(0, NativeBridge.traceCorsConfigIsWildcard(cors))
             assertEquals(0, NativeBridge.traceCorsConfigIsWildcard(cors))
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releaseTraceCorsConfig(cors))
             assertEquals(0, NativeBridge.releaseTraceTlsConfig(tls))
         }
@@ -117,8 +124,10 @@ class TraceServerTypedConfigAbiTest {
 
             assertEquals(0, NativeBridge.traceMetricsConfigGetEnabled(metrics))
             assertEquals("/internal/metrics", readString { b, s -> NativeBridge.traceMetricsConfigGetPath(metrics, b, s) })
-        } finally {
-            if (!resolvedStore.isNull) assertEquals(0, NativeBridge.releaseTraceStore(resolvedStore))
+        }
+
+        finally {
+            if(!resolvedStore.isNull) assertEquals(0, NativeBridge.releaseTraceStore(resolvedStore))
             assertEquals(0, NativeBridge.releaseTraceMetricsConfig(metrics))
             assertEquals(0, NativeBridge.releaseTraceCompressionConfig(compression))
             assertEquals(0, NativeBridge.releaseTraceRateLimitConfig(rate))
@@ -150,8 +159,10 @@ class TraceServerTypedConfigAbiTest {
             assertEquals(9090, aggregate.getValue("port").jsonPrimitive.int)
             assertEquals(2048L, aggregate.getValue("compression").jsonObject.getValue("minSize").jsonPrimitive.long)
             assertEquals("BOTH", aggregate.getValue("authMode").jsonPrimitive.content)
-        } finally {
-            if (!compression.isNull) assertEquals(0, NativeBridge.releaseTraceCompressionConfig(compression))
+        }
+
+        finally {
+            if(!compression.isNull) assertEquals(0, NativeBridge.releaseTraceCompressionConfig(compression))
             assertEquals(0, NativeBridge.releaseTraceServerConfig(config))
         }
     }

@@ -9,12 +9,14 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
-class TraceAutoExporterAbiTest {
+class TraceAutoExporterAbiTest
+{
     @TempDir
     lateinit var tmp: Path
 
     @Test
-    fun createReleaseAndDefault() {
+    fun createReleaseAndDefault()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "Tracing feature group is disabled")
         TpipeNative.init(null)
         try {
@@ -25,13 +27,16 @@ class TraceAutoExporterAbiTest {
             assertEquals(0, NativeBridge.traceAutoExporterRelease(custom))
             assertEquals(0, NativeBridge.traceAutoExporterRelease(dflt))
             assertEquals(-2, NativeBridge.traceAutoExporterRelease(custom), "a released handle rejects re-release")
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun exportWritesReportToFile() {
+    fun exportWritesReportToFile()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "Tracing feature group is disabled")
         TpipeNative.init(null)
         try {
@@ -47,13 +52,16 @@ class TraceAutoExporterAbiTest {
             val written = Files.readAllLines(target).joinToString("\n")
             assertTrue(written.contains("\"pipeline\":\"p1\""), "the report content must land in the file: $written")
             assertEquals(0, NativeBridge.traceAutoExporterRelease(exporter))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun exportWithCallbackInvokesTheCLambda() {
+    fun exportWithCallbackInvokesTheCLambda()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "Tracing feature group is disabled")
         TpipeNative.init(null)
         try {
@@ -71,7 +79,9 @@ class TraceAutoExporterAbiTest {
                 "a missing callback token must reject")
             // release is fine even with the callback path unused
             assertEquals(0, NativeBridge.traceAutoExporterRelease(exporter))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

@@ -72,14 +72,17 @@ object FunctionRegistry
         require(function.instanceParameter != null) {
             "Bound function '${function.name}' must have an instance receiver"
         }
+
         require(function.extensionReceiverParameter == null) {
             "Extension functions are not supported for native binding (${function.name})"
         }
+
         val instanceClassifier = function.instanceParameter?.type?.classifier as? KClass<*>
             ?: throw IllegalArgumentException("Bound function '${function.name}' has no concrete receiver type")
         require(instanceClassifier.java.isAssignableFrom(receiver.javaClass)) {
             "Receiver ${receiver.javaClass.name} is not compatible with ${instanceClassifier.qualifiedName}"
         }
+
         val signature = createSignatureFromKFunction(name, function)
         functions[name] = BoundKotlinFunction(receiver, function, signature)
         return signature

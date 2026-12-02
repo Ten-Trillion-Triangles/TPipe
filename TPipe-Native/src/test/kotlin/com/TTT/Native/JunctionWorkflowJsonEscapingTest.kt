@@ -9,8 +9,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Verifies Junction's ABI JSON views preserve valid JSON for arbitrary model strings. */
-class JunctionWorkflowJsonEscapingTest {
-    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String {
+class JunctionWorkflowJsonEscapingTest
+{
+    private fun readNativeString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -18,7 +20,8 @@ class JunctionWorkflowJsonEscapingTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun withJunction(block: (TpipeHandle) -> Unit) {
+    private fun withJunction(block: (TpipeHandle) -> Unit)
+    {
         val initializedHere = !TpipeNative.isInitialized() && TpipeNative.init(null)
         assertTrue(initializedHere || TpipeNative.isInitialized())
         var junction: TpipeHandle? = null
@@ -29,25 +32,32 @@ class JunctionWorkflowJsonEscapingTest {
             junction = handle
             assertTrue(handle.raw != 0L)
             block(handle)
-        } finally {
+        }
+
+        finally {
             try {
                 junction?.takeIf { it.raw != 0L }?.let { releaseStatus = NativeBridge.releaseJunction(it) }
-            } finally {
-                if (initializedHere) shutdownSucceeded = TpipeNative.shutdown()
+            }
+
+            finally {
+                if(initializedHere) shutdownSucceeded = TpipeNative.shutdown()
             }
         }
-        if (releaseStatus != null) assertEquals(0, releaseStatus)
-        if (initializedHere) assertEquals(true, shutdownSucceeded)
+
+        if(releaseStatus != null) assertEquals(0, releaseStatus)
+        if(initializedHere) assertEquals(true, shutdownSucceeded)
     }
 
     @Test
-    fun `workflow JSON getters escape control characters at every string depth`() {
+    fun `workflow JSON getters escape control characters at every string depth`()
+    {
         withJunction { handle ->
             val phaseResults = """[{"phase":"PLAN","cycleNumber":3,"participantName":"planner","text":"phase line\ncontinued","instructions":"tab\tvalue","passed":true,"repeatRequested":false,"terminateRequested":false,"notes":"control\u0001value","rawOutput":"raw\rline"}]"""
             assertEquals(0, NativeBridge.junctionSetWorkflowStatePhaseResultsJson(handle, phaseResults.toByteArray()))
             val phaseOutput = readNativeString { buffer, size ->
                 NativeBridge.junctionGetWorkflowStatePhaseResultsJson(handle, buffer, size)
             }
+
             val phase = Json.parseToJsonElement(phaseOutput).jsonArray.single().jsonObject
             assertEquals("phase line\ncontinued", phase.getValue("text").jsonPrimitive.content)
             assertEquals("tab\tvalue", phase.getValue("instructions").jsonPrimitive.content)
@@ -65,6 +75,7 @@ class JunctionWorkflowJsonEscapingTest {
             val roundLogOutput = readNativeString { buffer, size ->
                 NativeBridge.junctionGetWorkflowStateRoundLogJson(handle, buffer, size)
             }
+
             val parsedLog = Json.parseToJsonElement(roundLogOutput).jsonArray
             assertEquals(listOf("round\nline", "tab\tvalue", "control\u0001value"), parsedLog.map { it.jsonPrimitive.content })
             assertEquals(0, NativeBridge.junctionSetWorkflowStateRoundLogJson(handle, roundLogOutput.toByteArray()))
@@ -111,7 +122,8 @@ class JunctionWorkflowJsonEscapingTest {
     }
 
     @Test
-    fun `discussion decision JSON encodes nonfinite vote values as round-trippable strict JSON`() {
+    fun `discussion decision JSON encodes nonfinite vote values as round-trippable strict JSON`()
+    {
         withJunction { handle ->
             val decision = """{"participantOpinions":{"reviewer":{"participantName":"reviewer","confidence":NaN}},"voteResults":[{"option":"approve","weight":Infinity,"percentage":-Infinity}]}"""
             assertEquals(0, NativeBridge.junctionSetWorkflowStateDiscussionDecisionJson(handle, decision.toByteArray()))
@@ -119,6 +131,7 @@ class JunctionWorkflowJsonEscapingTest {
             val output = readNativeString { buffer, size ->
                 NativeBridge.junctionGetWorkflowStateDiscussionDecisionJson(handle, buffer, size)
             }
+
             val parsed = Json.parseToJsonElement(output).jsonObject
             val opinion = parsed.getValue("participantOpinions").jsonObject.getValue("reviewer").jsonObject
             val vote = parsed.getValue("voteResults").jsonArray.single().jsonObject
@@ -145,7 +158,8 @@ class JunctionWorkflowJsonEscapingTest {
     }
 
     @Test
-    fun `standalone discussion decision collection JSON getters serialize concrete model types`() {
+    fun `standalone discussion decision collection JSON getters serialize concrete model types`()
+    {
         withJunction { _ ->
             val decision = NativeBridge.discussionDecisionCreate()
             assertTrue(decision.raw != 0L)
@@ -156,6 +170,7 @@ class JunctionWorkflowJsonEscapingTest {
                 val opinionsOutput = readNativeString { buffer, size ->
                     NativeBridge.discussionDecisionGetParticipantOpinionsJson(decision, buffer, size)
                 }
+
                 assertTrue(opinionsOutput.isNotEmpty(), "standalone participant-opinion getter must return JSON")
                 val parsedOpinions = Json.parseToJsonElement(opinionsOutput).jsonObject
                 val legacyOpinion = parsedOpinions.getValue("legacy").jsonObject
@@ -181,6 +196,7 @@ class JunctionWorkflowJsonEscapingTest {
                 val votesOutput = readNativeString { buffer, size ->
                     NativeBridge.discussionDecisionGetVoteResultsJson(decision, buffer, size)
                 }
+
                 assertTrue(votesOutput.isNotEmpty(), "standalone vote-results getter must return JSON")
                 val parsedVotes = Json.parseToJsonElement(votesOutput).jsonArray
                 val nonfiniteVote = parsedVotes[0].jsonObject
@@ -201,14 +217,17 @@ class JunctionWorkflowJsonEscapingTest {
                 ).jsonArray
                 assertEquals("Infinity", roundTrippedVotes[0].jsonObject.getValue("weight").jsonPrimitive.content)
                 assertEquals("-Infinity", roundTrippedVotes[0].jsonObject.getValue("percentage").jsonPrimitive.content)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.discussionDecisionRelease(decision))
             }
         }
     }
 
     @Test
-    fun `Junction collection JSON getters serialize reflected lists with concrete model types`() {
+    fun `Junction collection JSON getters serialize reflected lists with concrete model types`()
+    {
         withJunction { _ ->
             val votingResult = NativeBridge.votingResultCreate()
             assertTrue(votingResult.raw != 0L)
@@ -218,10 +237,13 @@ class JunctionWorkflowJsonEscapingTest {
                 val supportersOutput = readNativeString { buffer, size ->
                     NativeBridge.votingResultGetSupportersJson(votingResult, buffer, size)
                 }
+
                 assertTrue(supportersOutput.isNotEmpty(), "voting-result supporters getter must return JSON")
                 assertEquals("vote\nsupporter", Json.parseToJsonElement(supportersOutput).jsonArray.single().jsonPrimitive.content)
                 assertEquals(0, NativeBridge.votingResultSetSupportersJson(votingResult, supportersOutput.toByteArray()))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.votingResultRelease(votingResult))
             }
 
@@ -233,10 +255,13 @@ class JunctionWorkflowJsonEscapingTest {
                 val participantsOutput = readNativeString { buffer, size ->
                     NativeBridge.moderatorDirectiveGetSelectedParticipantsJson(directive, buffer, size)
                 }
+
                 assertTrue(participantsOutput.isNotEmpty(), "moderator selected-participants getter must return JSON")
                 assertEquals("selected\nparticipant", Json.parseToJsonElement(participantsOutput).jsonArray.single().jsonPrimitive.content)
                 assertEquals(0, NativeBridge.moderatorDirectiveSetSelectedParticipantsJson(directive, participantsOutput.toByteArray()))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.moderatorDirectiveRelease(directive))
             }
 
@@ -251,14 +276,17 @@ class JunctionWorkflowJsonEscapingTest {
                 assertEquals("phase\ntext", parsedPhases.getValue("text").jsonPrimitive.content)
                 assertEquals("raw\nphase", parsedPhases.getValue("rawOutput").jsonPrimitive.content)
                 assertEquals(0, NativeBridge.jwoSetPhaseResultsJson(outcome, phasesOutput.toByteArray()))
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.junctionWorkflowOutcomeRelease(outcome))
             }
         }
     }
 
     @Test
-    fun `legacy participant alias input and workflow outcome decision JSON retain full values`() {
+    fun `legacy participant alias input and workflow outcome decision JSON retain full values`()
+    {
         withJunction { _ ->
             val outcome = NativeBridge.junctionWorkflowOutcomeCreate()
             assertTrue(outcome.raw != 0L)
@@ -307,7 +335,9 @@ class JunctionWorkflowJsonEscapingTest {
                 assertEquals("0.75", finiteVote.getValue("weight").jsonPrimitive.content)
                 assertTrue(!finiteVote.getValue("percentage").jsonPrimitive.isString)
                 assertEquals("75.0", finiteVote.getValue("percentage").jsonPrimitive.content)
-            } finally {
+            }
+
+            finally {
                 assertEquals(0, NativeBridge.junctionWorkflowOutcomeRelease(outcome))
             }
         }

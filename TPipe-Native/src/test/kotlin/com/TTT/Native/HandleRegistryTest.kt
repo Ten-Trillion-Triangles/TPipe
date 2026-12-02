@@ -12,23 +12,27 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicInteger
 
-class HandleRegistryTest {
+class HandleRegistryTest
+{
     private data class EqualTarget(val value: Int)
 
     @BeforeEach
-    fun prepareRegistry() {
+    fun prepareRegistry()
+    {
         HandleRegistry.reset()
         HandleRegistry.configure(65536L)
     }
 
     @AfterEach
-    fun restoreRegistry() {
+    fun restoreRegistry()
+    {
         HandleRegistry.reset()
         HandleRegistry.configure(65536L)
     }
 
     @Test
-    fun `released indices are reusable without cumulative exhaustion`() {
+    fun `released indices are reusable without cumulative exhaustion`()
+    {
         HandleRegistry.configure(2)
         val first = HandleRegistry.allocate(HandleKind.CONTENT, Any())
         val second = HandleRegistry.allocate(HandleKind.CONTENT, Any())
@@ -44,7 +48,8 @@ class HandleRegistryTest {
     }
 
     @Test
-    fun `reused slot retires instead of wrapping its generation`() {
+    fun `reused slot retires instead of wrapping its generation`()
+    {
         HandleRegistry.configure(1)
         val stale = HandleRegistry.allocate(HandleKind.CONTENT, Any())
         assertFalse(stale.isNull)
@@ -63,10 +68,12 @@ class HandleRegistryTest {
     }
 
     @Test
-    fun `reset never reuses an index or overflows the packed generation`() {
+    fun `reset never reuses an index or overflows the packed generation`()
+    {
         val generationField = HandleRegistry::class.java.getDeclaredField("generation").apply {
             isAccessible = true
         }
+
         val generation = generationField.get(HandleRegistry) as AtomicInteger
         val originalGeneration = generation.get()
 
@@ -83,14 +90,17 @@ class HandleRegistryTest {
             assertNotEquals(stale.raw, live.raw)
             assertNull(HandleRegistry.lookup(stale))
             assertNotNull(HandleRegistry.lookup(live))
-        } finally {
+        }
+
+        finally {
             HandleRegistry.reset()
             generation.set(originalGeneration)
         }
     }
 
     @Test
-    fun `batch lookup uses identity rather than target equality`() {
+    fun `batch lookup uses identity rather than target equality`()
+    {
         val first = EqualTarget(7)
         val equalButDistinct = EqualTarget(7)
         val result = HandleRegistry.findOrAllocateAll(
@@ -109,7 +119,8 @@ class HandleRegistryTest {
     }
 
     @Test
-    fun `find or allocate never reuses a same-target handle of the wrong kind`() {
+    fun `find or allocate never reuses a same-target handle of the wrong kind`()
+    {
         val target = Any()
         val generic = HandleRegistry.allocate(HandleKind.GENERIC_SERIALIZABLE, target)
 
@@ -124,7 +135,8 @@ class HandleRegistryTest {
     }
 
     @Test
-    fun `replace target rejects a stale handle after index reuse`() {
+    fun `replace target rejects a stale handle after index reuse`()
+    {
         val stale = HandleRegistry.allocate(HandleKind.CONTENT, Any())
         assertNotNull(HandleRegistry.release(stale))
 
@@ -136,7 +148,8 @@ class HandleRegistryTest {
     }
 
     @Test
-    fun `provider context survives target replacement and remains on released entry snapshots`() {
+    fun `provider context survives target replacement and remains on released entry snapshots`()
+    {
         val context = Any()
         val handle = HandleRegistry.allocate(HandleKind.GENERIC_SERIALIZABLE, EqualTarget(1), context)
         val entrySnapshot = HandleRegistry.lookup(handle)!!
@@ -152,7 +165,8 @@ class HandleRegistryTest {
     }
 
     @Test
-    fun `final release callback waits for all retained references and may reenter registry`() {
+    fun `final release callback waits for all retained references and may reenter registry`()
+    {
         val handle = HandleRegistry.allocate(HandleKind.CONTENT, Any())
         assertTrue(HandleRegistry.retain(handle))
         var callbackCount = 0
@@ -161,6 +175,7 @@ class HandleRegistryTest {
         val retainedRelease = HandleRegistry.release(handle) {
             callbackCount += 1
         }
+
         assertNotNull(retainedRelease)
         assertEquals(0, callbackCount, "cleanup must not run while a retained alias is live")
         assertNotNull(HandleRegistry.lookup(handle))
@@ -172,6 +187,7 @@ class HandleRegistryTest {
             assertFalse(reentrant.isNull)
             assertNotNull(HandleRegistry.release(reentrant))
         }
+
         assertNotNull(finalRelease)
         assertEquals(1, callbackCount)
         assertSame(finalRelease, callbackEntry)

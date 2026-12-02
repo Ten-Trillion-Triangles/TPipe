@@ -6,8 +6,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Verifies typed ABI access for TraceServer store and WebSocket DTOs. */
-class TraceServerPublicDtoAbiTest {
-    private fun readString(reader: (ByteArray?, IntArray) -> Int): String {
+class TraceServerPublicDtoAbiTest
+{
+    private fun readString(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         assertEquals(0, reader(null, size))
         val buffer = ByteArray(size[0])
@@ -15,14 +17,17 @@ class TraceServerPublicDtoAbiTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun withAbi(block: () -> Unit) {
+    private fun withAbi(block: () -> Unit)
+    {
         assertTrue(TpipeAbiFeature.TRACING)
         val initializedHere = !TpipeNative.isInitialized() && TpipeNative.init(null)
         assertTrue(initializedHere || TpipeNative.isInitialized())
         try {
             block()
-        } finally {
-            if (initializedHere) assertTrue(TpipeNative.shutdown())
+        }
+
+        finally {
+            if(initializedHere) assertTrue(TpipeNative.shutdown())
         }
     }
 
@@ -87,15 +92,19 @@ class TraceServerPublicDtoAbiTest {
                 val lenientItem = NativeBridge.traceListResultGetItemHandleAt(lenientResult, 0)
                 try {
                     NativeBridge.traceSummaryGetId(lenientItem, b, s)
-                } finally {
+                }
+
+                finally {
                     assertEquals(0, NativeBridge.releaseTraceSummary(lenientItem))
                 }
             })
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releaseTraceListResult(lenientResult))
             assertEquals(0, NativeBridge.releaseTraceListResult(resultWithoutKind))
-            if (!item.isNull) assertEquals(0, NativeBridge.releaseTraceSummary(item))
-            if (!secondItem.isNull) assertEquals(0, NativeBridge.releaseTraceSummary(secondItem))
+            if(!item.isNull) assertEquals(0, NativeBridge.releaseTraceSummary(item))
+            if(!secondItem.isNull) assertEquals(0, NativeBridge.releaseTraceSummary(secondItem))
             assertEquals(0, NativeBridge.releaseTraceListResult(result))
             assertEquals(0, NativeBridge.releaseTraceFilter(filter))
         }
@@ -129,7 +138,9 @@ class TraceServerPublicDtoAbiTest {
             assertEquals("error", readString { b, s -> NativeBridge.traceServerWebSocketEnvelopeGetOp(error, b, s) })
             assertEquals("bad frame", readString { b, s -> NativeBridge.traceServerWebSocketEnvelopeGetMessage(error, b, s) })
             assertEquals(-3L, NativeBridge.traceServerWebSocketEnvelopeGetTimestamp(error))
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releaseTraceServerWebSocketEnvelope(error))
             assertEquals(0, NativeBridge.releaseTraceServerWebSocketEnvelope(event))
             assertEquals(0, NativeBridge.releaseTraceServerWebSocketEnvelope(summary))
@@ -187,9 +198,11 @@ class TraceServerPublicDtoAbiTest {
             assertEquals(17L, NativeBridge.traceClientSessionGetExpiresAt(typedLegacy))
             assertEquals("ACCESS", readString { b, s -> NativeBridge.traceClientSessionGetKind(typedLegacy, b, s) })
             assertEquals("null", readString { b, s -> NativeBridge.traceClientSessionGetParentToken(typedLegacy, b, s) })
-        } finally {
-            if (!typedLegacy.isNull) assertEquals(0, NativeBridge.releaseTraceClientSession(typedLegacy))
-            if (!mapped.isNull) assertEquals(0, NativeBridge.releaseTraceClientSession(mapped))
+        }
+
+        finally {
+            if(!typedLegacy.isNull) assertEquals(0, NativeBridge.releaseTraceClientSession(typedLegacy))
+            if(!mapped.isNull) assertEquals(0, NativeBridge.releaseTraceClientSession(mapped))
             assertEquals(0, NativeBridge.traceServerSessionMapClear(sessionMap))
             assertEquals(0, NativeBridge.traceServerSessionMapRelease(sessionMap))
             assertEquals(0, NativeBridge.traceServerSessionMapRelease(typedDefaultMap))
@@ -254,7 +267,9 @@ class TraceServerPublicDtoAbiTest {
             val itemsJson = readString { b, s -> NativeBridge.traceListEnvelopeGetItemsJson(list, b, s) }
             assertTrue(itemsJson.contains("trace-1"), itemsJson)
             assertFalse(itemsJson.contains("\"kind\""), itemsJson)
-        } finally {
+        }
+
+        finally {
             assertEquals(0, NativeBridge.releaseTraceListEnvelope(list))
             assertEquals(0, NativeBridge.releaseTracePayload(payload))
             assertEquals(0, NativeBridge.releaseTraceSummary(summary))

@@ -11,9 +11,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class ContentDeepCopyAbiTest {
+class ContentDeepCopyAbiTest
+{
     @Test
-    fun `content handle deep copy matches JVM nested mutable and binary state behavior`() {
+    fun `content handle deep copy matches JVM nested mutable and binary state behavior`()
+    {
         assumeTrue(
             TpipeAbiFeature.PIPE && TpipeAbiFeature.CONTENT,
             "content deep-copy parity requires pipe and content feature groups",
@@ -69,11 +71,15 @@ class ContentDeepCopyAbiTest {
             assertEquals("before-copy", abiCopy.text)
             abiCopy.text = "copy-after-source"
             assertEquals("source-after-copy", source.text)
-        } finally {
-            if (!abiCopyHandle.isNull && abiCopyHandle.raw != sourceHandle.raw) {
+        }
+
+        finally {
+            if(!abiCopyHandle.isNull && abiCopyHandle.raw != sourceHandle.raw)
+            {
                 NativeBridge.releaseContent(abiCopyHandle)
             }
-            if (!sourceHandle.isNull) NativeBridge.releaseContent(sourceHandle)
+
+            if(!sourceHandle.isNull) NativeBridge.releaseContent(sourceHandle)
             TpipeNative.shutdown()
         }
     }

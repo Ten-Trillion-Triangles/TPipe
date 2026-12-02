@@ -17,6 +17,7 @@ class TraceSinkParityTest
             val sinkType = Class.forName("com.TTT.Debug.TraceSink")
             PipeTracer::class.java.getMethod("clearSinks").invoke(PipeTracer)
         }
+
         PipeTracer.clearTrace("trace-sink-parity-test")
         PipeTracer.disable()
     }
@@ -82,7 +83,8 @@ class TraceSinkParityTest
         {
             Class.forName("com.TTT.Debug.TraceSink")
         }
-        catch (_: ClassNotFoundException)
+
+        catch(_: ClassNotFoundException)
         {
             fail("selected-main TraceSink API has not been ported to ABI-Modern")
         }
@@ -99,19 +101,21 @@ class TraceSinkParityTest
     ): Any
     {
         val handler = InvocationHandler { proxy, method, arguments ->
-            when (method.name)
+            when(method.name)
             {
                 "onEvent" ->
                 {
                     onEvent(arguments!![0] as String, arguments[1] as TraceEvent)
                     null
                 }
+
                 "toString" -> "TraceSinkParityTestProxy"
                 "hashCode" -> System.identityHashCode(proxy)
                 "equals" -> proxy === arguments?.get(0)
                 else -> null
             }
         }
+
         return Proxy.newProxyInstance(sinkType.classLoader, arrayOf(sinkType), handler)
     }
 

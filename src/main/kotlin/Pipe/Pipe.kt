@@ -721,6 +721,7 @@ object PipeTimeoutManager
                 // Native shutdown cancels this scope, and a later init lazily creates a fresh one.
                 CoroutineScope(Dispatchers.Default + SupervisorJob()).also { scope = it }
             }
+
             timers[pipe] = trackingScope.launch {
                 delay(timeoutMs)
                 timedOutPipes.add(pipe)
@@ -756,6 +757,7 @@ object PipeTimeoutManager
             stallRetryAttempts.clear()
             previousScope
         }
+
         activeScope?.cancel()
     }
 
@@ -766,7 +768,7 @@ object PipeTimeoutManager
      */
     fun shutdownForPipes(pipes: Collection<Pipe>)
     {
-        if (pipes.isEmpty()) return
+        if(pipes.isEmpty()) return
         val owned = pipes.toSet()
         val scopeToCancel = synchronized(lifecycleLock) {
             owned.forEach { pipe ->
@@ -775,12 +777,18 @@ object PipeTimeoutManager
                 retryAttempts.remove(pipe)
                 stallRetryAttempts.remove(pipe)
             }
-            if (timers.isEmpty()) {
+
+            if(timers.isEmpty())
+            {
                 scope.also { scope = null }
-            } else {
+            }
+
+            else
+            {
                 null
             }
         }
+
         scopeToCancel?.cancel()
     }
 
@@ -1328,6 +1336,7 @@ internal object NativeAbiSettingsScope
         {
             block()
         }
+
         finally
         {
             active.set(previous)
@@ -3398,6 +3407,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 {
                     jsonRequirements += "\n\n$systemContextBlock"
                 }
+
                 jsonRequirements += jsonOutputInstructions.ifEmpty { defaultJsonOutput }
             }
 
@@ -8900,7 +8910,9 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 {
                     roundInputContent
                 }
-                else {
+
+                else
+                {
                 //We have to propagate again to prevent any gaps where tracing can just "fall through".
                 if(tracingEnabled)
                 {
@@ -8912,6 +8924,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 try {
                     pipe.executeMultimodal(roundInputContent, activeReasoningPath + this@Pipe)
                 }
+
                 finally {
                     pipe.isExecutingAsReasoningPipe = false
                 }
@@ -9713,10 +9726,11 @@ abstract class Pipe : P2PInterface, ProviderInterface
         // decoded settings instance to more than one leaf, and assigning its mutable nested values directly would
         // make those leaves share state. This copy is limited to ABI-decoded, serializable state; ordinary JVM
         // callers retain the reflection-based deepCopy() below, including its body-property semantics.
-        val snapshot = if (NativeAbiSettingsScope.isActive())
+        val snapshot = if(NativeAbiSettingsScope.isActive())
         {
             detachPipeSettingsForNativeAbi(settings)
         }
+
         else
         {
             settings.deepCopy()
@@ -9809,10 +9823,11 @@ abstract class Pipe : P2PInterface, ProviderInterface
     {
         val budget = settings.tokenBudgetSettings
         val encoder = budget?.truncationSettings?.binaryEncoder
-        val serializableSettings = if (encoder == null)
+        val serializableSettings = if(encoder == null)
         {
             settings
         }
+
         else
         {
             settings.copy(
@@ -9821,11 +9836,12 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 )
             )
         }
+
         val detached = Json.decodeFromString(
             PipeSettings.serializer(),
             Json.encodeToString(PipeSettings.serializer(), serializableSettings)
         )
-        if (encoder != null)
+        if(encoder != null)
         {
             detached.tokenBudgetSettings?.truncationSettings?.binaryEncoder = encoder
         }
@@ -9833,25 +9849,29 @@ abstract class Pipe : P2PInterface, ProviderInterface
         // kotlinx-serialization intentionally omits transient/body state. The JVM deep copier does not: it
         // copies every mutable body property and preserves transient constructor flags. Restore that same state
         // explicitly for the known settings graph so the AOT-safe ABI path does not change pipeline control flow.
-        if (settings.contextWindow != null && detached.contextWindow != null)
+        if(settings.contextWindow != null && detached.contextWindow != null)
         {
             detached.contextWindow = detachContextWindowForNativeAbi(settings.contextWindow!!, detached.contextWindow!!)
         }
-        if (settings.miniContextBank != null && detached.miniContextBank != null)
+
+        if(settings.miniContextBank != null && detached.miniContextBank != null)
         {
             detached.miniContextBank = detachMiniBankForNativeAbi(settings.miniContextBank!!, detached.miniContextBank!!)
         }
-        if (settings.multimodalInput != null && detached.multimodalInput != null)
+
+        if(settings.multimodalInput != null && detached.multimodalInput != null)
         {
             detached.multimodalInput = detachMultimodalContentForNativeAbi(
                 settings.multimodalInput!!,
                 detached.multimodalInput!!
             )
         }
-        if (settings.pcpContext != null && detached.pcpContext != null)
+
+        if(settings.pcpContext != null && detached.pcpContext != null)
         {
             detached.pcpContext = detachPcpContextForNativeAbi(settings.pcpContext!!, detached.pcpContext!!)
         }
+
         return detached
     }
 
@@ -9870,6 +9890,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 )
             }
         }
+
         return ContextWindow(source.isInitialized).apply {
             loreBookKeys = detached.loreBookKeys
             contextElements = detached.contextElements
@@ -9911,14 +9932,16 @@ abstract class Pipe : P2PInterface, ProviderInterface
         detached.tools = detachPcpRequestForNativeAbi(source.tools, detached.tools)
         detached.modelReasoning = source.modelReasoning
         detached.pipeError = source.pipeError?.copy(exception = source.pipeError?.exception)
-        if (source.getJumpToPipe() == "skip-to-next-pipe")
+        if(source.getJumpToPipe() == "skip-to-next-pipe")
         {
             detached.skipToNextPipe()
         }
-        else if (source.getJumpToPipe().isNotEmpty())
+
+        else if(source.getJumpToPipe().isNotEmpty())
         {
             detached.jumpToPipe(source.getJumpToPipe())
         }
+
         detached.repeatPipe = source.repeatPipe
         detached.passPipeline = source.passPipeline
         detached.interuptPipeline = source.interuptPipeline
@@ -9931,7 +9954,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
     /** Detach metadata with explicit TPipe copies and the JVM data-class copier for user-defined data classes. */
     private fun detachAbiMetadata(source: Map<Any, Any>): MutableMap<Any, Any>
     {
-        fun copyValue(value: Any?): Any? = when (value)
+        fun copyValue(value: Any?): Any? = when(value)
         {
             is List<*> -> value.map { copyValue(it) }.toMutableList()
             is Set<*> -> value.map { copyValue(it) }.toMutableSet()
@@ -9943,6 +9966,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 )
                 detachMultimodalContentForNativeAbi(value, detached)
             }
+
             is ContextWindow -> {
                 val detached = Json.decodeFromString(
                     ContextWindow.serializer(),
@@ -9950,6 +9974,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 )
                 detachContextWindowForNativeAbi(value, detached)
             }
+
             is MiniBank -> {
                 val detached = Json.decodeFromString(
                     MiniBank.serializer(),
@@ -9957,6 +9982,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 )
                 detachMiniBankForNativeAbi(value, detached)
             }
+
             is ConverseHistory -> {
                 val detached = Json.decodeFromString(
                     ConverseHistory.serializer(),
@@ -9970,8 +9996,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
                         )
                     }
                 }
+
                 detached
             }
+
             is ConverseData -> {
                 val detached = Json.decodeFromString(
                     ConverseData.serializer(),
@@ -9980,6 +10008,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 detached.content = detachMultimodalContentForNativeAbi(value.content, detached.content)
                 detached
             }
+
             is PcpContext -> {
                 val detached = Json.decodeFromString(
                     PcpContext.serializer(),
@@ -9987,6 +10016,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 )
                 detachPcpContextForNativeAbi(value, detached)
             }
+
             is PcPRequest -> {
                 val detached = Json.decodeFromString(
                     PcPRequest.serializer(),
@@ -9994,6 +10024,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 )
                 detachPcpRequestForNativeAbi(value, detached)
             }
+
             is PipeError -> value.copy(exception = value.exception)
             is com.TTT.Pipeline.DistributionGridDirective -> value.copy(
                 targetTransport = value.targetTransport?.copy(),

@@ -9,10 +9,12 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * Verifies the AgentCore payment-challenge parser C route reproduces the
  * JVM's exact field extraction (scheme, network, amount, currency).
  */
-class AgentCorePaymentParserAbiTest {
+class AgentCorePaymentParserAbiTest
+{
     private fun readJson(
         reader: (ByteArray?, IntArray) -> Int,
-    ): String {
+    ): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "parser size query failed")
@@ -22,7 +24,8 @@ class AgentCorePaymentParserAbiTest {
     }
 
     @Test
-    fun parsesAllChallengeFields() {
+    fun parsesAllChallengeFields()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
@@ -32,6 +35,7 @@ class AgentCorePaymentParserAbiTest {
                     size,
                 )
             }
+
         assertTrue(out.contains("\"scheme\":\"exact\""), "the scheme must be extracted: $out")
         assertTrue(out.contains("\"network\":\"mpp\""), "the network must be extracted: $out")
         assertTrue(out.contains("\"amount\":\"42\""), "the amount must be extracted: $out")
@@ -39,7 +43,8 @@ class AgentCorePaymentParserAbiTest {
     }
 
     @Test
-    fun mapsTypeOntoScheme() {
+    fun mapsTypeOntoScheme()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
@@ -49,12 +54,14 @@ class AgentCorePaymentParserAbiTest {
                     size,
                 )
             }
+
         assertTrue(out.contains("\"scheme\":\"x402\""), "the type alias must map onto scheme: $out")
         assertTrue(out.contains("\"network\":null"), "an absent network must stay null: $out")
     }
 
     @Test
-    fun unparseableChallengeReportsUnknownScheme() {
+    fun unparseableChallengeReportsUnknownScheme()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
@@ -64,12 +71,14 @@ class AgentCorePaymentParserAbiTest {
                     size,
                 )
             }
+
         assertTrue(out.contains("\"scheme\":\"unknown\""), "an unparseable challenge must report unknown: $out")
         assertTrue(out.contains("\"network\":null"), "an unparseable challenge must leave the network null: $out")
     }
 
     @Test
-    fun parserRejectsNullInput() {
+    fun parserRejectsNullInput()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(

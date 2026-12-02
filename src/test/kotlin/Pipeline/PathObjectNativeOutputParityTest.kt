@@ -47,6 +47,7 @@ class PathObjectNativeOutputParityTest
 
                 assertStructuredResult(result, captured)
             }
+
             finally
             {
                 FunctionRegistry.clear()
@@ -73,6 +74,7 @@ class PathObjectNativeOutputParityTest
 
                 assertStructuredResult(result, captured)
             }
+
             finally
             {
                 FunctionRegistry.clear()
@@ -99,6 +101,7 @@ class PathObjectNativeOutputParityTest
 
                 assertStructuredResult(result, captured)
             }
+
             finally
             {
                 FunctionRegistry.clear()
@@ -120,7 +123,8 @@ class PathObjectNativeOutputParityTest
             {
                 path.executeLocal(input)
             }
-            catch (_: IllegalStateException)
+
+            catch(_: IllegalStateException)
             {
                 threw = true
             }
@@ -144,6 +148,7 @@ class PathObjectNativeOutputParityTest
                         addTPipeOption(TPipeContextOptions().apply { functionName = missingFunction })
                     }
                 }
+
                 val input = MultimodalContent(
                     text = """{"tPipeContextOptions":{"functionName":"$missingFunction"}}"""
                 )
@@ -154,6 +159,7 @@ class PathObjectNativeOutputParityTest
 
                 assertTrue(error.message.orEmpty().contains("no standalone execution mechanism"))
             }
+
             finally
             {
                 FunctionRegistry.clear()

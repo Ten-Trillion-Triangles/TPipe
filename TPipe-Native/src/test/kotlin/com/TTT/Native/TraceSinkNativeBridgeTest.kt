@@ -90,7 +90,9 @@ class TraceSinkNativeBridgeTest
                 assertEquals(1, callbackCount)
 
                 assertEquals(0, clear.invoke(NativeBridge))
-            } finally {
+            }
+
+            finally {
                 clear.invoke(NativeBridge)
                 CallbackRegistry.release(token)
             }
@@ -126,7 +128,9 @@ class TraceSinkNativeBridgeTest
             try {
                 assertEquals(-5, register.invoke(NativeBridge, "  ".toByteArray(), wrongKindToken))
                 assertEquals(-5, register.invoke(NativeBridge, SINK_NAME.toByteArray(), wrongKindToken))
-            } finally {
+            }
+
+            finally {
                 CallbackRegistry.release(wrongKindToken)
             }
         }
@@ -146,8 +150,7 @@ class TraceSinkNativeBridgeTest
         error = error,
     )
 
-    companion object
-    {
+    companion object {
         private const val TRACE_ID = "trace-sink-native-bridge-test"
         private const val SINK_NAME = "native-bridge-test"
         private const val USER_DATA = 0x1234L

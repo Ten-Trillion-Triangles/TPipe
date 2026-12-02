@@ -4,9 +4,11 @@ import com.TTT.Pipe.BinaryContent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-class ContentBinaryVariantAbiTest {
+class ContentBinaryVariantAbiTest
+{
     @Test
-    fun `content ABI appends every JVM BinaryContent variant without rewriting values`() {
+    fun `content ABI appends every JVM BinaryContent variant without rewriting values`()
+    {
         TpipeNative.init(null)
         val content = NativeBridge.createContent()
         try {
@@ -61,8 +63,10 @@ class ContentBinaryVariantAbiTest {
                 -2,
                 NativeBridge.contentAddBinaryCloudReference(invalid, "s3://bucket/invalid", "application/pdf", null),
             )
-        } finally {
-            if (!content.isNull) assertEquals(0, NativeBridge.releaseContent(content))
+        }
+
+        finally {
+            if(!content.isNull) assertEquals(0, NativeBridge.releaseContent(content))
             TpipeNative.shutdown()
         }
     }

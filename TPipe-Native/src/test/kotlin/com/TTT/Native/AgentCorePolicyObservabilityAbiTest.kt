@@ -10,9 +10,11 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * routes preserve the JVM's exact decision, filter, key-set, header, and
  * credential-normalization behavior.
  */
-class AgentCorePolicyObservabilityAbiTest {
+class AgentCorePolicyObservabilityAbiTest
+{
     /** Two-phase sized read: the caller's lambda captures the fixed input JSON. */
-    private fun readJson(reader: (ByteArray?, IntArray) -> Int): String {
+    private fun readJson(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "codec size query failed")
@@ -22,7 +24,8 @@ class AgentCorePolicyObservabilityAbiTest {
     }
 
     @Test
-    fun traceAttrIsSensitiveFlagsKnownFragment() {
+    fun traceAttrIsSensitiveFlagsKnownFragment()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         assertEquals(
             1,
@@ -42,19 +45,22 @@ class AgentCorePolicyObservabilityAbiTest {
     }
 
     @Test
-    fun traceAttrFilterMetadataRemovesSensitiveKeys() {
+    fun traceAttrFilterMetadataRemovesSensitiveKeys()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"prompt":"secret","model":"gpt","api_key":"k"}""".toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreTraceAttrFilterMetadata(input, buffer, size)
         }
+
         assertTrue(out.contains("\"model\":\"gpt\""), "non-sensitive keys must survive: $out")
         assertTrue(!out.contains("prompt"), "the 'prompt' key must be filtered: $out")
         assertTrue(!out.contains("api_key"), "the 'api_key' key must be filtered: $out")
     }
 
     @Test
-    fun traceAttrFilterMetadataRejectsNullDocument() {
+    fun traceAttrFilterMetadataRejectsNullDocument()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(
@@ -65,11 +71,13 @@ class AgentCorePolicyObservabilityAbiTest {
     }
 
     @Test
-    fun traceAttrKeysReportsStableOtelConstants() {
+    fun traceAttrKeysReportsStableOtelConstants()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreTraceAttrKeys(buffer, size)
         }
+
         assertTrue(out.contains("\"provider\":\"tpipe.provider\""), "the provider key must be reported: $out")
         assertTrue(out.contains("agentcore.runtime.arn"), "the runtime-arn key must be reported: $out")
         assertTrue(out.contains("agentcore.policy.engine_id"), "the policy engine key must be reported: $out")
@@ -77,7 +85,8 @@ class AgentCorePolicyObservabilityAbiTest {
     }
 
     @Test
-    fun policyEvaluateAllowsByDefault() {
+    fun policyEvaluateAllowsByDefault()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         assertEquals(
             1,
@@ -92,11 +101,13 @@ class AgentCorePolicyObservabilityAbiTest {
     }
 
     @Test
-    fun policySessionHeaderCarriesExpectedHeader() {
+    fun policySessionHeaderCarriesExpectedHeader()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = readJson { buffer, size ->
             NativeBridge.agentCorePolicySessionHeader("sess-1", buffer, size)
         }
+
         assertTrue(
             out.contains("\"x-amzn-bedrock-agentcore-policy-session-id\":\"sess-1\""),
             "the temporal policy session must carry its header: $out",
@@ -104,7 +115,8 @@ class AgentCorePolicyObservabilityAbiTest {
     }
 
     @Test
-    fun policySessionHeaderRejectsBlankSessionId() {
+    fun policySessionHeaderRejectsBlankSessionId()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(
@@ -115,25 +127,29 @@ class AgentCorePolicyObservabilityAbiTest {
     }
 
     @Test
-    fun gatewayCredentialsNormalizeRoundTrips() {
+    fun gatewayCredentialsNormalizeRoundTrips()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"accessKeyId":"AKIA","secretAccessKey":"secret","sessionToken":"tok"}"""
             .toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreGatewayCredentialsNormalize(input, buffer, size)
         }
+
         assertTrue(out.contains("\"accessKeyId\":\"AKIA\""), "the access key must round-trip: $out")
         assertTrue(out.contains("\"secretAccessKey\":\"secret\""), "the secret must round-trip: $out")
         assertTrue(out.contains("\"sessionToken\":\"tok\""), "the session token must round-trip: $out")
     }
 
     @Test
-    fun gatewayCredentialsWithoutSessionTokenSurfacesNull() {
+    fun gatewayCredentialsWithoutSessionTokenSurfacesNull()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"accessKeyId":"AKIA","secretAccessKey":"secret"}""".toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreGatewayCredentialsNormalize(input, buffer, size)
         }
+
         assertTrue(
             out.contains("\"sessionToken\":null"),
             "a missing session token must surface JSON null, not be dropped: $out",
@@ -141,7 +157,8 @@ class AgentCorePolicyObservabilityAbiTest {
     }
 
     @Test
-    fun gatewayCredentialsNormalizeRejectsNullDocument() {
+    fun gatewayCredentialsNormalizeRejectsNullDocument()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(

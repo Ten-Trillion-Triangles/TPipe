@@ -7,9 +7,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class DeepCopyProviderContextAbiTest {
+class DeepCopyProviderContextAbiTest
+{
     @Test
-    fun `both deep-copy roots preserve Ollama DTO access and release context`() {
+    fun `both deep-copy roots preserve Ollama DTO access and release context`()
+    {
         assumeTrue(TpipeAbiFeature.PIPE, "provider DTO deep-copy requires the pipe feature group")
         assertTrue(TpipeNative.init(null))
 
@@ -20,7 +22,8 @@ class DeepCopyProviderContextAbiTest {
         var declaredCopy = TpipeHandle.NULL
         var clonedCopy = TpipeHandle.NULL
 
-        fun readField(handle: Long, field: String): String {
+        fun readField(handle: Long, field: String): String
+        {
             val size = intArrayOf(0)
             assertEquals(0, NativeBridge.ollamaModelGetFieldJson(handle, field.toByteArray(), null, size))
             val buffer = ByteArray(size[0])
@@ -77,27 +80,44 @@ class DeepCopyProviderContextAbiTest {
             assertEquals("clone-copy", readField(clonedCopy.raw, "from"))
             assertEquals("source-model", readField(source, "from"))
             assertEquals("source-destination", readField(source, "destination"))
-        } finally {
-            val runtimeReleaseStatus = if (!runtimeCopy.isNull && runtimeCopy.raw != source) {
+        }
+
+        finally {
+            val runtimeReleaseStatus = if(!runtimeCopy.isNull && runtimeCopy.raw != source)
+            {
                 NativeBridge.ollamaModelRelease(runtimeCopy.raw)
-            } else {
+            }
+
+            else
+            {
                 0
             }
-            val declaredReleaseStatus = if (!declaredCopy.isNull && declaredCopy.raw != source &&
+
+            val declaredReleaseStatus = if(!declaredCopy.isNull && declaredCopy.raw != source &&
                 declaredCopy.raw != runtimeCopy.raw
-            ) {
+            )
+            {
                 NativeBridge.ollamaModelRelease(declaredCopy.raw)
-            } else {
+            }
+
+            else
+            {
                 0
             }
-            val cloneReleaseStatus = if (!clonedCopy.isNull && clonedCopy.raw != source &&
+
+            val cloneReleaseStatus = if(!clonedCopy.isNull && clonedCopy.raw != source &&
                 clonedCopy.raw != runtimeCopy.raw && clonedCopy.raw != declaredCopy.raw
-            ) {
+            )
+            {
                 NativeBridge.ollamaModelRelease(clonedCopy.raw)
-            } else {
+            }
+
+            else
+            {
                 0
             }
-            val sourceReleaseStatus = if (source != 0L) NativeBridge.ollamaModelRelease(source) else 0
+
+            val sourceReleaseStatus = if(source != 0L) NativeBridge.ollamaModelRelease(source) else 0
             TpipeNative.shutdown()
             assertEquals(0, runtimeReleaseStatus, "release runtime-root deep copy")
             assertEquals(0, declaredReleaseStatus, "release declared-root deep copy")

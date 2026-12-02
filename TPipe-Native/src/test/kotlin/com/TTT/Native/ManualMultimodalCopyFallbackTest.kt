@@ -32,11 +32,13 @@ import java.util.AbstractSet
 import java.util.concurrent.atomic.AtomicInteger
 import org.graalvm.nativeimage.MissingReflectionRegistrationError
 
-data class ManualFallbackNestedMetadata(val values: MutableList<String>) {
+data class ManualFallbackNestedMetadata(val values: MutableList<String>)
+{
     var label: String = "original"
 }
 
-data class ManualFallbackObservedMetadata(val value: String) {
+data class ManualFallbackObservedMetadata(val value: String)
+{
     init {
         constructorAttempts.incrementAndGet()
     }
@@ -46,7 +48,8 @@ data class ManualFallbackObservedMetadata(val value: String) {
     }
 }
 
-data class ManualFallbackBodyFailureMetadata(val value: String) {
+data class ManualFallbackBodyFailureMetadata(val value: String)
+{
     init {
         constructorAttempts.incrementAndGet()
     }
@@ -61,7 +64,8 @@ data class ManualFallbackBodyFailureMetadata(val value: String) {
 data class ManualFallbackConstructorArgumentFailureMetadata(
     val child: ManualFallbackObservedMetadata,
     val body: MutableMap<Any, Any>,
-) {
+)
+{
     init {
         constructorAttempts.incrementAndGet()
     }
@@ -71,11 +75,13 @@ data class ManualFallbackConstructorArgumentFailureMetadata(
     }
 }
 
-interface ManualFallbackSharedView {
+interface ManualFallbackSharedView
+{
     val value: String
 }
 
-data class ManualFallbackSharedValue(override val value: String) : ManualFallbackSharedView {
+data class ManualFallbackSharedValue(override val value: String) : ManualFallbackSharedView
+{
     init {
         constructorAttempts.incrementAndGet()
     }
@@ -91,7 +97,8 @@ data class ManualFallbackMixedDeclaredTypeMetadata(
     val body: MutableMap<Any, Any>,
 )
 
-data class ManualFallbackGetterObservationMetadata(val marker: String) {
+data class ManualFallbackGetterObservationMetadata(val marker: String)
+{
     val bodyGetterCalls = AtomicInteger()
 
     var body: MutableMap<Any, Any> = linkedMapOf()
@@ -101,7 +108,8 @@ data class ManualFallbackGetterObservationMetadata(val marker: String) {
         }
 }
 
-data class ManualFallbackPersistentReflectionFailureMetadata(val marker: String) {
+data class ManualFallbackPersistentReflectionFailureMetadata(val marker: String)
+{
     init {
         constructorAttempts.incrementAndGet()
     }
@@ -130,14 +138,16 @@ data class ManualFallbackPersistentReflectionFailureMetadata(val marker: String)
 
 data class ManualFallbackCustomParent(val child: ManualFallbackPersistentReflectionFailureMetadata)
 
-data class ManualFallbackRepeatedOccurrenceChild(val marker: String) {
+data class ManualFallbackRepeatedOccurrenceChild(val marker: String)
+{
     init {
         constructorAttempts.incrementAndGet()
     }
 
     var bodyValue: String = "body-value"
         get() {
-            if (bodyGetterCalls.incrementAndGet() == 2) {
+            if(bodyGetterCalls.incrementAndGet() == 2)
+            {
                 throw reflectionFailure ?: MissingReflectionRegistrationError(
                     "intentional repeated-occurrence missing reflection registration",
                     java.lang.reflect.Method::class.java,
@@ -146,6 +156,7 @@ data class ManualFallbackRepeatedOccurrenceChild(val marker: String) {
                     emptyArray<Class<*>>(),
                 )
             }
+
             return field
         }
 
@@ -160,11 +171,13 @@ data class ManualFallbackRepeatedOccurrenceChild(val marker: String) {
 
 data class ManualFallbackRepeatedOccurrenceParent(
     val constructorChild: ManualFallbackRepeatedOccurrenceChild,
-) {
+)
+{
     var bodyChild: ManualFallbackRepeatedOccurrenceChild? = null
 }
 
-data class ManualFallbackFailingMetadata(val values: MutableList<String>) {
+data class ManualFallbackFailingMetadata(val values: MutableList<String>)
+{
     init {
         constructorAttempts.incrementAndGet()
         failure?.let { throw it }
@@ -185,28 +198,33 @@ data class ManualFallbackFailingMetadata(val values: MutableList<String>) {
  */
 private class MissingReflectionOnceMetadataMap(
     entries: Map<Any, Any>,
-) : AbstractMap<Any, Any>() {
+) : AbstractMap<Any, Any>()
+{
     private val delegate = LinkedHashMap(entries)
     private val failNextIteration = AtomicInteger(1)
 
     override val entries: MutableSet<MutableMap.MutableEntry<Any, Any>>
         get() {
             val delegateEntries = delegate.entries
-            if (failNextIteration.get() == 0) return delegateEntries
+            if(failNextIteration.get() == 0) return delegateEntries
             return object : AbstractSet<MutableMap.MutableEntry<Any, Any>>() {
                 override val size: Int = delegateEntries.size
 
-                override fun iterator(): MutableIterator<MutableMap.MutableEntry<Any, Any>> {
+                override fun iterator(): MutableIterator<MutableMap.MutableEntry<Any, Any>>
+                {
                     val iterator = delegateEntries.iterator()
                     var firstEntryRead = false
                     return object : MutableIterator<MutableMap.MutableEntry<Any, Any>> {
                         override fun hasNext(): Boolean = iterator.hasNext()
 
-                        override fun next(): MutableMap.MutableEntry<Any, Any> {
-                            if (!firstEntryRead) {
+                        override fun next(): MutableMap.MutableEntry<Any, Any>
+                        {
+                            if(!firstEntryRead)
+                            {
                                 firstEntryRead = true
                                 return iterator.next()
                             }
+
                             failNextIteration.set(0)
                             throw MissingReflectionRegistrationError(
                                 "intentional unregistered metadata traversal",
@@ -229,15 +247,17 @@ private class MissingReflectionOnceMetadataMap(
 
 }
 
-class ManualMultimodalCopyFallbackTest {
+class ManualMultimodalCopyFallbackTest
+{
     @Test
-    fun `observed empty collection nodes do not inspect Kotlin data-class reflection`() {
+    fun `observed empty collection nodes do not inspect Kotlin data-class reflection`()
+    {
         val observation = DeepCopyObservation()
         val collectionType = Proxy.newProxyInstance(
             KClass::class.java.classLoader,
             arrayOf(KClass::class.java),
         ) { proxy, method, arguments ->
-            when (method.name) {
+            when(method.name) {
                 "isData" -> throw AssertionError("collection observation must not query KClass.isData")
                 "equals" -> proxy === arguments?.firstOrNull()
                 "hashCode" -> System.identityHashCode(proxy)
@@ -255,13 +275,15 @@ class ManualMultimodalCopyFallbackTest {
             val copied = withDeepCopyObservation(observation, recording = true) {
                 com.TTT.Util.deepCopyInternal(collection, collectionType)
             }
+
             assertNotSame(collection, copied)
             assertEquals(collection, copied)
         }
     }
 
     @Test
-    fun `manual ABI fallback matches JVM byte array aliasing`() {
+    fun `manual ABI fallback matches JVM byte array aliasing`()
+    {
         val sourceBytes = byteArrayOf(1, 2, 3)
         val source = MultimodalContent(
             binaryContent = mutableListOf(BinaryContent.Bytes(sourceBytes, "application/octet-stream")),
@@ -289,7 +311,8 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `manual ABI fallback matches JVM nested data-class metadata copying`() {
+    fun `manual ABI fallback matches JVM nested data-class metadata copying`()
+    {
         val nested = ManualFallbackNestedMetadata(mutableListOf("source-value"))
         val source = MultimodalContent().apply {
             metadata["nested"] = nested
@@ -317,13 +340,15 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `manual ABI fallback keeps PCP enum value lists mutable like JVM deep copy`() {
+    fun `manual ABI fallback keeps PCP enum value lists mutable like JVM deep copy`()
+    {
         val emptyValues = emptyList<String>()
         val singletonValues = listOf("only-value")
         val sourceOptions = TPipeContextOptions().apply {
             params["empty"] = ContextOptionParameter(ParamType.String, "empty", emptyValues)
             params["singleton"] = ContextOptionParameter(ParamType.Enum, "singleton", singletonValues)
         }
+
         val source = MultimodalContent(tools = PcPRequest(tPipeContextOptions = sourceOptions))
 
         val jvmCopy = source.copyMultimodal()!!
@@ -333,7 +358,8 @@ class ManualMultimodalCopyFallbackTest {
         ).apply { isAccessible = true }
         val fallbackCopy = fallbackMethod.invoke(NativeBridge, source) as MultimodalContent
 
-        for (name in listOf("empty", "singleton")) {
+        for(name in listOf("empty", "singleton"))
+        {
             val sourceValues = source.tools.tPipeContextOptions.params.getValue(name).enumValues
             val jvmValues = jvmCopy.tools.tPipeContextOptions.params.getValue(name).enumValues
             val fallbackValues = fallbackCopy.tools.tPipeContextOptions.params.getValue(name).enumValues
@@ -357,7 +383,8 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `manual ABI fallback copies distribution directive and transport after reflection failure`() {
+    fun `manual ABI fallback copies distribution directive and transport after reflection failure`()
+    {
         val transport = P2PTransport(
             transportMethod = Transport.Http,
             transportAddress = "https://peer.example.test",
@@ -377,7 +404,8 @@ class ManualMultimodalCopyFallbackTest {
             Any::class.java,
         ).apply { isAccessible = true }
 
-        fun copyAfterReflectionFailure(value: Any): Any {
+        fun copyAfterReflectionFailure(value: Any): Any
+        {
             val observation = DeepCopyObservation()
             val failedNode = observation.enter(value, value::class)
             observation.noteFailure(
@@ -425,19 +453,22 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `manual ABI fallback preserves transient context and conversation state`() {
+    fun `manual ABI fallback preserves transient context and conversation state`()
+    {
         val conversationContent = MultimodalContent(text = "conversation").apply {
             modelReasoning = "hidden-reasoning"
             repeatPipe = true
             metadata["conversation-meta"] = mutableListOf("kept")
             jumpToPipe("conversation-next")
         }
+
         val context = ContextWindow(isInitialized = true).apply {
             loreBookKeys["topic"] = LoreBook(cinit = true).also {
                 it.key = "topic"
                 it.value = "context-value"
                 it.linkedKeys += "linked"
             }
+
             contextElements += "context-element"
             metaData["context-meta"] = mutableListOf("context-kept")
             converseHistory.history += ConverseData(
@@ -445,9 +476,11 @@ class ManualMultimodalCopyFallbackTest {
                 content = conversationContent,
             ).also { it.setUUID() }
         }
+
         val source = MultimodalContent(text = "source", context = context).apply {
             metadata["source-meta"] = mutableListOf("source-kept")
         }
+
         val jvmCopy = source.copyMultimodal()!!
         val fallbackMethod = NativeBridge::class.java.getDeclaredMethod(
             "manualContentCopyFallback",
@@ -482,11 +515,13 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `AOT fallback detaches remaining metadata without repeating completed constructor effects`() {
+    fun `AOT fallback detaches remaining metadata without repeating completed constructor effects`()
+    {
         val observed = ManualFallbackObservedMetadata("copied-before-error")
         val remaining = ManualFallbackNestedMetadata(mutableListOf("source-value")).apply {
             label = "source-label"
         }
+
         val source = MultimodalContent().apply {
             metadata = MissingReflectionOnceMetadataMap(
                 linkedMapOf(
@@ -495,6 +530,7 @@ class ManualMultimodalCopyFallbackTest {
                 ),
             )
         }
+
         ManualFallbackObservedMetadata.constructorAttempts.set(0)
 
         try {
@@ -518,13 +554,16 @@ class ManualMultimodalCopyFallbackTest {
             remainingCopy.label = "copy-label"
             assertEquals(listOf("source-value"), remaining.values)
             assertEquals("source-label", remaining.label)
-        } finally {
+        }
+
+        finally {
             ManualFallbackObservedMetadata.constructorAttempts.set(0)
         }
     }
 
     @Test
-    fun `AOT fallback resumes a constructed data class after body property traversal fails`() {
+    fun `AOT fallback resumes a constructed data class after body property traversal fails`()
+    {
         val nestedValues = mutableListOf("body-source")
         val body = MissingReflectionOnceMetadataMap(
             linkedMapOf(
@@ -535,9 +574,11 @@ class ManualMultimodalCopyFallbackTest {
         val metadata = ManualFallbackBodyFailureMetadata("constructor-value").apply {
             this.body = body
         }
+
         val source = MultimodalContent().apply {
             this.metadata["custom"] = metadata
         }
+
         ManualFallbackBodyFailureMetadata.constructorAttempts.set(0)
 
         try {
@@ -559,13 +600,16 @@ class ManualMultimodalCopyFallbackTest {
 
             copiedValues += "copy-only"
             assertEquals(listOf("body-source"), nestedValues)
-        } finally {
+        }
+
+        finally {
             ManualFallbackBodyFailureMetadata.constructorAttempts.set(0)
         }
     }
 
     @Test
-    fun `AOT replay reuses completed constructor argument copies before an incomplete parent`() {
+    fun `AOT replay reuses completed constructor argument copies before an incomplete parent`()
+    {
         val child = ManualFallbackObservedMetadata("child-value")
         val nestedValues = mutableListOf("body-source")
         val body = MissingReflectionOnceMetadataMap(
@@ -578,6 +622,7 @@ class ManualMultimodalCopyFallbackTest {
         val source = MultimodalContent().apply {
             this.metadata["custom"] = metadata
         }
+
         ManualFallbackObservedMetadata.constructorAttempts.set(0)
         ManualFallbackConstructorArgumentFailureMetadata.constructorAttempts.set(0)
 
@@ -602,14 +647,17 @@ class ManualMultimodalCopyFallbackTest {
 
             copiedValues += "copy-only"
             assertEquals(listOf("body-source"), nestedValues)
-        } finally {
+        }
+
+        finally {
             ManualFallbackObservedMetadata.constructorAttempts.set(0)
             ManualFallbackConstructorArgumentFailureMetadata.constructorAttempts.set(0)
         }
     }
 
     @Test
-    fun `AOT replay respects declared type when the same value is interface and concrete typed`() {
+    fun `AOT replay respects declared type when the same value is interface and concrete typed`()
+    {
         val shared = ManualFallbackSharedValue("shared-value")
         val body = MissingReflectionOnceMetadataMap(
             linkedMapOf(
@@ -621,6 +669,7 @@ class ManualMultimodalCopyFallbackTest {
         val source = MultimodalContent().apply {
             this.metadata["custom"] = metadata
         }
+
         ManualFallbackSharedValue.constructorAttempts.set(0)
 
         try {
@@ -636,13 +685,16 @@ class ManualMultimodalCopyFallbackTest {
             assertSame(shared, metadataCopy.viaInterface)
             assertNotSame(shared, metadataCopy.viaConcrete)
             assertEquals(shared.value, metadataCopy.viaConcrete.value)
-        } finally {
+        }
+
+        finally {
             ManualFallbackSharedValue.constructorAttempts.set(0)
         }
     }
 
     @Test
-    fun `AOT fallback does not reread a body property after its recursive copy fails`() {
+    fun `AOT fallback does not reread a body property after its recursive copy fails`()
+    {
         val body = MissingReflectionOnceMetadataMap(
             linkedMapOf(
                 "first" to mutableListOf("body-first"),
@@ -652,6 +704,7 @@ class ManualMultimodalCopyFallbackTest {
         val metadata = ManualFallbackGetterObservationMetadata("getter-value").apply {
             this.body = body
         }
+
         val source = MultimodalContent().apply {
             this.metadata["custom"] = metadata
         }
@@ -671,7 +724,8 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `AOT fallback preserves a persistent reflection failure without invoking it twice`() {
+    fun `AOT fallback preserves a persistent reflection failure without invoking it twice`()
+    {
         val failure = MissingReflectionRegistrationError(
             "intentional persistent missing reflection registration",
             java.lang.reflect.Method::class.java,
@@ -683,6 +737,7 @@ class ManualMultimodalCopyFallbackTest {
         val source = MultimodalContent().apply {
             this.metadata["custom"] = metadata
         }
+
         ManualFallbackPersistentReflectionFailureMetadata.constructorAttempts.set(0)
         ManualFallbackPersistentReflectionFailureMetadata.reflectionFailure = failure
 
@@ -700,14 +755,17 @@ class ManualMultimodalCopyFallbackTest {
             assertEquals(1, ManualFallbackPersistentReflectionFailureMetadata.constructorAttempts.get())
             assertEquals(1, metadata.bodyGetterCalls.get())
             assertSame(metadata, source.metadata["custom"])
-        } finally {
+        }
+
+        finally {
             ManualFallbackPersistentReflectionFailureMetadata.reflectionFailure = null
             ManualFallbackPersistentReflectionFailureMetadata.constructorAttempts.set(0)
         }
     }
 
     @Test
-    fun `AOT replay does not reuse a constructor clone for a later same-type body occurrence`() {
+    fun `AOT replay does not reuse a constructor clone for a later same-type body occurrence`()
+    {
         val failure = MissingReflectionRegistrationError(
             "intentional repeated-occurrence missing reflection registration",
             java.lang.reflect.Method::class.java,
@@ -719,9 +777,11 @@ class ManualMultimodalCopyFallbackTest {
         val parent = ManualFallbackRepeatedOccurrenceParent(child).apply {
             bodyChild = child
         }
+
         val source = MultimodalContent().apply {
             metadata["custom"] = parent
         }
+
         ManualFallbackRepeatedOccurrenceChild.constructorAttempts.set(0)
         ManualFallbackRepeatedOccurrenceChild.bodyGetterCalls.set(0)
         ManualFallbackRepeatedOccurrenceChild.reflectionFailure = failure
@@ -741,7 +801,9 @@ class ManualMultimodalCopyFallbackTest {
             assertEquals(2, ManualFallbackRepeatedOccurrenceChild.bodyGetterCalls.get())
             assertSame(child, parent.constructorChild)
             assertSame(child, parent.bodyChild)
-        } finally {
+        }
+
+        finally {
             ManualFallbackRepeatedOccurrenceChild.reflectionFailure = null
             ManualFallbackRepeatedOccurrenceChild.constructorAttempts.set(0)
             ManualFallbackRepeatedOccurrenceChild.bodyGetterCalls.set(0)
@@ -749,7 +811,8 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `ordinary JVM deep copy preserves wrapped reflection invocation failures`() {
+    fun `ordinary JVM deep copy preserves wrapped reflection invocation failures`()
+    {
         val failure = MissingReflectionRegistrationError(
             "intentional persistent missing reflection registration",
             java.lang.reflect.Method::class.java,
@@ -769,18 +832,22 @@ class ManualMultimodalCopyFallbackTest {
             assertSame(failure, thrown.targetException)
             assertEquals(1, ManualFallbackPersistentReflectionFailureMetadata.constructorAttempts.get())
             assertEquals(1, metadata.bodyGetterCalls.get())
-        } finally {
+        }
+
+        finally {
             ManualFallbackPersistentReflectionFailureMetadata.reflectionFailure = null
             ManualFallbackPersistentReflectionFailureMetadata.constructorAttempts.set(0)
         }
     }
 
     @Test
-    fun `ordinary metadata constructor failure is not retried by ABI compatibility path`() {
+    fun `ordinary metadata constructor failure is not retried by ABI compatibility path`()
+    {
         val nested = ManualFallbackFailingMetadata(mutableListOf("source-value"))
         val source = MultimodalContent().apply {
             metadata["nested"] = nested
         }
+
         ManualFallbackFailingMetadata.constructorAttempts.set(0)
         ManualFallbackFailingMetadata.failure = IllegalStateException("intentional metadata constructor failure")
 
@@ -793,22 +860,27 @@ class ManualMultimodalCopyFallbackTest {
             assertThrows(InvocationTargetException::class.java) {
                 manualCopyMethod.invoke(NativeBridge, source)
             }
+
             assertEquals(1, ManualFallbackFailingMetadata.constructorAttempts.get())
             assertSame(nested, source.metadata["nested"])
             assertEquals(listOf("source-value"), nested.values)
-        } finally {
+        }
+
+        finally {
             ManualFallbackFailingMetadata.failure = null
             ManualFallbackFailingMetadata.constructorAttempts.set(0)
         }
     }
 
     @Test
-    fun `missing-reflection error falls back without retrying earlier constructor side effects`() {
+    fun `missing-reflection error falls back without retrying earlier constructor side effects`()
+    {
         val observed = ManualFallbackObservedMetadata("copied-before-error")
         val failing = ManualFallbackFailingMetadata(mutableListOf("source-value"))
         val nested = MultimodalContent(text = "nested").apply {
             metadata["nested-list"] = mutableListOf("source")
         }
+
         val source = MultimodalContent().apply {
             metadata = MissingReflectionOnceMetadataMap(
                 linkedMapOf(
@@ -818,6 +890,7 @@ class ManualMultimodalCopyFallbackTest {
                 ),
             )
         }
+
         ManualFallbackObservedMetadata.constructorAttempts.set(0)
         ManualFallbackFailingMetadata.constructorAttempts.set(0)
 
@@ -841,7 +914,9 @@ class ManualMultimodalCopyFallbackTest {
             assertNotSame(nested.metadata, nestedCopy.metadata)
             (nestedCopy.metadata["nested-list"] as MutableList<String>) += "copied"
             assertEquals(listOf("source"), nested.metadata["nested-list"])
-        } finally {
+        }
+
+        finally {
             ManualFallbackFailingMetadata.failure = null
             ManualFallbackObservedMetadata.constructorAttempts.set(0)
             ManualFallbackFailingMetadata.constructorAttempts.set(0)
@@ -849,7 +924,8 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `snapshot ABI uses fallback without retrying observable constructors`() {
+    fun `snapshot ABI uses fallback without retrying observable constructors`()
+    {
         assertTrue(TpipeNative.init(null))
         val content = NativeBridge.createContent()
         try {
@@ -876,7 +952,9 @@ class ManualMultimodalCopyFallbackTest {
             assertSame(failing, source.metadata["failing"])
             assertNotSame(observed, source.getSnapshot()!!.metadata["observed"])
             assertNotSame(failing, source.getSnapshot()!!.metadata["failing"])
-        } finally {
+        }
+
+        finally {
             ManualFallbackFailingMetadata.failure = null
             ManualFallbackObservedMetadata.constructorAttempts.set(0)
             ManualFallbackFailingMetadata.constructorAttempts.set(0)
@@ -886,7 +964,8 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `public ABI content copy uses reflection-free fallback after AOT registration failure`() {
+    fun `public ABI content copy uses reflection-free fallback after AOT registration failure`()
+    {
         assertTrue(TpipeNative.init(null))
         val content = NativeBridge.createContent()
         var copiedHandle = TpipeHandle.NULL
@@ -895,6 +974,7 @@ class ManualMultimodalCopyFallbackTest {
         val nested = MultimodalContent(text = "nested").apply {
             metadata["nested-list"] = mutableListOf("source")
         }
+
         try {
             val source = HandleRegistry.lookup(content)!!.target as MultimodalContent
             source.metadata = MissingReflectionOnceMetadataMap(
@@ -917,28 +997,33 @@ class ManualMultimodalCopyFallbackTest {
             assertNotSame(nested.metadata, nestedCopy.metadata)
             (nestedCopy.metadata["nested-list"] as MutableList<String>) += "copied"
             assertEquals(listOf("source"), nested.metadata["nested-list"])
-        } finally {
+        }
+
+        finally {
             ManualFallbackFailingMetadata.failure = null
             ManualFallbackObservedMetadata.constructorAttempts.set(0)
             ManualFallbackFailingMetadata.constructorAttempts.set(0)
-            if (!copiedHandle.isNull) assertEquals(0, NativeBridge.releaseContent(copiedHandle))
+            if(!copiedHandle.isNull) assertEquals(0, NativeBridge.releaseContent(copiedHandle))
             assertEquals(0, NativeBridge.releaseContent(content))
             assertTrue(TpipeNative.shutdown())
         }
     }
 
     @Test
-    fun `known TPipe child registration failure bypasses its resumable ABI parent`() {
+    fun `known TPipe child registration failure bypasses its resumable ABI parent`()
+    {
         val loreBook = LoreBook(cinit = true).apply {
             key = "topic"
             value = "source-value"
             linkedKeys += "linked"
         }
+
         val source = ContextWindow(isInitialized = true).apply {
             loreBookKeys["topic"] = loreBook
             contextElements += "source-context"
             metaData["mutable"] = mutableListOf("source-value")
         }
+
         val observation = DeepCopyObservation()
         var parentResumeAttempts = 0
         val failure = MissingReflectionRegistrationError(
@@ -953,6 +1038,7 @@ class ManualMultimodalCopyFallbackTest {
             parentResumeAttempts += 1
             throw failure
         }
+
         val failedNode = observation.enter(loreBook, LoreBook::class)
         observation.noteFailure(failedNode, failure)
         observation.leave(failedNode)
@@ -979,7 +1065,8 @@ class ManualMultimodalCopyFallbackTest {
     }
 
     @Test
-    fun `unhandled custom parent propagates nested failure without resuming`() {
+    fun `unhandled custom parent propagates nested failure without resuming`()
+    {
         val child = ManualFallbackPersistentReflectionFailureMetadata("source-child")
         val source = ManualFallbackCustomParent(child)
         val observation = DeepCopyObservation()
@@ -996,6 +1083,7 @@ class ManualMultimodalCopyFallbackTest {
             parentResumeAttempts += 1
             throw failure
         }
+
         val failedNode = observation.enter(child, ManualFallbackPersistentReflectionFailureMetadata::class)
         observation.noteFailure(failedNode, failure)
         observation.leave(failedNode)

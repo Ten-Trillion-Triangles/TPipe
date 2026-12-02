@@ -10,8 +10,10 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * exact AWS SDK builder construction of [EvaluateResponse], the Context
  * sealed variants, smithy Document round-trips, and the derived succeeded flag.
  */
-class AgentCoreDatasetResultAbiTest {
-    private fun readJson(doc: String): String {
+class AgentCoreDatasetResultAbiTest
+{
+    private fun readJson(doc: String): String
+    {
         val size = intArrayOf(0)
         val bytes = doc.toByteArray(Charsets.UTF_8)
         val queryStatus = NativeBridge.agentCoreDatasetResultNormalize(bytes, null, size)
@@ -21,13 +23,15 @@ class AgentCoreDatasetResultAbiTest {
         return String(buffer, 0, size[0] - 1, Charsets.UTF_8)
     }
 
-    private fun reject(doc: String, expected: Int) {
+    private fun reject(doc: String, expected: Int)
+    {
         val size = intArrayOf(0)
         assertEquals(expected, NativeBridge.agentCoreDatasetResultNormalize(doc.toByteArray(Charsets.UTF_8), null, size), "expected $expected for: $doc")
     }
 
     @Test
-    fun caseResultFillsNullablesAndRoundTripsDocuments() {
+    fun caseResultFillsNullablesAndRoundTripsDocuments()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val minimal = readJson("""{"op":"caseResult","index":2,"scenario":{"type":"checkmate"}}""")
         assertTrue(minimal.contains("\"index\":2"), "the case index must round-trip: $minimal")
@@ -37,7 +41,8 @@ class AgentCoreDatasetResultAbiTest {
     }
 
     @Test
-    fun caseResultRoundTripsExecutionEvaluationAndFailure() {
+    fun caseResultRoundTripsExecutionEvaluationAndFailure()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val full = readJson(
             """{"op":"caseResult","index":0,"scenario":{"prompt":"hi"},
@@ -61,7 +66,8 @@ class AgentCoreDatasetResultAbiTest {
     }
 
     @Test
-    fun runResultDerivesSucceeded() {
+    fun runResultDerivesSucceeded()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val failed = readJson(
             """{"op":"runResult","cases":[
@@ -78,7 +84,8 @@ class AgentCoreDatasetResultAbiTest {
     }
 
     @Test
-    fun evaluateResponseRoundTripsContextVariants() {
+    fun evaluateResponseRoundTripsContextVariants()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out = readJson(
             """{"op":"evaluateResponse","evaluationResults":[
@@ -93,7 +100,8 @@ class AgentCoreDatasetResultAbiTest {
     }
 
     @Test
-    fun rejectsIncompleteContentUnknownOpsAndNullDocs() {
+    fun rejectsIncompleteContentUnknownOpsAndNullDocs()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         reject("""{"op":"evaluateResponse","evaluationResults":[{"evaluatorArn":"arn"}]}""", -1)
         reject("""{"op":"nope"}""", -1)

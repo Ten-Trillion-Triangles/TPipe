@@ -43,6 +43,7 @@ class GenericOpenAIPipeMainParityContractTest
         {
             pipe.initForTest()
         }
+
         finally
         {
             pipe.closeHttpClientForTest()
@@ -60,6 +61,7 @@ class GenericOpenAIPipeMainParityContractTest
         assertThrows(IllegalArgumentException::class.java) {
             pipe.setStreamingTimeouts(0, 1)
         }
+
         assertThrows(IllegalArgumentException::class.java) {
             pipe.setStreamingTimeouts(1, 0)
         }

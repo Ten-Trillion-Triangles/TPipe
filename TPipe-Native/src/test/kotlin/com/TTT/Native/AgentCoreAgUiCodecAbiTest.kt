@@ -11,9 +11,11 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * compact legacy agui package), the milestone event mappers, and the
  * run-input decode/map-to-P2P behavior.
  */
-class AgentCoreAgUiCodecAbiTest {
+class AgentCoreAgUiCodecAbiTest
+{
     /** Two-phase sized read: the caller's lambda captures the fixed input JSON. */
-    private fun readJson(reader: (ByteArray?, IntArray) -> Int): String {
+    private fun readJson(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "AG-UI codec size query failed")
@@ -23,13 +25,15 @@ class AgentCoreAgUiCodecAbiTest {
     }
 
     @Test
-    fun encodeEventSseFramePreservesSseWrapper() {
+    fun encodeEventSseFramePreservesSseWrapper()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"type":"TEXT_MESSAGE_CONTENT","threadId":"t-1","runId":"r-1","messageId":"m-1","delta":"hi"}"""
             .toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreAgUiEncodeEvent(input, "sse", buffer, size)
         }
+
         assertTrue(out.startsWith("data: "), "SSE frame must start with the data: prefix: $out")
         assertTrue(out.contains("\"type\":\"TEXT_MESSAGE_CONTENT\""), "SSE frame must carry the event type: $out")
         assertTrue(out.contains("\"messageId\":\"m-1\""), "SSE frame must carry the message id: $out")
@@ -37,24 +41,28 @@ class AgentCoreAgUiCodecAbiTest {
     }
 
     @Test
-    fun encodeEventWebSocketFrameIsBareJson() {
+    fun encodeEventWebSocketFrameIsBareJson()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"type":"RUN_STARTED","threadId":"t-1","runId":"r-1"}""".toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreAgUiEncodeEvent(input, "websocket", buffer, size)
         }
+
         assertTrue(!out.contains("data: "), "WebSocket frame must be bare JSON: $out")
         assertTrue(out.contains("\"type\":\"RUN_STARTED\""), "WebSocket frame must carry the event type: $out")
     }
 
     @Test
-    fun mapEventsStartedEmitsMilestoneSequence() {
+    fun mapEventsStartedEmitsMilestoneSequence()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"threadId":"t-1","runId":"r-1","messages":[{"role":"user","content":"hello"}]}"""
             .toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreAgUiMapEvents(input, "started", "", buffer, size)
         }
+
         assertTrue(out.contains("\"type\":\"RUN_STARTED\""), "started sequence must open with RUN_STARTED: $out")
         assertTrue(out.contains("\"type\":\"TEXT_MESSAGE_START\""), "started sequence must open the assistant message: $out")
         assertTrue(out.contains("\"messageId\":\"r-1:assistant\""), "started sequence must carry the assistant correlation: $out")
@@ -62,43 +70,50 @@ class AgentCoreAgUiCodecAbiTest {
     }
 
     @Test
-    fun mapEventsContentEmitsSingleDeltaEvent() {
+    fun mapEventsContentEmitsSingleDeltaEvent()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"threadId":"t-1","runId":"r-1","messages":[{"role":"user","content":"hello"}]}"""
             .toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreAgUiMapEvents(input, "content", "chunk", buffer, size)
         }
+
         assertTrue(out.contains("\"type\":\"TEXT_MESSAGE_CONTENT\""), "content phase must emit the delta event: $out")
         assertTrue(out.contains("\"delta\":\"chunk\""), "content phase must carry the chunk payload: $out")
     }
 
     @Test
-    fun mapEventsFailedEmitsRunError() {
+    fun mapEventsFailedEmitsRunError()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"threadId":"t-1","runId":"r-1","messages":[{"role":"user","content":"hello"}]}"""
             .toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreAgUiMapEvents(input, "failed", "boom", buffer, size)
         }
+
         assertTrue(out.contains("\"type\":\"RUN_ERROR\""), "failed phase must emit RUN_ERROR: $out")
         assertTrue(out.contains("\"message\":\"boom\""), "failed phase must carry the failure message: $out")
     }
 
     @Test
-    fun mapEventsFinishedEmitsClosingSequence() {
+    fun mapEventsFinishedEmitsClosingSequence()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"threadId":"t-1","runId":"r-1","messages":[{"role":"user","content":"hello"}]}"""
             .toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreAgUiMapEvents(input, "finished", "", buffer, size)
         }
+
         assertTrue(out.contains("\"type\":\"TEXT_MESSAGE_END\""), "finished sequence must close the assistant message: $out")
         assertTrue(out.contains("\"type\":\"RUN_FINISHED\""), "finished sequence must close the run: $out")
     }
 
     @Test
-    fun mapEventsRejectsUnknownPhase() {
+    fun mapEventsRejectsUnknownPhase()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"threadId":"t-1","runId":"r-1","messages":[{"role":"user","content":"hello"}]}"""
             .toByteArray(Charsets.UTF_8)
@@ -111,13 +126,15 @@ class AgentCoreAgUiCodecAbiTest {
     }
 
     @Test
-    fun decodeInputRoundTripsRunEnvelope() {
+    fun decodeInputRoundTripsRunEnvelope()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"threadId":"t-1","runId":"r-1","sessionId":"s-1","messages":[{"role":"user","content":"hello"}],"tools":["tool-a"]}"""
             .toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreAgUiDecodeInput(input, buffer, size)
         }
+
         assertTrue(out.contains("\"threadId\":\"t-1\""), "decoded input must carry the thread id: $out")
         assertTrue(out.contains("\"runId\":\"r-1\""), "decoded input must carry the run id: $out")
         assertTrue(out.contains("\"sessionId\":\"s-1\""), "decoded input must carry the session id: $out")
@@ -130,13 +147,15 @@ class AgentCoreAgUiCodecAbiTest {
     }
 
     @Test
-    fun mapToP2PCarriesSessionAndLatestUserPrompt() {
+    fun mapToP2PCarriesSessionAndLatestUserPrompt()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"threadId":"t-1","runId":"r-1","sessionId":"s-1","messages":[{"role":"assistant","content":"hi"},{"role":"user","content":"how are you?"}]}"""
             .toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreAgUiMapToP2P(input, buffer, size)
         }
+
         assertTrue(out.contains("\"sessionId\":\"s-1\""), "P2P mapping must carry the session id: $out")
         assertTrue(out.contains("\"threadId\":\"t-1\""), "P2P mapping must carry the thread id: $out")
         assertTrue(out.contains("\"runId\":\"r-1\""), "P2P mapping must carry the run id: $out")
@@ -146,12 +165,14 @@ class AgentCoreAgUiCodecAbiTest {
     }
 
     @Test
-    fun legacyAgUiEncodeSseFramePreservesLegacyFields() {
+    fun legacyAgUiEncodeSseFramePreservesLegacyFields()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val input = """{"type":"TEXT","messageId":"m-9","delta":"x","done":true}""".toByteArray(Charsets.UTF_8)
         val out = readJson { buffer, size ->
             NativeBridge.agentCoreLegacyAgUiEncodeSse(input, buffer, size)
         }
+
         assertTrue(out.startsWith("data: "), "legacy SSE frame must start with the data: prefix: $out")
         assertTrue(out.contains("\"type\":\"TEXT\""), "legacy frame must carry the event type: $out")
         assertTrue(out.contains("\"messageId\":\"m-9\""), "legacy frame must carry the message id: $out")
@@ -159,7 +180,8 @@ class AgentCoreAgUiCodecAbiTest {
     }
 
     @Test
-    fun nullInputsSurfaceNullArgumentAcrossAllAgUiRoutes() {
+    fun nullInputsSurfaceNullArgumentAcrossAllAgUiRoutes()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(

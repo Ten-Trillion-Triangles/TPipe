@@ -10,8 +10,10 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * exact redaction: sensitive metadata keys dropped, content gated by the flag,
  * nested metadata structures preserved.
  */
-class AgentCoreEvalTraceAbiTest {
-    private fun readJson(reader: (ByteArray?, IntArray) -> Int): String {
+class AgentCoreEvalTraceAbiTest
+{
+    private fun readJson(reader: (ByteArray?, IntArray) -> Int): String
+    {
         val size = intArrayOf(0)
         val queryStatus = reader(null, size)
         assertEquals(0, queryStatus, "codec size query failed")
@@ -33,12 +35,14 @@ class AgentCoreEvalTraceAbiTest {
             .toByteArray(Charsets.UTF_8)
 
     @Test
-    fun toRecordsRedactsSensitiveKeysByDefault() {
+    fun toRecordsRedactsSensitiveKeysByDefault()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
                 NativeBridge.agentCoreEvalTraceToRecords(events, false, buffer, size)
             }
+
         assertTrue(out.contains("\"traceId\":\"p-1\""), "the trace id must survive: $out")
         assertTrue(out.contains("\"eventType\":\"PIPE_SUCCESS\""), "the event type must survive: $out")
         assertTrue(out.contains("\"model\":\"gpt\""), "non-sensitive metadata must survive: $out")
@@ -48,22 +52,26 @@ class AgentCoreEvalTraceAbiTest {
     }
 
     @Test
-    fun toRecordsEmitsContentWhenFlagged() {
+    fun toRecordsEmitsContentWhenFlagged()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
                 NativeBridge.agentCoreEvalTraceToRecords(events, true, buffer, size)
             }
+
         assertTrue(out.contains("\"content\":\"hello\""), "content must be emitted when flagged: $out")
     }
 
     @Test
-    fun toRecordsPreservesNestedMetadataStructures() {
+    fun toRecordsPreservesNestedMetadataStructures()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val out =
             readJson { buffer, size ->
                 NativeBridge.agentCoreEvalTraceToRecords(events, false, buffer, size)
             }
+
         assertTrue(
             out.contains("\"nested\":{\"k\":\"v\"}"),
             "nested metadata objects must round-trip as real JSON: $out",
@@ -71,7 +79,8 @@ class AgentCoreEvalTraceAbiTest {
     }
 
     @Test
-    fun toRecordsRejectsNullDocument() {
+    fun toRecordsRejectsNullDocument()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val size = intArrayOf(0)
         assertEquals(
@@ -82,7 +91,8 @@ class AgentCoreEvalTraceAbiTest {
     }
 
     @Test
-    fun toRecordsRejectsMalformedEvents() {
+    fun toRecordsRejectsMalformedEvents()
+    {
         assumeTrue(TpipeAbiFeature.AGENTCORE, "AgentCore feature group is disabled")
         val notArray = """{"a":1}""".toByteArray(Charsets.UTF_8)
         val size = intArrayOf(0)

@@ -6,11 +6,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-class PipeTracerAnalysisBubbleMergeAbiTest {
+class PipeTracerAnalysisBubbleMergeAbiTest
+{
     private val id = "analysis-pipe".toByteArray(Charsets.UTF_8)
 
     @Test
-    fun `getFailureAnalysis returns a FailureAnalysis handle driving the field accessors`() {
+    fun `getFailureAnalysis returns a FailureAnalysis handle driving the field accessors`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -41,13 +43,16 @@ class PipeTracerAnalysisBubbleMergeAbiTest {
 
             assertEquals(0, NativeBridge.failureAnalysisRelease(handle))
             assertEquals(0, NativeBridge.pipeTracerDisable())
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `bubbleMerge accepts a container handle array without throwing`() {
+    fun `bubbleMerge accepts a container handle array without throwing`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
@@ -77,22 +82,29 @@ class PipeTracerAnalysisBubbleMergeAbiTest {
                 assertEquals(0, NativeBridge.traceStreamBubbleMerge("[${parent.raw}]".toByteArray(Charsets.UTF_8)))
 
                 assertEquals(0, NativeBridge.pipeTracerDisable())
-            } finally {
-                if (!parent.isNull) NativeBridge.releasePipeline(parent)
-                if (!child.isNull) NativeBridge.releasePipeline(child)
             }
-        } finally {
+
+            finally {
+                if(!parent.isNull) NativeBridge.releasePipeline(parent)
+                if(!child.isNull) NativeBridge.releasePipeline(child)
+            }
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }
 
     @Test
-    fun `bubbleMerge rejects a non-JSON handles array`() {
+    fun `bubbleMerge rejects a non-JSON handles array`()
+    {
         assumeTrue(TpipeAbiFeature.TRACING, "requires the tracing feature group")
         TpipeNative.init(null)
         try {
             assertEquals(-5, NativeBridge.traceStreamBubbleMerge("not-json".toByteArray(Charsets.UTF_8)))
-        } finally {
+        }
+
+        finally {
             TpipeNative.shutdown()
         }
     }

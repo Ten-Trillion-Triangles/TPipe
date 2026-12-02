@@ -17,7 +17,7 @@ private class SessionStreamingTestAgent(private val supportsRemoval: Boolean = t
 
     override fun setStreamingCallbackRecursive(callback: suspend (String) -> Unit)
     {
-        if (callbacks.none { it === callback }) callbacks.add(callback)
+        if(callbacks.none { it === callback }) callbacks.add(callback)
     }
 
     override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
@@ -63,6 +63,7 @@ class PumpStationSessionLifecycleTest
                 assertEquals(listOf("research"), second.source.pathChain)
             }
         }
+
         finally
         {
             session.close()
@@ -95,6 +96,7 @@ class PumpStationSessionLifecycleTest
                 assertEquals(listOf("research"), update.source.pathChain)
             }
         }
+
         finally
         {
             session.close()
@@ -119,6 +121,7 @@ class PumpStationSessionLifecycleTest
         {
             assertEquals(0, legacy.callbackCount())
         }
+
         finally
         {
             session.close()
@@ -137,6 +140,7 @@ class PumpStationSessionLifecycleTest
                     CompletableDeferred<Unit>().await()
                     content
                 }
+
             val session = root.openSession("blocked-session")
             try
             {
@@ -153,6 +157,7 @@ class PumpStationSessionLifecycleTest
                 execution.join()
                 assertTrue(execution.isCancelled)
             }
+
             finally
             {
                 session.close()
