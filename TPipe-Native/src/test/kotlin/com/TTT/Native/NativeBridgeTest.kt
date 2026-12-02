@@ -13615,4 +13615,107 @@ class NativeBridgeTest
             TpipeNative.shutdown()
         }
     }
+
+    @Test
+    fun `genericOpenAIPipeSetResponseFormatJson clears auto-derived flag for explicit overrides`()
+    {
+        TpipeNative.init(null)
+        val pipeHandle = NativeBridge.createGenericOpenAIPipe()
+        assertFalse(pipeHandle.isNull)
+        val pipe = TpipeNative.resolveHandle(pipeHandle, HandleKind.GENERIC_OPENAI_PIPE)!!.target as genericOpenAIPipe.GenericOpenAIPipe
+        try
+        {
+            pipe.applyPipeSettings(
+                com.TTT.Structs.PipeSettings(
+                    systemPrompt = "base",
+                    jsonOutput = """{"a":1}""",
+                    supportsNativeJson = true
+                )
+            )
+            pipe.applySystemPrompt()
+            pipe.requireJsonPromptInjection()
+
+            assertEquals(
+                0,
+                NativeBridge.genericOpenAIPipeSetResponseFormatJson(
+                    pipeHandle,
+                    """{"type":"json_schema","jsonSchema":{"type":"object"}}""".toByteArray(),
+                    1
+                )
+            )
+            pipe.applySystemPrompt()
+
+            val responseFormatJson = readNativeString { buffer, size ->
+                NativeBridge.genericOpenAIPipeGetResponseFormatJson(pipeHandle, buffer, size)
+            }
+
+            assertTrue(responseFormatJson.contains("\"type\":\"json_schema\""), "Expected explicit override to survive applySystemPrompt, got: $responseFormatJson")
+
+            assertEquals(0, NativeBridge.genericOpenAIPipeSetResponseFormatJson(pipeHandle, null, 0))
+            val clearedJson = readNativeString { buffer, size ->
+                NativeBridge.genericOpenAIPipeGetResponseFormatJson(pipeHandle, buffer, size)
+            }
+
+            assertEquals("null", clearedJson)
+        }
+
+        finally
+        {
+            TpipeNative.shutdown()
+        }
+    }
+
+    @Test
+    fun `p2pInterfaceSetKillSwitchCallbackToken preserves independent child killSwitch overrides on composite containers`()
+    {
+        TpipeNative.init(null)
+        val branchA = com.TTT.Pipeline.Pipeline()
+        val branchB = com.TTT.Pipeline.Pipeline()
+        val branchC = com.TTT.Pipeline.Pipeline()
+        val connector = com.TTT.Pipeline.Connector().apply {
+            add("a", branchA)
+            add("b", branchB)
+            add("c", branchC)
+        }
+
+        val ksAHandle = NativeBridge.createKillSwitch()
+        val ksBHandle = NativeBridge.createKillSwitch()
+        assertTrue(ksAHandle > 0L && ksBHandle > 0L)
+        val ksB = TpipeNative.resolveHandle(TpipeHandle.fromRaw(ksBHandle), HandleKind.KILL_SWITCH)!!.target as com.TTT.P2P.KillSwitch
+        val connectorHandle = HandleRegistry.allocate(HandleKind.CONNECTOR, connector).raw
+        val branchAHandle = HandleRegistry.allocate(HandleKind.PIPELINE, branchA).raw
+        val callbackToken = CallbackRegistry.register(
+            CallbackRegistry.CallbackKind.VOID_STRING_CALLBACK,
+            1L,
+            0L
+        )
+        try
+        {
+            assertEquals(0, p2pInterfaceSetKillSwitchHandle(TpipeHandle.fromRaw(connectorHandle), TpipeHandle.fromRaw(ksAHandle)))
+            branchB.killSwitch = ksB
+            branchC.killSwitch = null
+
+            assertEquals(0, p2pInterfaceSetKillSwitchCallbackToken(TpipeHandle.fromRaw(connectorHandle), callbackToken))
+            assertTrue(connector.killSwitch === branchA.killSwitch)
+            assertTrue(branchB.killSwitch === ksB, "Child override ksB must be preserved")
+            assertNull(branchC.killSwitch, "Cleared child killSwitch must remain null")
+
+            assertEquals(0, NativeBridge.killSwitchSetInputTokenLimit(ksAHandle, 777, 1))
+            assertEquals(777, connector.killSwitch?.inputTokenLimit)
+            assertEquals(777, branchA.killSwitch?.inputTokenLimit)
+            assertNull(branchB.killSwitch?.inputTokenLimit)
+
+            // Clearing callback via child handle branchA must also preserve branchB and branchC.
+            assertEquals(0, p2pInterfaceSetKillSwitchCallbackToken(TpipeHandle.fromRaw(branchAHandle), 0L))
+            assertTrue(connector.killSwitch === branchA.killSwitch)
+            assertTrue(branchB.killSwitch === ksB)
+            assertNull(branchC.killSwitch)
+        }
+
+        finally
+        {
+            CallbackRegistry.release(callbackToken)
+            TpipeNative.shutdown()
+        }
+    }
 }

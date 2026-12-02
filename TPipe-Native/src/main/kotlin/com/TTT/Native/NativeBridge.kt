@@ -74439,11 +74439,15 @@ object NativeBridge
         if(TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
         return try {
-            val field = entry.target.javaClass.getDeclaredField("responseFormat")
-            field.isAccessible = true
             if(hasValue == 0)
             {
+                val field = entry.target.javaClass.getDeclaredField("responseFormat")
+                field.isAccessible = true
                 field.set(entry.target, null)
+
+                val autoField = entry.target.javaClass.getDeclaredField("responseFormatAutoDerived")
+                autoField.isAccessible = true
+                autoField.setBoolean(entry.target, false)
             }
 
             else
@@ -74451,12 +74455,12 @@ object NativeBridge
                 val json = com.TTT.Util.deserialize<kotlinx.serialization.json.JsonObject>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
                 val type = (json["type"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return -5
                 val schema = json["jsonSchema"] as? kotlinx.serialization.json.JsonObject
-                val formatClass = Class.forName("genericOpenAIPipe.env.ResponseFormat")
-                val format = formatClass.getDeclaredConstructor(
+                val setter = entry.target.javaClass.getMethod(
+                    "setResponseFormat",
                     String::class.java,
                     kotlinx.serialization.json.JsonObject::class.java
-                ).newInstance(type, schema)
-                field.set(entry.target, format)
+                )
+                setter.invoke(entry.target, type, schema)
             }
 
             0
@@ -90904,18 +90908,116 @@ private object PipeCallbackTokens
             killSwitch.copy(onTripped = { context -> throw com.TTT.P2P.KillSwitchException(context) })
         }
 
-        p2p.killSwitch = updated
+        val visited = java.util.IdentityHashMap<Any, Boolean>()
+        replaceKillSwitchReference(p2p, killSwitch, updated, visited)
         HandleRegistry.forEachLive { entry ->
             val candidate = entry.target as? com.TTT.P2P.P2PInterface
-            if(candidate != null && candidate !== p2p && candidate.killSwitch === killSwitch)
+            if(candidate != null)
             {
-                candidate.killSwitch = updated
+                replaceKillSwitchReference(candidate, killSwitch, updated, visited)
             }
         }
 
         HandleRegistry.replaceAllTargets(killSwitch, updated)
 
         return 0
+    }
+
+    /** Walk [clazz] and its superclasses to locate a declared field by [name]. */
+    private fun findDeclaredFieldInHierarchy(clazz: Class<*>, name: String): java.lang.reflect.Field?
+    {
+        var current: Class<*>? = clazz
+        while(current != null)
+        {
+            try
+            {
+                return current.getDeclaredField(name)
+            }
+
+            catch(_: NoSuchFieldException)
+            {
+                current = current.superclass
+            }
+        }
+
+        return null
+    }
+
+    /** Return direct child [com.TTT.P2P.P2PInterface] instances owned by composite containers. */
+    private fun compositeKillSwitchChildren(target: com.TTT.P2P.P2PInterface): List<com.TTT.P2P.P2PInterface>
+    {
+        return when(target)
+        {
+            is com.TTT.Pipeline.Connector -> target.getPipelinesFromInterface()
+            is com.TTT.Pipeline.MultiConnector ->
+            {
+                val field = findDeclaredFieldInHierarchy(target.javaClass, "connectors") ?: return emptyList()
+                field.isAccessible = true
+                (field.get(target) as? Collection<*>)
+                    ?.filterIsInstance<com.TTT.P2P.P2PInterface>()
+                    .orEmpty()
+            }
+
+            is com.TTT.Pipeline.Splitter -> target.getAllChildPipelines()
+            is com.TTT.Pipeline.Manifold -> listOf(target.getManagerPipeline()) + target.getWorkerComponents()
+            is com.TTT.Pipeline.Junction ->
+            {
+                val method = target.javaClass.getDeclaredMethod("allBindings")
+                method.isAccessible = true
+                (method.invoke(target) as? Collection<*>)
+                    ?.mapNotNull { (it as? com.TTT.Pipeline.JunctionBinding)?.component }
+                    .orEmpty()
+            }
+
+            is com.TTT.Pipeline.DistributionGrid ->
+            {
+                listOf("routerBinding", "workerBinding").mapNotNull { fieldName ->
+                    val bindingField = findDeclaredFieldInHierarchy(target.javaClass, fieldName) ?: return@mapNotNull null
+                    bindingField.isAccessible = true
+                    val binding = bindingField.get(target) ?: return@mapNotNull null
+                    val componentField = findDeclaredFieldInHierarchy(binding.javaClass, "component") ?: return@mapNotNull null
+                    componentField.isAccessible = true
+                    componentField.get(binding) as? com.TTT.P2P.P2PInterface
+                }
+            }
+
+            is com.TTT.Pipeline.PumpStation -> target.pathList.values.toList() + target.reservePaths.values.toList()
+            else -> emptyList()
+        }
+    }
+
+    /**
+     * Replace references equal to [oldKillSwitch] with [newKillSwitch] on [target] and
+     * its composite children without invoking propagating container `killSwitch` setters
+     * that would clobber independent child overrides.
+     */
+    private fun replaceKillSwitchReference(
+        target: com.TTT.P2P.P2PInterface,
+        oldKillSwitch: com.TTT.P2P.KillSwitch,
+        newKillSwitch: com.TTT.P2P.KillSwitch,
+        visited: java.util.IdentityHashMap<Any, Boolean>
+    )
+    {
+        if(visited.put(target, true) != null) return
+
+        val backingField = findDeclaredFieldInHierarchy(target.javaClass, "_killSwitch")
+        if(backingField != null)
+        {
+            backingField.isAccessible = true
+            if(backingField.get(target) === oldKillSwitch)
+            {
+                backingField.set(target, newKillSwitch)
+            }
+        }
+
+        else if(target.killSwitch === oldKillSwitch)
+        {
+            target.killSwitch = newKillSwitch
+        }
+
+        compositeKillSwitchChildren(target).forEach { child ->
+            replaceKillSwitchReference(child, oldKillSwitch, newKillSwitch, visited)
+        }
     }
 
     /** Encode KillSwitchContext without serializing the non-serializable P2P target. */

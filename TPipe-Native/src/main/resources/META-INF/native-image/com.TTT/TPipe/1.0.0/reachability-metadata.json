@@ -1047,6 +1047,11 @@
       ]
     },
     {
+      "type": "com.TTT.Pipeline.DistributionGridBinding",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.MultiConnector",
       "fields": [
         {
