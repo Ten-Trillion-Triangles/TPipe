@@ -969,8 +969,12 @@ fun exampleFor(kclass: KClass<*>, module: SerializersModule = EmptySerializersMo
 }
 
 /**
- * Convenience helpers that mirror [exampleFor] but return a prompt-ready string. If enums are present,
- * the legend is appended automatically two line breaks below the JSON example.
+ * Generates a prompt-ready example JSON string from a serializer, mirroring [exampleFor].
+ * If enums are present, the legend is appended automatically two line breaks below the JSON example.
+ *
+ * @param serializer The [KSerializer] for the target type.
+ * @param module The [SerializersModule] used to resolve custom serializers.
+ * @return A prompt-ready JSON example string, including an enum legend when applicable.
  */
 fun <T> examplePromptFor(
     serializer: KSerializer<T>,
@@ -981,6 +985,14 @@ fun <T> examplePromptFor(
     return generator.formatExampleWithLegend(result)
 }
 
+/**
+ * Generates a prompt-ready example JSON string from a [KClass], mirroring [exampleFor].
+ * If enums are present, the legend is appended automatically two line breaks below the JSON example.
+ *
+ * @param kclass The Kotlin class to generate an example prompt for.
+ * @param module The [SerializersModule] used to resolve custom serializers.
+ * @return A prompt-ready JSON example string, including an enum legend when applicable.
+ */
 fun examplePromptFor(
     kclass: KClass<*>,
     module: SerializersModule = EmptySerializersModule()
@@ -989,6 +1001,13 @@ fun examplePromptFor(
     return examplePromptFor(serializer, module)
 }
 
+/**
+ * Generates a prompt-ready example JSON string for the reified type [T], mirroring [exampleFor].
+ * If enums are present, the legend is appended automatically two line breaks below the JSON example.
+ *
+ * @param module The [SerializersModule] used to resolve custom serializers.
+ * @return A prompt-ready JSON example string, including an enum legend when applicable.
+ */
 inline fun <reified T> examplePromptFor(
     module: SerializersModule = EmptySerializersModule()
 ): String = examplePromptFor(T::class, module)
