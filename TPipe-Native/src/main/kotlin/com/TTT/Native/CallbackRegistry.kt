@@ -30,7 +30,7 @@ object CallbackRegistry
     private val lifecycleLock = ReentrantLock()
     private val invocationsDrained = lifecycleLock.newCondition()
     private val activeInvocations = HashMap<Long, Int>()
-    private val invocationsOnCurrentThread = ThreadLocal.withInitial { mutableListOf<CallbackEntry>() }
+    private val invocationsOnCurrentThread = ThreadLocal<MutableList<CallbackEntry>?>()
     private var clearing = false
 
     /** A lease that keeps a registered C function pointer alive through its downcall. */
@@ -217,11 +217,13 @@ object CallbackRegistry
     {
         lifecycleLock.lock()
         try {
-            val activeEntry = invocationsOnCurrentThread.get().lastOrNull { it === entry }
+            val threadList = invocationsOnCurrentThread.get()
+            val activeEntry = threadList?.lastOrNull { it === entry }
                 ?: entries[entry.token]?.takeIf { it === entry }
                 ?: return null
             activeInvocations[activeEntry.token] = (activeInvocations[activeEntry.token] ?: 0) + 1
-            invocationsOnCurrentThread.get().add(activeEntry)
+            val list = threadList ?: mutableListOf<CallbackEntry>().also { invocationsOnCurrentThread.set(it) }
+            list.add(activeEntry)
             return InvocationLease(activeEntry, Thread.currentThread())
         }
 
@@ -231,7 +233,7 @@ object CallbackRegistry
     }
 
     /** True when the current thread is synchronously executing a registered C callback. */
-    internal fun isInvokingOnCurrentThread(): Boolean = invocationsOnCurrentThread.get().isNotEmpty()
+    internal fun isInvokingOnCurrentThread(): Boolean = !invocationsOnCurrentThread.get().isNullOrEmpty()
 
     /** True while shutdown has closed registration and is draining callbacks or native state. */
     internal fun isShutdownInProgress(): Boolean
@@ -258,7 +260,7 @@ object CallbackRegistry
         lifecycleLock.lock()
         try {
             val entry = entries[token] ?: return false
-            val currentInvocations = invocationsOnCurrentThread.get()
+            val currentInvocations = invocationsOnCurrentThread.get().orEmpty()
             if(currentInvocations.any { it === entry }) return false
             if(currentInvocations.isNotEmpty() && (activeInvocations[token] ?: 0) > 0) return false
             if(!entries.remove(token, entry)) return false
@@ -336,6 +338,7 @@ object CallbackRegistry
         lifecycleLock.lock()
         try {
             val current = invocationsOnCurrentThread.get()
+                ?: error("Callback invocation lease is not active on this thread")
             val localIndex = current.indexOfLast { it === entry }
             check(localIndex >= 0) { "Callback invocation lease is not active on this thread" }
             current.removeAt(localIndex)

@@ -37,9 +37,23 @@ object NativeCallbackDispatcher
     {
         if(resultPtr == 0L) return null
         val maxBytes = TpipeNative.configuredMaxStringLength().coerceAtLeast(1L)
+        val span = if(maxBytes >= Long.MAX_VALUE) Long.MAX_VALUE else maxBytes + 1L
         return MemorySegment.ofAddress(resultPtr)
-            .reinterpret(maxBytes + 1L)
+            .reinterpret(span)
             .getString(0L)
+    }
+
+    /** Allocate a confined UTF-8 C string with an explicit trailing NUL byte. */
+    private fun Arena.allocateUtf8CString(bytes: ByteArray): MemorySegment
+    {
+        val seg = allocate(bytes.size.toLong() + 1L, 1)
+        if(bytes.isNotEmpty())
+        {
+            MemorySegment.copy(bytes, 0, seg, ValueLayout.JAVA_BYTE, 0L, bytes.size)
+        }
+
+        seg.set(ValueLayout.JAVA_BYTE, bytes.size.toLong(), 0)
+        return seg
     }
 
     // -- Function descriptors (one per callback kind) ----------------------------
@@ -695,8 +709,7 @@ object NativeCallbackDispatcher
         return try {
             val bytes = chunk.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(bytes.size.toLong(), 1)
-                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(bytes)
                 invokeDowncall(STREAMING_TEXT_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong()))
             }
 
@@ -742,8 +755,7 @@ object NativeCallbackDispatcher
         if(entry.kind != CallbackRegistry.CallbackKind.GENERIC) return false
         return try {
             Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(data.size.toLong(), 1)
-                for((i, b) in data.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(data)
                 invokeDowncall(GENERIC_DOWNCALL, entry, arrayOf(entry.userData, seg, data.size.toLong()))
             }
 
@@ -829,8 +841,7 @@ object NativeCallbackDispatcher
         return try {
             val bytes = arg.toByteArray(Charsets.UTF_8)
             val result = Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(bytes.size.toLong(), 1)
-                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(bytes)
                 invokeDowncall(BOOL_STRING_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong())) as Int
             }
 
@@ -856,8 +867,7 @@ object NativeCallbackDispatcher
         return try {
             val bytes = text.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(bytes.size.toLong(), 1)
-                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(bytes)
                 invokeDowncall(BPE_ENCODER_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong())) as Int
             }
         }
@@ -888,8 +898,7 @@ object NativeCallbackDispatcher
             {
                 val bytes = arg.toByteArray(Charsets.UTF_8)
                 Arena.ofConfined().use { arena ->
-                    val seg = arena.allocate(bytes.size.toLong(), 1)
-                    for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                    val seg = arena.allocateUtf8CString(bytes)
                     (invokeDowncall(BOOL_STRING_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong())) as Int) != 0
                 }
             }
@@ -913,8 +922,7 @@ object NativeCallbackDispatcher
         return try {
             val bytes = arg.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(bytes.size.toLong(), 1)
-                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(bytes)
                 invokeDowncall(VOID_STRING_DOWNCALL, entry, arrayOf(entry.userData, seg, bytes.size.toLong()))
             }
 
@@ -941,8 +949,7 @@ object NativeCallbackDispatcher
         return try {
             val bytes = text.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(bytes.size.toLong(), 1)
-                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(bytes)
                 invokeDowncall(
                     THROWABLE_STRING_VOID_DOWNCALL,
                     entry,
@@ -1002,8 +1009,7 @@ object NativeCallbackDispatcher
         return try {
             val bytes = message.toByteArray(Charsets.UTF_8)
             val resultPtr = Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(bytes.size.toLong(), 1)
-                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(bytes)
                 (invokeDowncall(
                     STRING_HANDLE_STRING_DOWNCALL,
                     entry,
@@ -1023,7 +1029,16 @@ object NativeCallbackDispatcher
                 }
 
                 finally {
-                    releaseCallbackResult(resultPtr, entry.resultDeallocator, entry.userData)
+                    if(!releaseCallbackResult(
+                            resultPtr,
+                            entry.resultDeallocator,
+                            entry.userData,
+                            callbackEntry = entry,
+                        )
+                    )
+                    {
+                        throw IllegalStateException("STRING_HANDLE_STRING callback result deallocator failed")
+                    }
                 }
             }
         }
@@ -1102,8 +1117,7 @@ object NativeCallbackDispatcher
         return try {
             val bytes = arg.toByteArray(Charsets.UTF_8)
             val resultPtr = Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(bytes.size.toLong(), 1)
-                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(bytes)
                 // ADDRESS returns a MemorySegment on the Java 24 FFM API,
                 // not a boxed Long. Convert it explicitly before reading and
                 // reading the malloc-owned C string.
@@ -1169,8 +1183,7 @@ object NativeCallbackDispatcher
         return try {
             val bytes = arg.toByteArray(Charsets.UTF_8)
             val result = Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(bytes.size.toLong(), 1)
-                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(bytes)
                 invokeDowncall(
                     STRING_CONTENT_DOWNCALL,
                     entry,
@@ -1262,8 +1275,7 @@ object NativeCallbackDispatcher
         return try {
             val bytes = argumentsJson.toByteArray(Charsets.UTF_8)
             val raw = Arena.ofConfined().use { arena ->
-                val seg = arena.allocate(bytes.size.toLong(), 1)
-                for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val seg = arena.allocateUtf8CString(bytes)
                 invokeDowncall(
                     SERIALIZER_PROVIDER_DOWNCALL,
                     entry,
@@ -1293,10 +1305,8 @@ object NativeCallbackDispatcher
             val firstBytes = first.toByteArray(Charsets.UTF_8)
             val secondBytes = second.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
-                val firstSeg = arena.allocate(firstBytes.size.toLong(), 1)
-                for((i, b) in firstBytes.withIndex()) firstSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
-                val secondSeg = arena.allocate(secondBytes.size.toLong(), 1)
-                for((i, b) in secondBytes.withIndex()) secondSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val firstSeg = arena.allocateUtf8CString(firstBytes)
+                val secondSeg = arena.allocateUtf8CString(secondBytes)
                 (invokeDowncall(
                     TWO_STRING_BOOL_DOWNCALL,
                     entry,
@@ -1320,10 +1330,8 @@ object NativeCallbackDispatcher
             val firstBytes = first.toByteArray(Charsets.UTF_8)
             val secondBytes = second.toByteArray(Charsets.UTF_8)
             Arena.ofConfined().use { arena ->
-                val firstSeg = arena.allocate(firstBytes.size.toLong(), 1)
-                for((i, b) in firstBytes.withIndex()) firstSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
-                val secondSeg = arena.allocate(secondBytes.size.toLong(), 1)
-                for((i, b) in secondBytes.withIndex()) secondSeg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                val firstSeg = arena.allocateUtf8CString(firstBytes)
+                val secondSeg = arena.allocateUtf8CString(secondBytes)
                 invokeDowncall(
                     VOID_TWO_STRING_DOWNCALL,
                     entry,
@@ -1508,8 +1516,7 @@ object NativeCallbackDispatcher
                 {
                     val bytes = text.toByteArray(Charsets.UTF_8)
                     Arena.ofConfined().use { arena ->
-                        val seg = arena.allocate(bytes.size.toLong(), 1)
-                        for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                        val seg = arena.allocateUtf8CString(bytes)
                         invokeDowncall(MMC_STRING_VOID_DOWNCALL, entry, arrayOf(entry.userData, mmcHandle, seg, bytes.size.toLong()))
                     }
                 }
@@ -1780,8 +1787,7 @@ object NativeCallbackDispatcher
             {
                 val bytes = contextJson.toByteArray(Charsets.UTF_8)
                 Arena.ofConfined().use { arena ->
-                    val seg = arena.allocate(bytes.size.toLong(), 1)
-                    for((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                    val seg = arena.allocateUtf8CString(bytes)
                     val result = invokeDowncall(INT_STRING_BOOL_DOWNCALL, entry, arrayOf(entry.userData, taskStateOrdinal, seg, bytes.size.toLong())) as Int
                     result != 0
                 }

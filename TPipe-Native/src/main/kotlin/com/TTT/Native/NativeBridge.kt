@@ -127,7 +127,7 @@ private class AbiProcessHandle(val process: Process)
 internal fun copyStringOut(value: String, buffer: ByteArray?, bufferSize: IntArray): Int
 {
     val bytes = value.toByteArray(Charsets.UTF_8)
-    if(bytes.size > TpipeNative.configuredMaxStringLength())
+    if(bytes.size > TpipeNative.configuredMaxStringLength() || bytes.size >= Int.MAX_VALUE)
     {
         bufferSize[0] = 0
         return -5
@@ -9540,6 +9540,12 @@ object NativeBridge
             is com.TTT.Pipe.BinaryContent.Base64String -> bin.data.toByteArray(Charsets.US_ASCII)
             is com.TTT.Pipe.BinaryContent.TextDocument -> bin.content.toByteArray(Charsets.UTF_8)
             is com.TTT.Pipe.BinaryContent.CloudReference -> bin.uri.toByteArray(Charsets.US_ASCII)
+        }
+
+        if(bytes.size >= Int.MAX_VALUE)
+        {
+            bufferSize[0] = 0
+            return -5
         }
 
         val required = bytes.size + 1
@@ -56044,7 +56050,17 @@ object NativeBridge
     private fun agentCoreHexToBytes(hex: String): ByteArray
     {
         val clean = hex.lowercase().replace(" ", "")
+        require(clean.length.toLong() <= TpipeNative.configuredMaxStringLength()) {
+            "AgentCore shell hex payload exceeds configured maxStringLength."
+        }
         require(clean.length % 2 == 0) { "AgentCore shell bytes require an even-length hex string." }
+        for(ch in clean)
+        {
+            require(ch in '0'..'9' || ch in 'a'..'f') {
+                "AgentCore shell bytes require hexadecimal characters only."
+            }
+        }
+
         val out = ByteArray(clean.length / 2)
         for(i in out.indices)
         {

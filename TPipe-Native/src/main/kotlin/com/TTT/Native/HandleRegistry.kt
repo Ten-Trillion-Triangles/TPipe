@@ -41,6 +41,7 @@ object HandleRegistry
 
     /** Maximum number of simultaneously live handles. Default 65536; configurable via [TpipeInitOptions]. */
     @Volatile private var maxHandles: Long = 65536L
+    @Volatile private var shuttingDown: Boolean = false
 
     /**
      * Retained ownership counts for handles whose JVM operation returns the same opaque handle.
@@ -95,7 +96,7 @@ object HandleRegistry
     /** Allocate a handle while the caller already owns [allocationLock]. */
     private fun allocateLocked(kind: HandleKind, target: Any, context: Any?): TpipeHandle
     {
-        if(entries.size.toLong() >= maxHandles) return TpipeHandle.NULL
+        if(shuttingDown || entries.size.toLong() >= maxHandles) return TpipeHandle.NULL
         val idx = if(freeIndices.isNotEmpty())
         {
             freeIndices.pollFirst()
@@ -109,10 +110,15 @@ object HandleRegistry
             next
         }
 
-        val nextGeneration = slotGenerations[idx]?.let {
+        var nextGeneration = slotGenerations[idx]?.let {
             check(it < MAX_GENERATION) { "A retired handle index cannot be reused" }
             it + 1
         } ?: generation.get()
+        if(nextGeneration == 0 && kind == HandleKind.UNKNOWN && idx == 0L)
+        {
+            nextGeneration = 1
+        }
+
         slotGenerations[idx] = nextGeneration
         val handle = TpipeHandle.pack(nextGeneration, kind, idx)
         entries[idx] = Entry(handle, kind, target, context)
@@ -157,8 +163,18 @@ object HandleRegistry
 
             else
             {
-                retainedReferences[handle.raw] = (retainedReferences[handle.raw] ?: 1) + 1
-                true
+                val currentRefs = retainedReferences[handle.raw] ?: 1
+                if(currentRefs == Int.MAX_VALUE)
+                {
+                    TpipeNative.setLastError(-6, "Handle retain reference count overflow")
+                    false
+                }
+
+                else
+                {
+                    retainedReferences[handle.raw] = currentRefs + 1
+                    true
+                }
             }
         }
     }
@@ -194,6 +210,11 @@ object HandleRegistry
                 {
                     freeIndices.add(idx)
                 }
+
+                else
+                {
+                    slotGenerations.remove(idx)
+                }
             }
 
             removed
@@ -221,7 +242,8 @@ object HandleRegistry
      */
     fun forEachLive(action: (Entry) -> Unit)
     {
-        entries.values.forEach(action)
+        val snapshot = synchronized(allocationLock) { entries.values.toList() }
+        snapshot.forEach(action)
     }
 
     /**
@@ -317,14 +339,25 @@ object HandleRegistry
      */
     fun findOrAllocateRetained(kind: HandleKind, target: Any, context: Any? = null): TpipeHandle =
         synchronized(allocationLock) {
+            if(shuttingDown) return@synchronized TpipeHandle.NULL
             val existing = entries.values.firstOrNull {
                 it.kind == kind && it.target === target && it.context === context
             }
 
             if(existing != null)
             {
-                retainedReferences[existing.handle.raw] = (retainedReferences[existing.handle.raw] ?: 1) + 1
-                existing.handle
+                val currentRefs = retainedReferences[existing.handle.raw] ?: 1
+                if(currentRefs == Int.MAX_VALUE)
+                {
+                    TpipeNative.setLastError(-6, "Handle retain reference count overflow")
+                    TpipeHandle.NULL
+                }
+
+                else
+                {
+                    retainedReferences[existing.handle.raw] = currentRefs + 1
+                    existing.handle
+                }
             }
 
             else
@@ -344,6 +377,7 @@ object HandleRegistry
         context: Any? = null,
         validateBeforeCommit: (List<TpipeHandle>) -> Boolean,
     ): BatchAllocationResult = synchronized(allocationLock) {
+        if(shuttingDown) return@synchronized BatchAllocationResult.RejectedBeforeCommit
         val plannedAllocations = mutableListOf<PlannedAllocation>()
         val plannedHandles = MutableList(requests.size) { TpipeHandle.NULL }
         val simulatedFreeIndices = TreeSet(freeIndices)
@@ -396,10 +430,15 @@ object HandleRegistry
                 simulatedNextIndex++
             }
 
-            val plannedGeneration = simulatedSlotGenerations[index]?.let {
+            var plannedGeneration = simulatedSlotGenerations[index]?.let {
                 check(it < MAX_GENERATION) { "A retired handle index cannot be reused" }
                 it + 1
             } ?: generation.get()
+            if(plannedGeneration == 0 && kind == HandleKind.UNKNOWN && index == 0L)
+            {
+                plannedGeneration = 1
+            }
+
             simulatedSlotGenerations[index] = plannedGeneration
             val planned = PlannedAllocation(kind, target, TpipeHandle.pack(plannedGeneration, kind, index))
             plannedAllocations += planned
@@ -421,6 +460,22 @@ object HandleRegistry
         }
 
         BatchAllocationResult.Success(plannedHandles.toList())
+    }
+
+    /** Gate new handle allocations while [TpipeNative.shutdown] is tearing down live handles. */
+    internal fun beginShutdown()
+    {
+        synchronized(allocationLock) {
+            shuttingDown = true
+        }
+    }
+
+    /** Re-open handle allocations after [TpipeNative.shutdown] finishes. */
+    internal fun finishShutdown()
+    {
+        synchronized(allocationLock) {
+            shuttingDown = false
+        }
     }
 
     /**

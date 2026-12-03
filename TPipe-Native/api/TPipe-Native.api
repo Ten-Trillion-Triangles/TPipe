@@ -7475,7 +7475,7 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_DiscussionDecision_getVoteResultsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_DiscussionDecision_isConsensusReached (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_DiscussionDecision_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
-	public static fun TPipe_DiscussionDecision_setConsensusReached (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_DiscussionDecision_setConsensusReached (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_DiscussionDecision_setDecision (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_DiscussionDecision_setModeratorNotes (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_DiscussionDecision_setParticipantOpinionsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
@@ -8642,11 +8642,11 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_JunctionWorkflowOutcome_isCompleted (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_JunctionWorkflowOutcome_isHandoffOnly (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_JunctionWorkflowOutcome_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
-	public static fun TPipe_JunctionWorkflowOutcome_setCompleted (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_JunctionWorkflowOutcome_setCompleted (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_JunctionWorkflowOutcome_setCyclesExecuted (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_JunctionWorkflowOutcome_setDiscussionDecisionJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_JunctionWorkflowOutcome_setFinalText (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_JunctionWorkflowOutcome_setHandoffOnly (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_JunctionWorkflowOutcome_setHandoffOnly (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_JunctionWorkflowOutcome_setNotes (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_JunctionWorkflowOutcome_setPhaseResultsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_JunctionWorkflowOutcome_setRecipeOrdinal (Lorg/graalvm/nativeimage/IsolateThread;JI)I
@@ -8667,11 +8667,11 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_JunctionWorkflowPhaseResult_setInstructions (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_JunctionWorkflowPhaseResult_setNotes (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_JunctionWorkflowPhaseResult_setParticipantName (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_JunctionWorkflowPhaseResult_setPassed (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_JunctionWorkflowPhaseResult_setPassed (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_JunctionWorkflowPhaseResult_setPhaseOrdinal (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_JunctionWorkflowPhaseResult_setRawOutput (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_JunctionWorkflowPhaseResult_setRepeatRequested (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
-	public static fun TPipe_JunctionWorkflowPhaseResult_setTerminateRequested (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_JunctionWorkflowPhaseResult_setRepeatRequested (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_JunctionWorkflowPhaseResult_setTerminateRequested (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_JunctionWorkflowPhaseResult_setText (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_Junction_actVoteVerifyRepeat (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_Junction_addParticipantHandle (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;JDLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;)I
@@ -8825,8 +8825,8 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_Junction_setP2pDescriptionJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_Junction_setP2pRequirementsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_Junction_setP2pTransportJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_Junction_setParticipantBindingsByNameJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_Junction_setParticipantBindingsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_Junction_setParticipantBindingsByNameJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;J)I
+	public static fun TPipe_Junction_setParticipantBindingsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;J)I
 	public static fun TPipe_Junction_setParticipantOpinionConfidence (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;D)I
 	public static fun TPipe_Junction_setParticipantOpinionOpinion (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_Junction_setParticipantOpinionParticipantName (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;)I
@@ -9410,10 +9410,10 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_MemoryActionResult_isSummaryActive (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_MemoryActionResult_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_MemoryActionResult_setCompactionPercent (Lorg/graalvm/nativeimage/IsolateThread;JD)I
-	public static fun TPipe_MemoryActionResult_setLoreBookActive (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_MemoryActionResult_setLoreBookActive (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_MemoryActionResult_setMemoryModeOrdinal (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_MemoryActionResult_setMemoryStrategyOrdinal (Lorg/graalvm/nativeimage/IsolateThread;JI)I
-	public static fun TPipe_MemoryActionResult_setSummaryActive (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_MemoryActionResult_setSummaryActive (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_MemoryErrorResponse_copy (Lorg/graalvm/nativeimage/IsolateThread;J)J
 	public static fun TPipe_MemoryErrorResponse_create (Lorg/graalvm/nativeimage/IsolateThread;)J
 	public static fun TPipe_MemoryErrorResponse_getErrorType (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -9511,7 +9511,7 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_ModeratorDirective_getSelectedParticipantsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_ModeratorDirective_isContinueDiscussion (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_ModeratorDirective_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
-	public static fun TPipe_ModeratorDirective_setContinueDiscussion (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_ModeratorDirective_setContinueDiscussion (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_ModeratorDirective_setFinalDecision (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_ModeratorDirective_setNextRoundPrompt (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_ModeratorDirective_setNotes (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
@@ -10686,11 +10686,11 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PathDescriptionData_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PathDescriptionData_setAgentTypeName (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PathDescriptionData_setDescription (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_PathDescriptionData_setHasExecutionFunction (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
-	public static fun TPipe_PathDescriptionData_setHasInternalAgent (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_PathDescriptionData_setHasExecutionFunction (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_PathDescriptionData_setHasInternalAgent (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PathDescriptionData_setInputSchema (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PathDescriptionData_setName (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_PathDescriptionData_setRunsInBackground (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_PathDescriptionData_setRunsInBackground (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PathDescriptionList_create (Lorg/graalvm/nativeimage/IsolateThread;)J
 	public static fun TPipe_PathDescriptionList_getPathsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PathDescriptionList_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
@@ -10734,8 +10734,8 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PathObject_setPathSchema (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PathObject_setPcpSchemaHandle (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PathObject_setRiskLevelOrdinal (Lorg/graalvm/nativeimage/IsolateThread;JI)I
-	public static fun TPipe_PathObject_setRunsInBackground (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
-	public static fun TPipe_PathObject_setSuppressHistoryEmit (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_PathObject_setRunsInBackground (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_PathObject_setSuppressHistoryEmit (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PathObject_unbindCallbackFunction (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PathRequest_create (Lorg/graalvm/nativeimage/IsolateThread;)J
 	public static fun TPipe_PathRequest_getGatewayRequest (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -12838,7 +12838,7 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_VotingResult_setOption (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_VotingResult_setPercentage (Lorg/graalvm/nativeimage/IsolateThread;JD)I
 	public static fun TPipe_VotingResult_setSupportersJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_VotingResult_setThresholdMet (Lorg/graalvm/nativeimage/IsolateThread;JZ)I
+	public static fun TPipe_VotingResult_setThresholdMet (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_VotingResult_setWeight (Lorg/graalvm/nativeimage/IsolateThread;JD)I
 	public static fun TPipe_errorString (Lorg/graalvm/nativeimage/IsolateThread;I)Lorg/graalvm/nativeimage/c/type/CCharPointer;
 	public static fun TPipe_finalize (Lorg/graalvm/nativeimage/IsolateThread;)I

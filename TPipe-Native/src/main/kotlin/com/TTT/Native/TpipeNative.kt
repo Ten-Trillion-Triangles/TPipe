@@ -47,7 +47,10 @@ object TpipeNative
     @Volatile private var tpipeVersion: String = "1.0.0"
 
     /** Thread-local last error. The C side reads this via `TPipe_getLastError`. */
-    private val lastError = ThreadLocal.withInitial { ErrorInfo() }
+    private val lastError = ThreadLocal<ErrorInfo?>()
+
+    /** Serializes init/shutdown/finalizeNative lifecycle transitions. */
+    private val lifecycleLock = Any()
 
     /** The most recent init options. Used by the capability manifest. */
     @Volatile private var lastInitOptions: TpipeInitOptions? = null
@@ -152,31 +155,30 @@ object TpipeNative
      * Called from `TPipe_init`. Idempotent. Returns true on success, false on error.
      * On error, the thread-local last error is set.
      */
-    fun init(options: TpipeInitOptions?): Boolean
-    {
+    fun init(options: TpipeInitOptions?): Boolean = synchronized(lifecycleLock) {
         if(runtimeFinalized)
         {
             setLastError(-103, "TPipe runtime has been finalized and cannot be reinitialized")
-            return false
+            return@synchronized false
         }
 
         if(CallbackRegistry.isShutdownInProgress())
         {
             setLastError(-103, "TPipe shutdown is still draining native callbacks")
-            return false
+            return@synchronized false
         }
 
         if(hasPendingProviderCleanup() ||
             (!initialized && NativeBridge.hasNativeOwnedCodexManagers()))
         {
             setLastError(-103, "TPipe has native provider resources awaiting cleanup; retry TPipe_shutdown before initialization")
-            return false
+            return@synchronized false
         }
 
         if(initialized)
         {
             setLastError(-9, "TPipe is already initialized")
-            return false
+            return@synchronized false
         }
 
         val effectiveOptions = options ?: TpipeInitOptions()
@@ -186,7 +188,7 @@ object TpipeNative
         )
         {
             setLastError(-5, "TPipe_init received invalid options")
-            return false
+            return@synchronized false
         }
 
         val previousMaxHandles = HandleRegistry.configuredMaxHandles()
@@ -211,7 +213,7 @@ object TpipeNative
             initTimestamp = System.currentTimeMillis()
             cachedCapabilitiesJson = null
             initialized = true
-            return true
+            true
         }
 
         catch(t: Throwable)
@@ -228,7 +230,7 @@ object TpipeNative
                 if(t is IllegalArgumentException) -5 else -1,
                 "TPipe_init failed: ${t.javaClass.simpleName}: ${t.message}"
             )
-            return false
+            false
         }
     }
 
@@ -270,27 +272,29 @@ object TpipeNative
      */
     fun shutdown(): Boolean
     {
-        val lifecycleWasInitialized = initialized
-        if(!lifecycleWasInitialized && !hasPendingProviderCleanup() &&
-            !NativeBridge.hasNativeOwnedCodexManagers())
-        {
-            setLastError(-8, "TPipe is not initialized")
-            return false
-        }
-
         if(CallbackRegistry.isInvokingOnCurrentThread())
         {
             setLastError(-1, "TPipe_shutdown cannot run reentrantly from a native callback")
             return false
         }
 
-        if(!CallbackRegistry.beginShutdown())
-        {
-            setLastError(-1, "TPipe callback shutdown is already in progress")
-            return false
-        }
+        return synchronized(lifecycleLock) {
+            val lifecycleWasInitialized = initialized
+            if(!lifecycleWasInitialized && !hasPendingProviderCleanup() &&
+                !NativeBridge.hasNativeOwnedCodexManagers())
+            {
+                setLastError(-8, "TPipe is not initialized")
+                return@synchronized false
+            }
 
-        try {
+            if(!CallbackRegistry.beginShutdown())
+            {
+                setLastError(-1, "TPipe callback shutdown is already in progress")
+                return@synchronized false
+            }
+
+            HandleRegistry.beginShutdown()
+            try {
             if(!lifecycleWasInitialized)
             {
                 val retryFailures = buildList {
@@ -300,10 +304,11 @@ object TpipeNative
 
                 combineProviderCleanupFailures(retryFailures)?.let {
                     setLastError(it)
-                    return false
+                    return@synchronized false
                 }
 
-                return true
+                lastError.remove()
+                return@synchronized true
             }
 
             val providerCleanupFailures = mutableListOf<Throwable>()
@@ -393,22 +398,25 @@ object TpipeNative
             initialized = false
             combineProviderCleanupFailures(providerCleanupFailures)?.let {
                 setLastError(it)
-                return false
+                return@synchronized false
             }
 
-            return true
+            lastError.remove()
+            true
         }
 
         catch(t: Throwable)
         {
             setLastError(-1, "TPipe_shutdown failed: ${t.javaClass.simpleName}: ${t.message}")
-            return false
+            false
         }
 
         finally {
             // Keep registrations blocked until handle/callback bindings and every other
             // shutdown-owned resource are fully torn down.
+            HandleRegistry.finishShutdown()
             CallbackRegistry.finishShutdown()
+        }
         }
     }
 
@@ -420,22 +428,21 @@ object TpipeNative
      * process safe to unload or tear down after provider servers have created dispatcher workers.
      */
     @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-    fun finalizeNative(): Boolean
-    {
+    fun finalizeNative(): Boolean = synchronized(lifecycleLock) {
         if(hasPendingProviderCleanup() || NativeBridge.hasNativeOwnedCodexManagers())
         {
             setLastError(-103, "TPipe provider resources are still awaiting cleanup; retry TPipe_shutdown before finalization")
-            return false
+            return@synchronized false
         }
 
         if(initialized)
         {
             setLastError(-103, "TPipe_finalize requires TPipe_shutdown first")
-            return false
+            return@synchronized false
         }
 
-        if(runtimeFinalized) return true
-        return try {
+        if(runtimeFinalized) return@synchronized true
+        try {
             kotlinx.coroutines.Dispatchers.shutdown()
             runtimeFinalized = true
             true
@@ -484,11 +491,10 @@ object TpipeNative
      */
     fun setLastError(code: Int, message: String)
     {
-        lastError.get().also {
-            it.code = code
-            it.message = message
-            it.timestampMs = System.currentTimeMillis()
-        }
+        val info = lastError.get() ?: ErrorInfo().also { lastError.set(it) }
+        info.code = code
+        info.message = message
+        info.timestampMs = System.currentTimeMillis()
     }
 
     /**
@@ -571,7 +577,7 @@ object TpipeNative
      */
     fun lastErrorJson(): String
     {
-        val err = lastError.get()
+        val err = lastError.get() ?: return ""
         if(err.code == 0 && err.message.isEmpty()) return ""
         return buildString {
             append("{\"code\":")
