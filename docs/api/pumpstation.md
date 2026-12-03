@@ -16,6 +16,7 @@ These are the public methods of the `P2PInterface` contract that `PumpStation` o
 | `P2PInit()` (suspend) | Initializes the harness. |
 | `executeLocal(content: MultimodalContent): MultimodalContent` (suspend) | Primary execution entry. |
 | `executeP2PRequest(request: P2PRequest): P2PResponse?` (suspend) | P2P entry. |
+| `sendMessage(message: Any): Any?` (suspend) | Invokes the station's `messageFunction` if bound, returning `Any?` (or `null`). |
 
 
 ## PathObject Class
@@ -43,6 +44,7 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
 | `isRunsInBackground` | `Boolean` (getter) | `false` | True if the path runs in background. |
 | `isSuppressHistoryEmit` | `Boolean` (getter) | `false` | True if the async path's completion is suppressed from being merged into `turnHistory`. Only takes effect when `isRunsInBackground` is also true. |
 | `killSwitch` | `KillSwitch?` (override) | `null` | Per-path token cap. Propagated by the station. |
+| `messageFunction` | `(suspend (Any, PathObject) -> Any?)?` | `null` | Optional `@Transient @Volatile` DITL message hook invoked via `sendMessage`. |
 
 ### PathObject Public Functions
 
@@ -50,9 +52,11 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
 |----------|-------------|
 | `setInternalAgent(agent: P2PInterface)` | Sets the internal agent. Overrides any agent builder. |
 | `setExecutionFunction(function: (suspend (MultimodalContent, PumpStation, ConverseHistory?, String) -> MultimodalContent)?)` | Sets the execution function. |
+| `setMessageFunction(func: (suspend (Any, PathObject) -> Any?)?): PathObject` | Sets (or clears with `null`) the path's DITL message hook. |
 | `setRunsInBackground(value: Boolean)` | Marks the path as background. |
 | `setSuppressHistoryEmit(value: Boolean)` | When `true`, an async path's `PathCompleted` event is still emitted, but the foreground drain skips merging the result into `turnHistory`. Only meaningful when the path is also `isRunsInBackground = true`. |
 | `P2PInit()` (suspend, override) | Delegates to `init()`. |
+| `sendMessage(message: Any): Any?` (suspend, override) | Invokes the path's `messageFunction` if bound, or returns `null`. |
 | `init(): PathDescriptionData` (suspend) | Validates configuration and returns the `PathDescriptionData` record. |
 | `getPathTokenUsage(): com.TTT.Pipe.TokenUsage?` | Reads the path's token usage when the internal agent is a `Pipeline`. |
 | `getPathLegacyTokenUsage(): Pair<Int, Int>` | Reads legacy `(input, output)` token counters. |
@@ -71,6 +75,45 @@ fun PathObject.getStashContent(stashId: String, station: PumpStation?): Converse
 `bindFunction` registers a Kotlin function in the global `FunctionRegistry` and populates `pcpSchema` with the function's `TPipeContextOptions`. Throws `IllegalArgumentException` on blank name. Returns `this` for chaining.
 
 `getStashContent` retrieves a stashed `ConverseData` by ID from the parent station's stash. Returns `null` if the station is null or no entry exists.
+
+
+## SuperPath Class
+
+`SuperPath` lives in `Pipeline/PumpStationSuperPath.kt` and extends `PathObject`. It bundles contained `PathObject`s behind one dispatchable path entry. Retrieve a registered bundle from a station with `station.getSuperPath(name): SuperPath?`.
+
+### SuperPath Public Properties
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `containedPaths` | `List<PathObject>` | empty | Immutable view of the contained paths. |
+| `defaultListingMessage` | `String?` | `null` | Optional override for `list` / zero-match replies when all contained paths are visible. |
+| `customRouter` | `((MultimodalContent, PumpStation, ConverseHistory?, String) -> PathObject?)?` | `null` | Optional strict router overriding envelope ops and schema sniffing (subject to visibility checks). |
+| `accessPolicy` | `((PathObject, PumpStation, MutableMap<String, Any>) -> SuperPathVisibilityDecision)?` | `null` | Bundle-level visibility policy evaluated across all contained paths. |
+| `stealthHiddenPaths` | `Boolean` | `false` | When true, hidden paths return `unknownTargetReply` phrasing while traces still record `op = "denied"`. |
+| `notifyOnVisibilityChange` | `Boolean` | `false` | When true, `PumpStation` emits `SuperPathVisibilityChanged` and appends a tail `ConverseRole.harness` notice to `turnHistory` on visibility diffs. |
+| `omitPathNamesFromSchema` | `Boolean` | `false` | When true, omits `One of: ...` from `resolveProtocolSchema()`. |
+| `hasDynamicVisibility` | `Boolean` (getter) | `false` | True when any dynamic visibility rule or `omitPathNamesFromSchema` is active. |
+
+### SuperPath Public Functions
+
+| Function | Description |
+|----------|-------------|
+| `addPath(path: PathObject): SuperPath` | Adds one contained path. |
+| `addPaths(paths: List<PathObject>): SuperPath` | Adds multiple contained paths. |
+| `setContainedPaths(paths: List<PathObject>): SuperPath` | Replaces the contained path list. |
+| `hidePath(name: String, reason: String? = null): Boolean` | Hides a contained path by name (case-insensitive) with an optional denial reason. |
+| `showPath(name: String): Boolean` | Restores an imperatively hidden contained path. |
+| `hidePaths(names: Collection<String>, reason: String? = null): SuperPath` | Hides multiple contained paths. |
+| `showPaths(names: Collection<String>): SuperPath` | Restores multiple contained paths. |
+| `setVisiblePaths(names: Collection<String>, hiddenReason: String? = null): SuperPath` | Shows only the named contained paths and hides all others. |
+| `setPathAvailability(name: String, reasonWhenHidden: String? = null, predicate: SuperPathAvailabilityPredicate?): SuperPath` | Sets or clears a per-path dynamic availability predicate. |
+| `setPathHiddenReason(name: String, reason: String?): SuperPath` | Sets or clears the default hidden reason for a contained path. |
+| `setAccessPolicy(policy: ...): SuperPath` | Sets or clears `accessPolicy`. |
+| `setVisibilityFilter(reasonWhenHidden: String? = null, filter: ((PathObject, PumpStationTaskState, MutableMap<String, Any>) -> Boolean)?): SuperPath` | Convenience wrapper over `setAccessPolicy`. |
+| `isPathVisible(name: String, station: PumpStation? = null): Boolean` | Evaluates current visibility for a contained path. |
+| `getVisiblePaths(station: PumpStation? = null): List<PathObject>` | Returns currently visible contained paths. |
+| `getHiddenPaths(station: PumpStation? = null): List<PathObject>` | Returns currently hidden contained paths. |
+| `resolveProtocolSchema(): String` | Builds the static JSON Schema hint for the dispatch menu. |
 
 
 ## TurnResult Sealed Class
@@ -128,6 +171,7 @@ pumpStation("name") {
     goalAgent = pipeline()
     postGoalAgent = pipeline()
     postGoalFunction = { content, station -> content }
+    messageFunction = { message, station -> null }
     preInitAgent = pipeline()
     pathSafetyAgent = pipeline()
 
@@ -147,6 +191,7 @@ pumpStation("name") {
         pathMetadata = mutableMapOf<Any, Any>()
         setInternalAgent(pipeline())
         setExecutionFunction { content, station, history, summary -> ... }
+        setMessageFunction { message, path -> null }
         bindFunction("fn", ::fn)
     }
 
@@ -174,8 +219,8 @@ pumpStation("name") {
     setCompactionRolledBackFunction { backup, reason, station -> null }
 
     // Loop guards
-    setMaxHarnessTurns(10)
-    setMaxTurns(10)
+    setMaxHarnessTurns(10) // default 50; <= 0 = unlimited
+    setMaxTurns(10)        // default 50; <= 0 = unlimited
     setMaxGoalFailAttempts(3)
     setMaxConsecutiveSamePath(3)
     setMaxTotalPathCallsPerPath(10)
@@ -212,6 +257,7 @@ pumpStation("name") {
     setPostGenerateFunction { content, station -> station }
     setPathValidationFunction { content, station -> true }
     setPathTransformationFunction { content, station -> content }
+    setPreMemoryFunction { proposal, station -> proposal }
     setPostMemoryFunction { content, station -> content }
     setPreCompactionFunction { content, overflow, history, station -> content }
     setPostCompactionFunction { content, history, station -> content }
@@ -219,6 +265,7 @@ pumpStation("name") {
     setPathSafetyFunction { path, schema, station -> true }
     setPathLimitExceededFunction { path, reason, station -> PathLimitExceededResult(...) }
     setCompactionRolledBackFunction { backup, reason, station -> null }
+    setMessageFunction { message, station -> null }
     setExternalContextProvider { taskState -> mutableMapOf() }
 
     // Custom prompts
@@ -388,7 +435,7 @@ The enums referenced by the API are documented in full in **[PumpStation Models 
 - `PathRiskLevel` — Low, Medium, High
 - `PathExecutionShape` — SinglePath, MultiPath. Controls whether the dispatch agent emits one `PathRequest` per turn (default) or a `PathRequestList` that the harness fans out across multiple paths.
 - `PumpStationStatus` — NotStarted, Running, WaitingOnBackground, Suspended, Completed, Failed, Terminated
-- `PumpStationPhase` — PreInit, HealthCheck, Judge, Dispatch, PathSafety, PathExecution, PathValidation, Intervention, ForegroundAgents, MemoryUpdate, Compaction, GoalValidation, Exit
+- `PumpStationPhase` — PreInit, HealthCheck, Judge, Dispatch, PathSafety, PathExecution, PathValidation, Intervention, ForegroundAgents, BackgroundAgents, Gateway, MemoryUpdate, Compaction, SafePrune, SafePruneDryRun, GoalValidation, Exit
 - `PumpStationError` — UnknownPath, InvalidPathRequest, DispatchJsonRepairFailed, PathExecutionException, PathTimeout, TokenBudgetExceeded, MemoryBlowout, KillSwitchTripped, MaxTurnsExceeded, LoopGuardTriggered, P2PRequestInvalid, InitNotCalled, CompactionInflated, CompactionRolledBack
 - `PumpStationExitReason` — JudgeComplete, PassSignal, TerminateSignal, MaxTurnsHit, KillSwitchTripped, GoalValidationFailed, InterventionTerminated, Error
 - `PumpStationPausePhase` — BeforeJudge, AfterJudge, BeforeDispatch, AfterDispatch, BeforePathSafety, BeforePathExecution, AfterPathExecution, BeforeMemoryUpdate, BeforeCompaction, BeforeGoalValidation, BeforeExit
@@ -401,6 +448,9 @@ The enums referenced by the API are documented in full in **[PumpStation Models 
 - `ExitMechanism` — JudgeAlways, JudgeFlagTriggered, PathPassPipeline, PathTerminatePipeline
 - `ChunkFanoutMode` — Sequential, Parallel
 - `LorebookOperation` — Merge, Replace
+- `PumpStationGatewayHistorySource` — Summarized, Full
+- `PumpStationGatewayPromptPlacement` — SystemPrompt, BeforeHistory, AfterHistory, Suffix
+- `PumpStationGatewaySetting` — ForegroundTurnInterval, BackgroundTurnInterval, MaxConcurrentForegroundAgents, MaxConcurrentBackgroundAgents, CompactionThreshold, MaxTurnHistorySize, MaxTurns
 
 Default prompts are documented in **[PumpStation Magic Contracts](../core-concepts/pumpstation-magic-contracts.md)**.
 
@@ -517,8 +567,108 @@ replay queue and no value-based deduplication. Close the `AutoCloseable`
 returned by `addEventObserver` to remove only that registration.
 
 
+## Gateway System
+
+A gateway is a named, LLM-driven gate that judges whether one step of a task has been completed. When the gate passes, the harness advances to the next stage and reconfigures itself for the work that comes next. See [PumpStation Gateway](../core-concepts/pumpstation-gateway.md) for the full concept.
+
+### Runtime API
+
+```kotlin
+// Register or replace a named gateway
+station.setGateway(
+    PumpStationGatewayConfig(
+        name = "todo-check",
+        agent = gatePipeline,
+        systemPrompt = "The step is done when the unit test file exists and the suite passes.",
+        userPrompt = "Focus on task 3.",
+        userPromptPlacement = PumpStationGatewayPromptPlacement.BeforeHistory,
+        historySource = PumpStationGatewayHistorySource.Summarized
+    )
+)
+
+// Remove a named gateway
+station.removeGateway("todo-check")
+
+// Inspect the registered gateways
+val gateways: Map<String, PumpStationGatewayConfig> = station.getGateways()
+```
+
+### Requesting an evaluation
+
+```kotlin
+// From developer code, a DITL hook or a custom harness agent
+station.signalGateway("todo-check")
+
+// Inspect the pending-request registry
+val pending: Boolean = station.isGatewayRequested("todo-check")
+
+// Discard every pending request without evaluating it
+station.clearGatewayRequests()
+```
+
+A request may also travel on a `MultimodalContent`:
+
+```kotlin
+content.requestGateway("todo-check")
+```
+
+`MultimodalContent.gatewayRequests` is `@Transient`, so the request never crosses a serialization boundary. Because the field is a constructor property, `MultimodalContent.copy()` carries it forward. The dispatch agent can request a gate too, by emitting `"gatewayRequest": "todo-check"` in its `PathRequest` JSON.
+
+The pending-request registry lives on the station, outside the serialized task state, so it survives `P2PInit` and is not part of a snapshot or resume. A nested station keeps its own registry.
+
+### Stages
+
+```kotlin
+// Set the ordered stage sequence
+station.setGatewayStages(
+    listOf(
+        PumpStationGatewayStage(
+            name = "tests",
+            gateway = "todo-check",
+            onEnter = listOf(PumpStationStageAction.SetVisiblePaths(listOf("write-tests")))
+        ),
+        PumpStationGatewayStage(
+            name = "implementation",
+            gateway = "todo-check",
+            onEnter = listOf(
+                PumpStationStageAction.SetVisiblePaths(listOf("implement")),
+                PumpStationStageAction.SetHarnessAgentEnabled("reviewer", true)
+            )
+        )
+    )
+)
+
+// Inspect the stage sequence and the active stage
+val stages: List<PumpStationGatewayStage> = station.getGatewayStages()
+val activeIndex: Int = station.getGatewayStageIndex()
+```
+
+Stage 0 is active from the start: its `onEnter` actions are applied when the harness initializes. A stage advances when its gating gateway returns `complete = true`; with `gateBlocking = false` the gate is advisory and the stage advances regardless.
+
+### DSL
+
+The gateway system is also available from the builder:
+
+```kotlin
+pumpStation {
+    gateway("todo-check") {
+        agent = gatePipeline
+        systemPrompt = "The step is done when the unit test file exists and the suite passes."
+    }
+    gatewayStage("implementation") {
+        gateway = "todo-check"
+        setVisiblePaths("implement")
+        enableHarnessAgent("reviewer")
+    }
+}
+```
+
+See [PumpStation Gateway](../core-concepts/pumpstation-gateway.md) for the trigger model, the verdict contract and the stage reconfiguration actions.
+
+
 ## Cross-References
 
+- **[PumpStation Gateway](../core-concepts/pumpstation-gateway.md)** — The gateway agent, the stage model, and the harness reconfiguration
 - **[PumpStation Container Doc](../containers/pumpstation.md)** — Architecture, execution flow, design philosophy
 - **[PumpStation Async Substrate](../containers/pumpstation.md#async-substrate)** — Thread-safety guarantees, drain ordering, cancellation lifecycle for async paths and agents
 - **[PumpStation Magic Contracts](../core-concepts/pumpstation-magic-contracts.md)** — JSON schemas, parsers, default prompts

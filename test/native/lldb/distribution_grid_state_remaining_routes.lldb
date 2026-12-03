@@ -1,0 +1,9 @@
+# LLDB coverage for remaining deterministic DistributionGrid policy, handshake, bootstrap, and envelope setters.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(DistributionGridMemoryPolicy_(setMaxExecutionNotes|setMaxHopRecords|setMaxSummaryCharacters|setMinimumCriticalBudget|setMinimumRecentBudget|setRedactTraceMetadata|setSafetyReserveTokens|setSummaryBudget)|DistributionGridEnvelope_(setCredentialPolicyHandle|setCurrentTransportHandle|setLatestFailureHandle|setOriginTransportHandle|setRoutingPolicyHandle|setSenderTransportHandle|setSessionRefHandle|setTracePolicyHandle)|DistributionGridRoutingPolicy_(setAllowAlternatePeers|setAllowRemotePcpForwarding|setAllowRetrySamePeer|setFailureReturnMode|setMaxRetryCount|setReturnAfterFirstLocalWork)|DistributionGridHandshakeRequest_(setAcceptedRoutingPolicyHandle|setAcceptedTransports|setCredentialPolicyHandle|setRequesterMetadataHandle|setSupportedProtocolVersions)|DistributionGridBootstrapCatalogSource_(getAuthBody|getTransportAuthBody|setAuthBody|setTransportAuthBody|setTransportHandle))$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+script process=lldb.debugger.GetSelectedTarget().GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

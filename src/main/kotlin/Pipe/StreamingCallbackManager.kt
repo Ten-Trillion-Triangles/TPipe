@@ -63,6 +63,13 @@ class StreamingCallbackManager(
     fun getCallbacks(): List<suspend (String) -> Unit> = callbacks.toList()
 
     /**
+     * Returns a read-only snapshot of callbacks invoked after a stream completes.
+     * The snapshot is used by the native ABI bridge when a C host configures a
+     * provider from an existing callback manager.
+     */
+    fun getCompleteCallbacks(): List<suspend () -> Unit> = completionCallbacks.toList()
+
+    /**
      * Removes a specific callback from the manager.
      *
      * @param callback The callback to remove
@@ -128,6 +135,17 @@ class StreamingCallbackManager(
      * Returns the number of registered completion callbacks.
      */
     fun completeCallbackCount(): Int = completionCallbacks.size
+
+    /**
+     * Removes all registered completion callbacks. Mirrors [clearCallbacks] for
+     * the chunk-callback list. Added in cycle 15 of the GraalVM Native C ABI
+     * to give C hosts a way to reset completion-callback state without
+     * reconstructing the manager.
+     */
+    fun clearCompleteCallbacks()
+    {
+        completionCallbacks.clear()
+    }
 
     /**
      * Emits a completion event to all registered completion callbacks.

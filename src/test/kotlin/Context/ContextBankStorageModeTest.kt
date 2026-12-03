@@ -9,6 +9,8 @@ import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.reflect.KVisibility
+import kotlin.reflect.full.memberFunctions
 
 class ContextBankStorageModeTest
 {
@@ -165,6 +167,26 @@ class ContextBankStorageModeTest
 
         val mode = ContextBank.getStorageMode(testKey)
         assertEquals(StorageMode.DISK_ONLY, mode)
+    }
+
+    @Test
+    fun remoteStorageModePresenceIsPublicAndReflectsConfiguredKeys()
+    {
+        val key = "test-remote-storage-${java.util.UUID.randomUUID()}"
+        val api = ContextBank::class.memberFunctions.singleOrNull { it.name == "hasRemoteStorageMode" }
+
+        assertEquals(KVisibility.PUBLIC, api?.visibility)
+
+        try
+        {
+            ContextBank.setStorageMode(key, StorageMode.REMOTE)
+            assertTrue(ContextBank.hasRemoteStorageMode())
+        }
+
+        finally
+        {
+            ContextBank.setStorageMode(key, StorageMode.MEMORY_AND_DISK)
+        }
     }
 
     @Test

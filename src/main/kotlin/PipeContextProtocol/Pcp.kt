@@ -1,9 +1,17 @@
 package com.TTT.PipeContextProtocol
 
+import kotlinx.serialization.Serializable
 
 /**
  * Transport mechanism for PCP protocol.
+ *
+ * @Serializable added in cycle 26 of the GraalVM Native C ABI work so the
+ * JSON round-trip on P2PTransport (which embeds a Transport field) works
+ * under native-image AOT. Without this annotation,
+ * com.TTT.Util.deserialize<P2PTransport>(json) hangs on the missing
+ * serializer for Transport.
  */
+@Serializable
 enum class Transport
 {
     Auto,

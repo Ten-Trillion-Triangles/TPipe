@@ -17,6 +17,10 @@ import com.TTT.Util.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.Executors
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Concurrency mode for P2P agent registration. Controls whether inbound requests share one instance or get
@@ -192,10 +196,31 @@ object P2PRegistry
     private val trustedRegistryImportCollisions = linkedMapOf<Pair<String, String>, P2PTrustedRegistryImportCollision>()
     private val trustedRegistrySourceStatusById = linkedMapOf<String, P2PTrustedRegistrySourceStatus>()
 
-    private val trustedRegistryStateMutex = Mutex()
-    private val trustedRegistryRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val trustedRegistryStateLock = Any()
+    private val trustedRegistryRefreshLifecycleLock = Any()
+    /** Marks executions of the refresh coroutine, including suspend callbacks that switch dispatchers. */
+    private val trustedRegistryRefreshExecution = ThreadLocal<Boolean>()
+    private class TrustedRegistryRefreshResources(
+        val job: Job?,
+        val scope: CoroutineScope?,
+        val scheduler: ExecutorService?,
+        val dispatcher: ExecutorCoroutineDispatcher?,
+        val nativeAbiOwned: Boolean,
+    )
+    {
+        val cleanupStarted = AtomicBoolean()
+        val cleanupScheduled = AtomicBoolean()
+    }
+
+    private val trustedRegistryRefreshPendingShutdowns = linkedSetOf<TrustedRegistryRefreshResources>()
+    private var trustedRegistryRefreshLifecycleRevision = 0L
+    private var trustedRegistryRefreshScope: CoroutineScope? = null
+    private var trustedRegistryRefreshScheduler: ExecutorService? = null
+    private var trustedRegistryRefreshDispatcher: ExecutorCoroutineDispatcher? = null
     @Volatile
     private var trustedRegistryRefreshJob: Job? = null
+    @Volatile
+    private var trustedRegistryRefreshNativeAbiOwned = false
 
 //-----------------------------------------------Constructor------------------------------------------------------------
 
@@ -272,6 +297,59 @@ object P2PRegistry
     }
 
     /**
+     * Remove one imported client-side agent by name. Returns true if the
+     * agent was present and removed. Added in cycle 16 of the GraalVM
+     * Native C ABI to let C hosts drop a single remote agent without
+     * clearing the whole catalog.
+     */
+    fun removeClientAgent(agentName: String): Boolean
+    {
+        return synchronized(trustedRegistryStateLock) {
+            val removedDescriptor = clientAgentList.remove(agentName) != null
+            val removedTemplate = requestTemplates.remove(agentName) != null
+            val sourceId = trustedImportedSourceIdByAgentName.remove(agentName)
+            if(sourceId != null)
+            {
+                val sourceAgents = trustedImportedAgentsBySourceId[sourceId]
+                sourceAgents?.entries?.removeIf { (_, record) -> record.agentName == agentName }
+                if(sourceAgents != null && sourceAgents.isEmpty())
+                {
+                    trustedImportedAgentsBySourceId.remove(sourceId)
+                }
+
+                trustedRegistrySourceStatusById[sourceId]?.let { existingStatus ->
+                    trustedRegistrySourceStatusById[sourceId] = existingStatus.copy(
+                        importedAgentCount = trustedImportedAgentsBySourceId[sourceId]?.size ?: 0
+                    )
+                }
+            }
+
+            removedDescriptor || removedTemplate
+        }
+    }
+
+    /**
+     * Drop every imported client-side agent and its request template.
+     * Added in cycle 16 of the GraalVM Native C ABI to support the
+     * C-side `TPipe_P2PRegistry_clearClientAgents` entry point.
+     */
+    fun clearClientAgents()
+    {
+        synchronized(trustedRegistryStateLock) {
+            clientAgentList.clear()
+            requestTemplates.clear()
+            val affectedSourceIds = trustedImportedAgentsBySourceId.keys.toList()
+            trustedImportedAgentsBySourceId.clear()
+            trustedImportedSourceIdByAgentName.clear()
+            affectedSourceIds.forEach { sourceId ->
+                trustedRegistrySourceStatusById[sourceId]?.let { existingStatus ->
+                    trustedRegistrySourceStatusById[sourceId] = existingStatus.copy(importedAgentCount = 0)
+                }
+            }
+        }
+    }
+
+    /**
      * Register one trusted hosted-registry source.
      *
      * If [P2PTrustedRegistrySource.autoPullOnRegister] is true, one pull runs immediately after registration.
@@ -291,7 +369,7 @@ object P2PRegistry
             }
         )
 
-        trustedRegistryStateMutex.withLock {
+        synchronized(trustedRegistryStateLock) {
             trustedRegistrySourcesById[normalizedSource.sourceId] = normalizedSource
             trustedRegistrySourceStatusById.putIfAbsent(
                 normalizedSource.sourceId,
@@ -310,7 +388,7 @@ object P2PRegistry
      */
     suspend fun removeTrustedRegistrySource(sourceId: String)
     {
-        trustedRegistryStateMutex.withLock {
+        synchronized(trustedRegistryStateLock) {
             trustedRegistrySourcesById.remove(sourceId)
             removeImportedAgentsLocked(sourceId)
             trustedRegistrySourceStatusById.remove(sourceId)
@@ -322,7 +400,7 @@ object P2PRegistry
      */
     suspend fun getTrustedRegistrySourceIds(): List<String>
     {
-        return trustedRegistryStateMutex.withLock {
+        return synchronized(trustedRegistryStateLock) {
             trustedRegistrySourcesById.keys.toList()
         }
     }
@@ -332,7 +410,7 @@ object P2PRegistry
      */
     suspend fun getTrustedRegistryImportCollisions(): List<P2PTrustedRegistryImportCollision>
     {
-        return trustedRegistryStateMutex.withLock {
+        return synchronized(trustedRegistryStateLock) {
             trustedRegistryImportCollisions.values.map { it.copy() }
         }
     }
@@ -342,7 +420,7 @@ object P2PRegistry
      */
     suspend fun getTrustedRegistrySourceStatuses(): List<P2PTrustedRegistrySourceStatus>
     {
-        return trustedRegistryStateMutex.withLock {
+        return synchronized(trustedRegistryStateLock) {
             trustedRegistrySourceStatusById.values.map { it.copy() }
         }
     }
@@ -352,7 +430,7 @@ object P2PRegistry
      */
     suspend fun listTrustedImportedAgents(): List<P2PTrustedImportedAgentInfo>
     {
-        return trustedRegistryStateMutex.withLock {
+        return synchronized(trustedRegistryStateLock) {
             trustedImportedAgentsBySourceId.flatMap { (sourceId, records) ->
                 records.values.map { record ->
                     P2PTrustedImportedAgentInfo(
@@ -374,7 +452,7 @@ object P2PRegistry
     suspend fun clearTrustedRegistryImportState()
     {
         stopTrustedRegistryAutoRefresh()
-        trustedRegistryStateMutex.withLock {
+        synchronized(trustedRegistryStateLock) {
             trustedRegistrySourcesById.clear()
             trustedImportedAgentsBySourceId.keys.toList().forEach { sourceId ->
                 removeImportedAgentsLocked(sourceId)
@@ -394,7 +472,7 @@ object P2PRegistry
      */
     suspend fun pullTrustedRegistrySources(sourceIds: List<String> = emptyList())
     {
-        val sources = trustedRegistryStateMutex.withLock {
+        val sources = synchronized(trustedRegistryStateLock) {
             val ids = if(sourceIds.isEmpty()) trustedRegistrySourcesById.keys.toList() else sourceIds
             ids.mapNotNull { sourceId -> trustedRegistrySourcesById[sourceId]?.copy(
                 transport = trustedRegistrySourcesById[sourceId]!!.transport.deepCopy(),
@@ -404,7 +482,7 @@ object P2PRegistry
 
         sources.forEach { source ->
             val pullStartedAt = System.currentTimeMillis()
-            trustedRegistryStateMutex.withLock {
+            synchronized(trustedRegistryStateLock) {
                 val existing = trustedRegistrySourceStatusById[source.sourceId]
                     ?: P2PTrustedRegistrySourceStatus(sourceId = source.sourceId)
                 trustedRegistrySourceStatusById[source.sourceId] = existing.copy(
@@ -426,7 +504,7 @@ object P2PRegistry
 
             if(!result.accepted)
             {
-                trustedRegistryStateMutex.withLock {
+                synchronized(trustedRegistryStateLock) {
                     val existing = trustedRegistrySourceStatusById[source.sourceId]
                         ?: P2PTrustedRegistrySourceStatus(sourceId = source.sourceId)
                     trustedRegistrySourceStatusById[source.sourceId] = existing.copy(
@@ -469,7 +547,7 @@ object P2PRegistry
                 acceptedListings.add(listing.deepCopy())
             }
 
-            trustedRegistryStateMutex.withLock {
+            synchronized(trustedRegistryStateLock) {
                 reconcileTrustedSourceLocked(source, acceptedListings)
                 val existing = trustedRegistrySourceStatusById[source.sourceId]
                     ?: P2PTrustedRegistrySourceStatus(sourceId = source.sourceId)
@@ -490,11 +568,70 @@ object P2PRegistry
     fun startTrustedRegistryAutoRefresh(intervalMillis: Long)
     {
         require(intervalMillis > 0L) { "Trusted registry auto-refresh interval must be greater than zero." }
-        stopTrustedRegistryAutoRefresh()
-        trustedRegistryRefreshJob = trustedRegistryRefreshScope.launch {
+        startTrustedRegistryAutoRefreshLoop(intervalMillis, nativeAbiOwned = false)
+    }
+
+    /** Start refresh for the native ABI without claiming or replacing a JVM-owned loop. */
+    internal fun startTrustedRegistryAutoRefreshForNativeAbi(intervalMillis: Long)
+    {
+        require(intervalMillis > 0L) { "Trusted registry auto-refresh interval must be greater than zero." }
+        startTrustedRegistryAutoRefreshLoop(intervalMillis, nativeAbiOwned = true)
+    }
+
+    private fun startTrustedRegistryAutoRefreshLoop(intervalMillis: Long, nativeAbiOwned: Boolean)
+    {
+        val (revision, pendingShutdowns) = synchronized(trustedRegistryRefreshLifecycleLock) {
+            if(nativeAbiOwned && trustedRegistryRefreshJob?.isActive == true &&
+                !trustedRegistryRefreshNativeAbiOwned
+            )
+            {
+                return
+            }
+
+            trustedRegistryRefreshLifecycleRevision += 1
+            detachTrustedRegistryRefreshLocked()
+            trustedRegistryRefreshLifecycleRevision to trustedRegistryRefreshPendingShutdowns.toList()
+        }
+
+        finishTrustedRegistryRefreshShutdowns(pendingShutdowns)
+
+        synchronized(trustedRegistryRefreshLifecycleLock) {
+            if(revision != trustedRegistryRefreshLifecycleRevision) return
+            startTrustedRegistryAutoRefreshLocked(intervalMillis, nativeAbiOwned)
+        }
+    }
+
+    private fun startTrustedRegistryAutoRefreshLocked(intervalMillis: Long, nativeAbiOwned: Boolean)
+    {
+        val refreshScheduler = if(nativeAbiOwned)
+        {
+            Executors.newSingleThreadExecutor(trustedRegistryRefreshThreadFactory)
+        }
+
+        else
+        {
+            null
+        }
+
+        val refreshDispatcher = refreshScheduler?.asCoroutineDispatcher()
+        val refreshScope = if(refreshDispatcher != null)
+        {
+            CoroutineScope(SupervisorJob() + refreshDispatcher)
+        }
+
+        else
+        {
+            CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        }
+
+        trustedRegistryRefreshScope = refreshScope
+        trustedRegistryRefreshScheduler = refreshScheduler
+        trustedRegistryRefreshDispatcher = refreshDispatcher
+        trustedRegistryRefreshNativeAbiOwned = nativeAbiOwned
+        trustedRegistryRefreshJob = refreshScope.launch(trustedRegistryRefreshExecution.asContextElement(true)) {
             while(isActive)
             {
-                val sourceIds = trustedRegistryStateMutex.withLock {
+                val sourceIds = synchronized(trustedRegistryStateLock) {
                     trustedRegistrySourcesById.values
                         .filter { it.includeInAutoRefresh }
                         .map { it.sourceId }
@@ -508,13 +645,121 @@ object P2PRegistry
         }
     }
 
-    /**
-     * Stop the background refresh loop for trusted hosted-registry sources.
-     */
+    /** Stop the refresh loop and await its completion without holding the lifecycle monitor. */
     fun stopTrustedRegistryAutoRefresh()
     {
-        trustedRegistryRefreshJob?.cancel()
+        val pendingShutdowns = synchronized(trustedRegistryRefreshLifecycleLock) {
+            trustedRegistryRefreshLifecycleRevision += 1
+            detachTrustedRegistryRefreshLocked()
+            trustedRegistryRefreshPendingShutdowns.toList()
+        }
+
+        finishTrustedRegistryRefreshShutdowns(pendingShutdowns)
+    }
+
+    /** Stop only the refresh loop created by the native ABI lifecycle. */
+    internal fun stopTrustedRegistryAutoRefreshForNativeAbi()
+    {
+        val pendingShutdowns = synchronized(trustedRegistryRefreshLifecycleLock) {
+            val hasOwnedActiveLoop = trustedRegistryRefreshNativeAbiOwned && trustedRegistryRefreshJob != null
+            val ownedPendingShutdowns = trustedRegistryRefreshPendingShutdowns.filter { it.nativeAbiOwned }
+            if(!hasOwnedActiveLoop && ownedPendingShutdowns.isEmpty()) return
+
+            if(hasOwnedActiveLoop)
+            {
+                trustedRegistryRefreshLifecycleRevision += 1
+                detachTrustedRegistryRefreshLocked()
+            }
+
+            trustedRegistryRefreshPendingShutdowns.filter { it.nativeAbiOwned }
+        }
+
+        finishTrustedRegistryRefreshShutdowns(pendingShutdowns)
+    }
+
+    /** Detach and cancel the current loop. Caller must hold [trustedRegistryRefreshLifecycleLock]. */
+    private fun detachTrustedRegistryRefreshLocked()
+    {
+        val resources = TrustedRegistryRefreshResources(
+            job = trustedRegistryRefreshJob,
+            scope = trustedRegistryRefreshScope,
+            scheduler = trustedRegistryRefreshScheduler,
+            dispatcher = trustedRegistryRefreshDispatcher,
+            nativeAbiOwned = trustedRegistryRefreshNativeAbiOwned,
+        )
         trustedRegistryRefreshJob = null
+        trustedRegistryRefreshScope = null
+        trustedRegistryRefreshScheduler = null
+        trustedRegistryRefreshDispatcher = null
+        trustedRegistryRefreshNativeAbiOwned = false
+        if(resources.job != null || resources.scope != null || resources.scheduler != null || resources.dispatcher != null)
+        {
+            trustedRegistryRefreshPendingShutdowns.add(resources)
+            resources.job?.cancel()
+        }
+    }
+
+    /**
+     * Join detached loops and close their resources after releasing the lifecycle monitor. A callback that stops
+     * its own loop schedules cleanup on completion rather than waiting for itself.
+     */
+    private fun finishTrustedRegistryRefreshShutdowns(resources: List<TrustedRegistryRefreshResources>)
+    {
+        val mayWait = trustedRegistryRefreshExecution.get() != true
+        for(resource in resources)
+        {
+            val job = resource.job
+            if(job != null && !job.isCompleted)
+            {
+                if(!mayWait)
+                {
+                    scheduleTrustedRegistryRefreshCleanup(resource)
+                    continue
+                }
+
+                try {
+                    kotlinx.coroutines.runBlocking { job.join() }
+                }
+
+                catch(failure: Throwable)
+                {
+                    scheduleTrustedRegistryRefreshCleanup(resource)
+                    throw failure
+                }
+            }
+
+            cleanupTrustedRegistryRefreshResources(resource)
+        }
+    }
+
+    private fun scheduleTrustedRegistryRefreshCleanup(resource: TrustedRegistryRefreshResources)
+    {
+        if(!resource.cleanupScheduled.compareAndSet(false, true)) return
+        val job = resource.job
+        if(job == null)
+        {
+            cleanupTrustedRegistryRefreshResources(resource)
+        }
+
+        else
+        {
+            job.invokeOnCompletion { cleanupTrustedRegistryRefreshResources(resource) }
+        }
+    }
+
+    private fun cleanupTrustedRegistryRefreshResources(resource: TrustedRegistryRefreshResources)
+    {
+        if(!resource.cleanupStarted.compareAndSet(false, true)) return
+        resource.scope?.cancel()
+        resource.dispatcher?.close()
+        resource.scheduler?.shutdown()
+        synchronized(trustedRegistryRefreshLifecycleLock) {
+            trustedRegistryRefreshPendingShutdowns.remove(resource)
+        }
+    }
+
+    private val trustedRegistryRefreshThreadFactory = ThreadFactory { runnable ->
+        Thread(runnable, "tpipe-p2p-refresh").apply { isDaemon = true }
     }
 
     /**
@@ -974,6 +1219,7 @@ object P2PRegistry
                         {
                             agent.factory!!.invoke()
                         }
+
                         else
                         {
                             val clone = cloneInstance(agent.container)

@@ -152,4 +152,38 @@ class TraceServerStoreTest {
             stream.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
         }
     }
+
+    @Test
+    fun registryStoreAndInitializationFailureUpdateAtomically() {
+        val tempRoot = Files.createTempDirectory("tpipe-trace-registry-")
+        val blockingFile = Files.writeString(tempRoot.resolve("not-a-directory"), "x")
+        val validDir = tempRoot.resolve("valid-store")
+        val previousStore = TraceServerRegistry.store
+        try {
+            // Invalid path degrades cleanly and sets storeInitializationFailure.
+            val degraded = TraceServerRegistry.initializeStoreFromDirectory(blockingFile)
+            assertTrue(degraded is InMemoryTraceStore)
+            assertNotNull(TraceServerRegistry.storeInitializationFailure)
+
+            // Valid directory clears failure atomically.
+            val fileStore = TraceServerRegistry.initializeStoreFromDirectory(validDir)
+            assertTrue(fileStore is FileBackedTraceStore)
+            assertNull(TraceServerRegistry.storeInitializationFailure)
+
+            // Re-failing restores InMemoryTraceStore + failure, and configureStore clears failure.
+            val degradedAgain = TraceServerRegistry.initializeStoreFromDirectory(blockingFile)
+            assertTrue(degradedAgain is InMemoryTraceStore)
+            assertNotNull(TraceServerRegistry.storeInitializationFailure)
+
+            TraceServerRegistry.configureStore(InMemoryTraceStore())
+            assertNull(TraceServerRegistry.storeInitializationFailure)
+        }
+
+        finally {
+            TraceServerRegistry.configureStore(previousStore)
+            Files.walk(tempRoot).use { stream ->
+                stream.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+            }
+        }
+    }
 }

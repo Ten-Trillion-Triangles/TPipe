@@ -1,0 +1,10 @@
+# LLDB coverage for Connector and MultiConnector in a selected native image.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(Connector_(add|addPathHandle|create|executePathHandle|executePathJson|get|getBranchCount|getBranchKeysJson|getId|getPathHandle|getTracingEnabled|release|setDefaultPath|setDefaultPathHandle)|MultiConnector_(add|create|getConnectorCount|getMode|release|setMode))$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+script target=lldb.debugger.GetSelectedTarget(); bp=target.FindBreakpointByID(1); locations=[bp.GetLocationAtIndex(i) for i in range(bp.GetNumLocations())] if bp.IsValid() else []; hits=sum(1 for location in locations if location.GetHitCount()>0); process=target.GetProcess(); exit_status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; coverage_ok=len(locations)==20 and hits==20; print("Connector feature-selection breakpoint coverage: resolved=%d/20, hit=%d/20" % (len(locations), hits)); status=exit_status if coverage_ok else 1
+script ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); command_result=ci.HandleCommand("quit " + str(status), result)

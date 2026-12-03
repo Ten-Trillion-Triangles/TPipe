@@ -27,6 +27,7 @@
 - [Memory Management](#memory-management)
 - [Concurrency Modes](#concurrency-modes)
 - [DITL Hooks](#ditl-hooks)
+  - [Pre-Memory Hook](#pre-memory-hook)
 - [Path Risk Levels](#path-risk-levels)
 - [Loop Guards](#loop-guards)
 - [Reserve Paths](#reserve-paths)
@@ -34,6 +35,8 @@
 - [Async Substrate](#async-substrate)
 - [Wait / Join: Suspending the Main Loop](#wait--join-suspending-the-main-loop)
 - [Stash, Snapshots, and Pause/Resume](#stash-snapshots-and-pauseresume)
+- [Force Flags](#force-flags)
+- [Gateway System](#gateway-system)
 - [Tracing Support](#tracing-support)
 - [Kill Switch Integration](#kill-switch-integration)
 - [P2P Integration](#p2p-integration)
@@ -70,16 +73,16 @@ Use `PumpStation` when:
 
 ## Architecture at a Glance
 
-The runtime has two scopes. The outer loop (`runHarnessLoop`) drives turns via `while (turnIndex < maxTurns)`, calling the inner cycle (`runTurn`) each iteration, then runs finalization once. The inner cycle runs the per-turn phases (health, judge, dispatch, path, foreground agents, background agents, memory update, compaction) and returns `Continue` or `Halt(reason)`. A separate transition phase, `runExitFlow`, runs goal validation when the judge says the task is complete or a path signals pass.
+The runtime has two scopes. The outer loop (`runHarnessLoop`) drives turns via `while ((maxTurns <= 0 || turnIndex < maxTurns) && status == Running)` (`maxTurns <= 0` disables the turn cap for unlimited turns), calling the inner cycle (`runTurn`) each iteration, then runs finalization once. The inner cycle runs the per-turn phases (health, judge, dispatch, path, gateway, foreground agents, background agents, memory update, compaction) and returns `Continue` or `Halt(reason)`. A separate transition phase, `runExitFlow`, runs goal validation when the judge says the task is complete or a path signals pass.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │  runHarnessLoop (outer)                                                │
 │                                                                        │
 │  runPreInitPhase(content)                  ← ONCE                      │
-│  while (turnIndex < maxTurns) {                                       │
+│  while (maxTurns <= 0 || turnIndex < maxTurns) {                       │
 │      runTurn()                            ← inner cycle               │
-│          healthCheck → judge → dispatch → path → fg agents             │
+│          healthCheck → judge → dispatch → path → gateway → fg agents    │
 │            → bg agents → memory update → compaction                    │
 │          return TurnResult.Continue | Halt(reason)                     │
 │  }                                                                     │
@@ -118,11 +121,12 @@ Per-turn, the harness (in order):
 16. Records the result in `taskState.lastPathResult` and `taskState.latestContent`
 17. Checks `passPipeline` / `terminatePipeline` flags on the path's result
 18. Prunes turn history if it exceeds `maxTurnHistorySize`
-19. Runs the foreground (Blocking) harness agent slots
-20. Queues background (Async) harness agent slots on the station-scoped `asyncScope` (coroutine scope owned by the harness; cancelled by `cancelAsyncJobs` at finalization)
-21. Runs the memory update phase (queues lorebook + summary if interval hit or fill pressure)
-22. Runs the compaction phase
-23. Returns `Continue`
+19. Runs the gateway phase when a gateway was requested, and applies any stage reconfiguration
+20. Runs the foreground (Blocking) harness agent slots
+21. Queues background (Async) harness agent slots on the station-scoped `asyncScope` (coroutine scope owned by the harness; cancelled by `cancelAsyncJobs` at finalization)
+22. Runs the memory update phase (queues lorebook + summary if interval hit or fill pressure)
+23. Runs the compaction phase
+24. Returns `Continue`
 
 On the next turn, the judge phase starts by calling `drainPendingAsyncResults()`, which merges any `PendingTurnEntry` items produced by async paths or async harness agents during the previous turn into `turnHistory` in monotonic `seq` order, then emits one `AsyncTurnAppended` event per merged entry. The finalization phase performs a second drain immediately before cancelling `asyncScope`.
 
@@ -188,7 +192,7 @@ data class JudgeVerdict(
 
 Set `setJudgeRunMode(PumpStationJudgeRunMode.FlagTriggered)`. The judge is skipped on every turn except turns where `requestJudgeNextTurn()` was called. The flag is one-shot — the judge clears it after consuming. A path's `setExecutionFunction` typically calls `station.requestJudgeNextTurn()` when it believes the task is done, deferring the cost of judge LLM calls to the turns that actually need them.
 
-In `FlagTriggered` mode, `maxTurns` is the only safety net if the dispatch agent never signals. Set it conservatively.
+In `FlagTriggered` mode, `maxTurns` is the only turn-count safety net if the dispatch agent never signals. Set it conservatively, or if you set `maxTurns <= 0` (unlimited), pair it with a `KillSwitch` and a reliable exit path.
 
 ### The Dispatch Agent Contract
 
@@ -590,6 +594,8 @@ Each `LorebookUpdate` carries `key`, `value`, `weight`, `linkedKeys`, `aliasKeys
 
 If the agent returns a `LoreBook` JSON object (or an array of them) without the typed envelope, the harness falls back to the legacy free-form path (`applyLorebookUpdates`).
 
+Before either path lands, the proposed write is passed to the `preMemoryFunction` DITL hook — see [Pre-Memory Hook](#pre-memory-hook). A rejected proposal does not land and does not advance the cursor.
+
 The lorebook agent runs under `lorebookMutex` so concurrent turns queue their updates in chronological order.
 
 ### The Summary Agent Contract
@@ -606,6 +612,8 @@ The summary agent produces the `turnSummary` string injected at the top of the j
 **What the summary agent must output:**
 
 A `MultimodalContent` whose `text` becomes the new `turnSummary`. The harness replaces the previous summary wholesale. There is no JSON contract — the agent is expected to produce prose.
+
+Before the summary lands, the proposal is passed to the `preMemoryFunction` DITL hook — see [Pre-Memory Hook](#pre-memory-hook). A rejected proposal leaves the previous `turnSummary` in place.
 
 The summary agent runs under `summaryMutex` so concurrent turns queue their updates in chronological order.
 
@@ -774,8 +782,8 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `entryUserPrompt`        | `String`                                   | `""`    | Core task, fourth-priority. Set programmatically or via the input content. |
 | `implementationPlan`     | `String?`                                  | `null`  | Stable guidance appended to judge, dispatch, and Pipeline-shaped goal system prompts. Blank values clear it. |
 | `judgeRunMode`           | `PumpStationJudgeRunMode`                  | `Always`| `Always` (judge every turn) or `FlagTriggered` (judge only when `requestJudgeNextTurn()` is set). |
-| `maxHarnessTurns`        | `Int`                                      | `50`    | Safety cap on loop iterations. |
-| `maxTurns`               | `Int`                                      | `50`    | Canonical setter. `maxHarnessTurns` is a delegating alias. |
+| `maxHarnessTurns`        | `Int`                                      | `50`    | Safety cap on loop iterations; `<= 0` disables (unlimited). |
+| `maxTurns`               | `Int`                                      | `50`    | Canonical setter (`<= 0` disables for unlimited turns). `maxHarnessTurns` is a delegating alias. |
 | `maxGoalFailAttempts`    | `Int`                                      | `3`     | Max consecutive goal-validation failures before `GoalValidationFailed` exit. |
 | `maxRawTurnHistorySize`  | `Int?`                                     | `null`  | Cap on `rawTurnHistory.history`; null disables. |
 | `goalHistorySource`      | `PumpStationGoalHistorySource`             | `Curated` | History supplied to goal validation: curated `turnHistory` or full retained `rawTurnHistory`. |
@@ -807,6 +815,7 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `asyncAgentsAppendToTurnHistory` | `Boolean`                            | `false` | Station-wide default for whether async harness agents append their result to `turnHistory` on completion. Per-slot opt-in via `HarnessAgentSlot.appendsToTurnHistory`. |
 | `asyncJobGracePeriodMs` | `Long?`                                     | `null`  | Optional millisecond grace period given to in-flight async coroutines after finalization before `cancelAsyncJobs` cancels the `asyncScope`. `null` (the default) is unbounded. See [Async Substrate](#async-substrate) below. |
 | `asyncJobsScopedToStation` | `Boolean`                                | `true`  | When `true`, async work runs on the station-scoped `asyncScope`; when `false`, async work runs on `GlobalScope` (the pre-substrate fire-and-forget behavior). |
+| `forcePolicy { }`            | `PumpStationForceConfiguration?`         | `null`  | Arms one-shot force flags at construction. Each declared target fires at the first gate that evaluates it. See [Force Flags](#force-flags). |
 
 ### Agent Setters
 
@@ -905,6 +914,21 @@ pumpStation("name") {
 
 The harness suspends at the named phase boundaries until `resume()` is called.
 
+### `forcePolicy { }` Block
+
+Arms one-shot force flags at construction time:
+
+```kotlin
+pumpStation("name") {
+    forcePolicy {
+        force(PumpStationForceTarget.Compaction)
+        force(PumpStationForceTarget.Lorebook)
+    }
+}
+```
+
+Each declared target is armed once when the station is built and fires at the first gate that evaluates it, even when that subsystem's own interval or threshold would have skipped it. See [Force Flags](#force-flags).
+
 ### `harnessAgent { }` and `harnessAgentBuilder { }` Blocks
 
 Register additional agents that fire during the foreground or background phase. Each block produces a `HarnessAgentSlot`:
@@ -917,6 +941,32 @@ Register additional agents that fire during the foreground or background phase. 
 | `interval` | `Int` | Turns between firings. |
 
 The blocking slots fire synchronously during the foreground phase. The async slots are queued and launched on the station's `asyncScope`; the result is captured into `turnHistory` when the slot's `appendsToTurnHistory` field is `true` OR the station-wide `asyncAgentsAppendToTurnHistory` is `true`. See [Async Substrate](#async-substrate) below.
+
+Each slot may also carry a stable `name` and an `enabled` flag. Gateway stage actions target a slot by its name, and a disabled slot is skipped by the foreground and background agent phases.
+
+### `gateway { }` and `gatewayStage { }` Blocks
+
+The `gateway { }` block declares a named gateway agent:
+
+| Member | Type | Default | Description |
+|---|---|---|---|
+| `agent` | `Pipeline?` | `null` | The gateway agent. Must be a `Pipeline` so the system prompt can be injected. |
+| `builderFunction` | `(suspend (PumpStation) -> P2PInterface)?` | `null` | Per-turn agent factory, evaluated before each invocation. |
+| `systemPrompt` | `String?` | `null` | Saved criteria. Appended to the default contract prompt. |
+| `userPrompt` | `String?` | `null` | Injectable instruction, placed per `userPromptPlacement`. |
+| `userPromptPlacement` | `PumpStationGatewayPromptPlacement` | `BeforeHistory` | Where the instruction lands. |
+| `historySource` | `PumpStationGatewayHistorySource` | `Summarized` | Which history the gateway reads. |
+| `todoPageKey` | `String?` | `null` | ContextBank page key of a todo list to bind to. |
+| `todoTaskNumber` | `Int?` | `null` | Todo task number to bind to. |
+
+The `gatewayStage { }` block declares one stage in the ordered sequence:
+
+| Member | Type | Default | Description |
+|---|---|---|---|
+| `gateway` | `String` | `""` | The gateway that gates this stage. |
+| `gateBlocking` | `Boolean` | `true` | When false, a "not complete" verdict still advances the stage. |
+
+The stage block also exposes the action helpers `revealPath`, `hidePath`, `setVisiblePaths`, `hideSuperPathMember`, `showSuperPathMember`, `setSuperPathVisibleMembers`, `enableHarnessAgent`, `disableHarnessAgent`, `setHarnessAgents`, `setSetting` and `onEnter`. See [Gateway System](#gateway-system) for the full model.
 
 ### `memory { }` Block
 
@@ -1007,27 +1057,27 @@ PumpStation's loop has two scopes. Confusing them is the most common documentati
 
 ### Outer loop: `runHarnessLoop`
 
-`runHarnessLoop` drives turns via `while (turnIndex < maxTurns && status == Running)`. Each iteration calls `runTurn()`. After the while loop exits, it runs `runFinalizationPhase()` once.
+`runHarnessLoop` drives turns via `while ((maxTurnsInternal <= 0 || turnIndex < maxTurnsInternal) && status == Running)` (values `<= 0` disable the turn cap). Each iteration calls `runTurn()`. After the while loop exits, it runs `runFinalizationPhase()` once.
 
 ```kotlin
 internal suspend fun PumpStation.runHarnessLoop(): KillSwitchException? {
     var tripException: KillSwitchException? = null
-    while (taskState.turnIndex < maxTurns && taskState.status == PumpStationStatus.Running) {
-        if (!checkPauseGuards(PumpStationPausePhase.BeforeJudge)) break
+    while((maxTurnsInternal <= 0 || taskState.turnIndex < maxTurnsInternal) && taskState.status == PumpStationStatus.Running) {
+        if(!checkPauseGuards(PumpStationPausePhase.BeforeJudge)) break
         val result = try { runTurn() }
-        catch (e: KillSwitchException) {
+        catch(e: KillSwitchException) {
             taskState.lastError = PumpStationError.KillSwitchTripped
             taskState.exitReason = PumpStationExitReason.KillSwitchTripped
             tripException = e
             break
         }
-        if (result is TurnResult.Halt) {
+        if(result is TurnResult.Halt) {
             taskState.exitReason = result.reason
             break
         }
         taskState.turnIndex++
     }
-    if (taskState.turnIndex >= maxTurns && taskState.lastError == null) {
+    if(maxTurnsInternal > 0 && taskState.turnIndex >= maxTurnsInternal && taskState.lastError == null) {
         taskState.lastError = PumpStationError.MaxTurnsExceeded
         taskState.exitReason = PumpStationExitReason.MaxTurnsHit
     }
@@ -1089,6 +1139,9 @@ internal suspend fun PumpStation.runTurn(): TurnResult {
     }
     pruneTurnHistory()
     pruneRawTurnHistory()
+    runSafePrunePhase()
+
+    runGatewayPhase()
 
     runForegroundAgentsPhase()
     detectAndHandleContextBlowout(PumpStationPhase.ForegroundAgents)
@@ -1188,7 +1241,7 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent {
 
 - `judgeAgent == null` AND `judgeAgentBuilderFunction == null`
 - `judgeRunModeInternal != PumpStationJudgeRunMode.FlagTriggered`
-- `maxTurnsInternal > 1`
+- `maxTurnsInternal <= 0 || maxTurnsInternal > 1`
 
 The advisory is non-blocking — the harness continues. The `mechanisms` field of the `HarnessWarning` lists the four legitimate exit mechanisms (`JudgeAlways`, `JudgeFlagTriggered`, `PathPassPipeline`, `PathTerminatePipeline`).
 
@@ -1205,7 +1258,9 @@ The advisory is non-blocking — the harness continues. The `mechanisms` field o
 | `PathExecution`      | After dispatch + safety                               | `PathObject.execute` |
 | `PathValidation`     | After path returns                                    | `pathValidationFunction` |
 | `Intervention`       | After path failure or loop guard trip                 | `interventionAgent` |
+| `Gateway`            | After path execution, before the harness agent slots | Requested gateway agents |
 | `ForegroundAgents`   | After path execution (if interval hit)                | Blocking harness agent slots |
+| `BackgroundAgents`   | After foreground (if interval hit, async)             | Async harness agent slots |
 | `MemoryUpdate`       | After foreground (if interval hit or pressure)        | `lorebookAgent`, `summaryAgent` |
 | `Compaction`         | After memory update (if fill ratio hit)               | `summaryAgent` (compaction strategy) |
 | `GoalValidation`     | Inside `runExitFlow`                                  | `goalAgent` |
@@ -1366,6 +1421,7 @@ PumpStation exposes six Developer-in-the-Loop hooks plus three agent-level funct
 | `postGenerateFunction` | `(suspend (MultimodalContent, PumpStation) -> P2PInterface)?` | After dispatch produces a path request | Dispatch result | Optional `P2PInterface` surfaced in metadata |
 | `pathValidationFunction` | `(suspend (MultimodalContent, PumpStation) -> Boolean)?` | After path executes | Path result | `false` to reject the result; original input flows through |
 | `pathTransformationFunction` | `(suspend (MultimodalContent, PumpStation) -> MultimodalContent)?` | After path validation passes | Path result | Replacement content for `turnHistory` |
+| `preMemoryFunction` | `(suspend (MemoryWriteProposal, PumpStation) -> MemoryWriteProposal?)?` | Before a lorebook/summary write lands | Proposed write | The write to apply (possibly modified), or `null` to reject |
 | `postMemoryFunction` | `(suspend (MultimodalContent, PumpStation) -> MultimodalContent)?` | After lorebook/summary agents | Latest content | Replacement content |
 | `preCompactionFunction` | `(suspend (MultimodalContent, ConverseData, ConverseHistory, PumpStation) -> MultimodalContent)?` | Before compaction | Latest content + overflow turn + history | Replacement content (advisory) |
 | `postCompactionFunction` | `(suspend (MultimodalContent, ConverseHistory, PumpStation) -> MultimodalContent)?` | After compaction | Latest content + new history | Replacement content (advisory) |
@@ -1373,6 +1429,7 @@ PumpStation exposes six Developer-in-the-Loop hooks plus three agent-level funct
 | `pathSafetyFunction` | `(suspend (PathObject, String, PumpStation) -> Boolean)?` | For medium/high risk paths (alternative to `pathSafetyAgent`) | Path + schema | `true` to approve, `false` to reject |
 | `pathLimitExceededFunction` | `(suspend (PathObject, String, PumpStation) -> PathLimitExceededResult)?` | When `maxTotalPathCallsPerPath` is exceeded | Path + reason | Dynamic policy result |
 | `compactionRolledBackFunction` | `(suspend (CompactionBackup, String, PumpStation) -> CompactionBackup?)?` | When a backup is restored | Backup + reason | Replacement backup (or null to use as-is) |
+| `messageFunction` | `(suspend (Any, PumpStation) -> Any?)?` | On demand when `P2PInterface.sendMessage(message)` is called | Incoming `message: Any` + live `PumpStation` | Optional `Any?` response |
 | `externalContextProvider` | `((PumpStationTaskState) -> MutableMap<String, Any>)?` | Per dispatch turn (passed to reserve path `revealWhen`) | Task state | External context map |
 
 The DITL hook order per turn:
@@ -1389,8 +1446,9 @@ The DITL hook order per turn:
 10. `pathTransformationFunction`
 11. result appended to `turnHistory` and `rawTurnHistory`
 12. (foreground phase) blocking harness agent slots
-13. (memory phase) `postMemoryFunction`
-14. (compaction phase) `preCompactionFunction`, then `summaryAgent`, then `postCompactionFunction`
+13. (memory phase) lorebook/summary agents run in the background; each proposed write passes through `preMemoryFunction` before it lands
+14. (memory phase) `postMemoryFunction`
+15. (compaction phase) `preCompactionFunction`, then `summaryAgent`, then `postCompactionFunction`
 
 Setters on `PumpStation`:
 
@@ -1402,6 +1460,7 @@ fun setPreValidationDispatchFunction(fn: (suspend (MultimodalContent, ContextWin
 fun setPostGenerateFunction(fn: (suspend (MultimodalContent, PumpStation) -> P2PInterface)?): PumpStation
 fun setPathValidationFunction(fn: (suspend (MultimodalContent, PumpStation) -> Boolean)?): PumpStation
 fun setPathTransformationFunction(fn: (suspend (MultimodalContent, PumpStation) -> MultimodalContent)?): PumpStation
+fun setPreMemoryFunction(fn: (suspend (MemoryWriteProposal, PumpStation) -> MemoryWriteProposal?)?): PumpStation
 fun setPostMemoryFunction(fn: (suspend (MultimodalContent, PumpStation) -> MultimodalContent)?): PumpStation
 fun setPreCompactionFunction(fn: (suspend (MultimodalContent, ConverseData, ConverseHistory, PumpStation) -> MultimodalContent)?): PumpStation
 fun setPostCompactionFunction(fn: (suspend (MultimodalContent, ConverseHistory, PumpStation) -> MultimodalContent)?): PumpStation
@@ -1409,10 +1468,133 @@ fun setOnContextTruncated(fn: (suspend (Boolean, Int) -> Unit)?): PumpStation
 fun setPathSafetyFunction(fn: (suspend (PathObject, String, PumpStation) -> Boolean)?): PumpStation
 fun setPathLimitExceededFunction(fn: (suspend (PathObject, String, PumpStation) -> PathLimitExceededResult)?): PumpStation
 fun setCompactionRolledBackFunction(fn: (suspend (CompactionBackup, String, PumpStation) -> CompactionBackup?)?): PumpStation
+fun setMessageFunction(func: (suspend (Any, PumpStation) -> Any?)?): PumpStation
 fun setExternalContextProvider(provider: ((PumpStationTaskState) -> MutableMap<String, Any>)?): PumpStation
 ```
 
 All setters return `this` for chaining. The DSL exposes these as `setXyz { ... }` builder setters via the top-level `PumpStationBuilder`.
+
+
+### Message Hook (`sendMessage`)
+
+`messageFunction` provides an out-of-band bridge between an external host application and a running `PumpStation` (or individual `PathObject`). Unlike lifecycle hooks, it does not fire automatically per turn — it runs whenever `sendMessage(message)` is called on the `P2PInterface`:
+
+```kotlin
+val station = pumpStation("external-glue") {
+    messageFunction = { message, harness ->
+        when(message)
+        {
+            is GateSignal -> {
+                harness.signalGateway(message.gateName)
+                harness.getGatewayStageIndex()
+            }
+            else -> null
+        }
+    }
+    path("work") {
+        setMessageFunction { message, path -> "${path.pathName}:$message" }
+        setExecutionFunction { content, _, _, _ -> content }
+    }
+}
+
+// External caller holding only a P2PInterface reference:
+val p2pRef: P2PInterface = station
+val stageIndex = p2pRef.sendMessage(GateSignal("todo-check"))
+```
+
+- Stored as `@Transient @Volatile` so concurrent external callers can invoke `sendMessage()` safely while the harness loop is running.
+- Pass `null` to `setMessageFunction(null)` to clear the binding.
+
+
+### Pre-Memory Hook
+
+`preMemoryFunction` is the developer-side gate between a harness memory agent producing output and that output landing in persistent memory. It is the dedicated place where a developer can approve, modify, or reject a lorebook write or a summary write. (The lorebook and summary agents also carry their own `terminatePipeline` / `passPipeline` write veto, but that is the agent declining, not the developer adjudicating.)
+
+**Type:**
+
+```kotlin
+(suspend (proposal: MemoryWriteProposal, harness: PumpStation) -> MemoryWriteProposal?)?
+```
+
+**Scope — three write paths are gated:**
+
+| Path | Proposal subtype | What lands on approval |
+|------|------------------|-------------------------|
+| Typed lorebook envelope (`LorebookAgentOutput`) | `MemoryWriteProposal.Lorebook` (`legacy = false`) | The merged/replaced lorebook entries plus the deletions, then the lorebook cursor advances to `compactedThroughTurn` |
+| Legacy free-form lorebook JSON (a `LoreBook` object or array) | `MemoryWriteProposal.Lorebook` (`legacy = true`) | The parsed entries, merged into the lorebook map. The cursor does **not** advance on this path |
+| Summary agent output | `MemoryWriteProposal.Summary` | `turnSummary`, replaced wholesale |
+
+`MemoryWriteProposal` is a `@Serializable sealed interface` in `Pipeline/PumpStationMemoryModels.kt` with two data-class subtypes, `Lorebook` and `Summary`. Both carry `runId` and `turnIndex` so a hook can correlate the proposal with the turn that produced it.
+
+**Approve, modify, or reject:**
+
+The return value carries the decision:
+
+- **Return the proposal unchanged** — the write lands as the agent produced it.
+- **Return a modified proposal** — the *modified* write lands, not the original. This is the case a Boolean gate cannot express: a developer can strip one lorebook entry, rewrite a summary, change a `LorebookOperation.Merge` into a `LorebookOperation.Replace`, or advance `compactedThroughTurn` to a different turn.
+- **Return `null`** — the write is rejected. Nothing lands.
+
+The returned proposal must be the same subtype as the one passed in. A `MemoryWriteProposal.Summary` returned for a lorebook proposal (or vice versa) is treated as a rejection with `reason = "proposal type mismatch"` — the harness does not attempt to coerce between subtypes.
+
+```kotlin
+// Illustrative: ALLOWED_KEYS and MAX_SUMMARY_CHARS are developer-defined.
+station.setPreMemoryFunction { proposal, _ ->
+    when (proposal)
+    {
+        is MemoryWriteProposal.Lorebook ->
+        {
+            // Drop entries the agent invented but the developer does not trust.
+            val trusted = proposal.updates.filter { it.key in ALLOWED_KEYS }
+            proposal.copy(updates = trusted)
+        }
+        is MemoryWriteProposal.Summary ->
+        {
+            if (proposal.text.length > MAX_SUMMARY_CHARS) proposal.copy(text = proposal.text.take(MAX_SUMMARY_CHARS))
+            else proposal
+        }
+    }
+}
+```
+
+The DSL exposes the same hook as a builder property:
+
+```kotlin
+val station = pumpStation("research-station") {
+    // ...
+    preMemoryFunction = { proposal, _ ->
+        if (proposal is MemoryWriteProposal.Lorebook)
+        {
+            proposal.copy(updates = proposal.updates.filter { it.key in ALLOWED_KEYS })
+        }
+        else proposal
+    }
+}
+```
+
+**Rejection semantics:**
+
+- A rejected **lorebook** write does not land and does **not** advance the lorebook cursor. The turns that were folded into the rejected proposal stay "unlearned" and are re-offered to the lorebook agent on the next memory update.
+- A rejected **summary** write leaves the previous `turnSummary` in place. The summary agent's proposal is simply discarded.
+
+**Fail-closed on exception:**
+
+If the hook throws, the write is rejected and the harness continues. The exception message is recorded on the emitted event's `reason` field as `hook exception: <message>`. This matters because the memory update runs inside a background coroutine where an escaping exception would be swallowed and silently kill the job — fail-closed means a broken hook can never silently approve a write.
+
+**Ordering relative to the staleness check:**
+
+On the typed lorebook path, the cursor staleness check runs *before* the hook. An output whose `compactedThroughTurn` is not strictly greater than the current cursor is discarded as a no-op and never reaches the hook — a superseded write is not something the developer needs to adjudicate.
+
+**Background-thread caveat:**
+
+The hook fires inside the memory-update background job, not on the foreground harness loop. It runs under `lorebookMutex` (lorebook) or `summaryMutex` (summary) on the station-scoped `asyncScope` (`Dispatchers.Default`) — or on `GlobalScope` when `asyncJobsScopedToStation` is disabled. A slow hook delays only that memory update; it does not stall the judge/dispatch loop. But it does hold the mutex, so a hook that blocks indefinitely blocks every later lorebook or summary update for the life of the station. Keep the hook fast, and do not call back into the harness's foreground-only surfaces from it.
+
+**Cursor-growth caveat:**
+
+Because a rejected lorebook write leaves the cursor untouched, repeatedly rejecting the same proposal means the lorebook agent is re-fed the same growing slice of turns on every memory update. The agent's input — and its cost — grows without bound. If the intent is to *edit* rather than *block* a write, approve it with a modified proposal (including an advanced `compactedThroughTurn`) instead of rejecting it outright. Reserve rejection for writes that should genuinely not be learned.
+
+**Event:**
+
+Every evaluation publishes a `MemoryWriteEvaluated` event (`Pipeline/PumpStationModels.kt:838`) carrying `kind` (`MemoryWriteKind.LOREBOOK` or `MemoryWriteKind.SUMMARY`), `approved`, `updateCount`, `deletionCount`, `summaryLength`, and `reason`. The event is emitted **only when a hook is bound**, so an unbound station produces no extra event traffic. It surfaces in the trace visualizer under the `🛡` / `MemWrite` label.
 
 
 ## Path Risk Levels
@@ -1551,6 +1733,38 @@ pumpStation("research") {
 
 Because contained paths are not members of the station's `pathList`, **per-inner-path kill switches are not individually enforced** by the harness — the `SuperPath`'s own `killSwitch` and the station-level checks cover cost. A `SuperPath` may nest other `SuperPath`s up to a depth of 4 (init-time error beyond).
 
+### Dynamic visibility
+
+Contained paths inside a `SuperPath` can be hidden or shown at runtime without mutating the dispatch menu line, keeping the dispatch prompt cache intact. Visibility is non-sticky and enforced on `list`, `describe`, `invoke`, schema sniffing, and `customRouter`.
+
+| Mechanism | API / DSL | Behavior |
+|---|---|---|
+| Imperative | `hidePath`, `showPath`, `hidePaths`, `showPaths`, `setVisiblePaths` | Toggles contained paths by name (retrievable via `station.getSuperPath(name)`). |
+| Per-path predicate | `availableWhen(reasonWhenHidden) { taskState, ctx -> ... }` / `setPathAvailability` | Evaluates on every visibility check; optional `initiallyHidden` / `hiddenReason`. |
+| Bundle policy | `setAccessPolicy` / `setVisibilityFilter` | Evaluates a single filter across all contained paths. |
+| Gateway stage | `hideSuperPathMember`, `showSuperPathMember`, `setSuperPathVisibleMembers` | Toggles inner paths on stage transitions without altering `pathList`. |
+| Behavior flags | `stealthHiddenPaths`, `notifyOnVisibilityChange`, `omitPathNamesFromSchema` | Masks hidden paths as unknown; appends tail `ConverseRole.harness` notices on change; omits `One of: ...` from `resolveProtocolSchema()` (automatic when dynamic rules are set). |
+
+All three control layers compose with AND: a contained path is usable only when not imperatively hidden and all configured predicates allow it. Denied calls emit `SuperPathRouted(op = "denied", success = false)`, and `notifyOnVisibilityChange = true` emits `SuperPathVisibilityChanged`.
+
+```kotlin
+superPath("fileTools") {
+    description = "File reading and editing tools."
+    notifyOnVisibilityChange = true
+    path("readFile") {
+        description = "Reads a file."
+        setExecutionFunction { ... }
+    }
+    path("writeFile") {
+        description = "Writes a file."
+        availableWhen(reasonWhenHidden = "Plan mode active.") { _, ctx ->
+            ctx["planMode"] != true
+        }
+        setExecutionFunction { ... }
+    }
+}
+```
+
 
 ## Async Substrate
 
@@ -1564,7 +1778,7 @@ The substrate is anchored by four pieces of state, all declared on `PumpStation`
 |-------|------|---------|
 | `asyncScope` | `CoroutineScope` (`SupervisorJob() + Dispatchers.Default`) | The scope backing every async coroutine launched by the harness. Replaces the pre-substrate `GlobalScope.launch` calls so async work cannot outlive `executeLocal`. |
 | `pendingAsyncResults` | `Channel<PendingTurnEntry>` (`UNLIMITED`) | Queue of async-produced turn entries awaiting foreground drain. Bounded by `maxConcurrentBackgroundAgents` in practice. |
-| `historyMutex` | `Mutex` | Serializes async-origin writes to `turnHistory`, `rawTurnHistory`, `turnSummary`, `contextWindow`, and `taskState`. Foreground code paths keep their single-coroutine funnel and do not need to acquire this mutex. |
+| `historyMutex` | `Mutex` | Serializes async-origin writes to `turnHistory` and `rawTurnHistory`. Foreground code paths keep their single-coroutine funnel and do not need to acquire this mutex. |
 | `asyncSeqCounter` | `AtomicLong` | Monotonic id assigned to every `PendingTurnEntry` at enqueue time. The foreground drain sorts pending entries by `seq` so out-of-order async completions still produce a deterministic merge order from the LLM's perspective. |
 
 `ConverseHistory` is a plain data class with no internal lock, so direct mutation of `turnHistory` from async code is NOT safe. The single thread-safe access point is `appendTurnEntryAsync(entry, source)` (and its batch sibling `appendTurnEntriesAsync`), which acquires `historyMutex`, appends the entry, and emits an `AsyncTurnAppended` event.
@@ -2112,6 +2326,193 @@ val watchdogJob = launch {
 }
 ```
 
+## Force Flags
+
+Most PumpStation subsystems are dormant on any given turn: the health agent only fires on its interval or error ratio, the lorebook and summary agents only fire on their interval or on context pressure, compaction only fires past the fill threshold, and the harness agent slots only fire on their turn interval.
+
+A **force flag** is a developer-triggered override of exactly that gate. The subsystem runs at the next point the harness would have evaluated it, then the force is consumed.
+
+### API
+
+```kotlin
+station.force(PumpStationForceTarget.Compaction)         // arm a one-shot force
+station.isForceArmed(PumpStationForceTarget.Compaction)  // inspect the registry
+station.clearForces()                                    // disarm every target
+station.clearForces(PumpStationForceTarget.Lorebook)     // disarm one target
+```
+
+`force` returns the station, so it chains.
+
+The same request can ride on a `MultimodalContent` — useful when a path's execution function wants a subsystem it cannot reach directly:
+
+```kotlin
+path("summarize") {
+    setExecutionFunction { content, station, _, _ ->
+        // Set the flag on the object you return - that is the one the harness reads.
+        MultimodalContent(text = "compaction requested").apply {
+            force(PumpStationForceTarget.Compaction)
+        }
+    }
+}
+```
+
+The content carrier is read in `PumpStation.invokePath`, right after the path result is produced and before `PathCompleted` is emitted. `forceTargets` is a constructor property, so `copy()` carries it - returning `content.copy(text = "...")` keeps the request.
+
+### Targets
+
+| Target | Gate it overrides | Fires |
+|---|---|---|
+| `Judge` | The `FlagTriggered` skip and the first-turn skip | Next turn — the judge phase runs before path execution |
+| `HealthCheck` | `healthAgentTurnInterval`, `healthAgentErrorRatioThreshold` | Next turn — the health phase runs before path execution |
+| `Lorebook` | The shared memory-update interval and context pressure | Same turn — the phase runs after path execution |
+| `Summary` | The shared memory-update interval and context pressure | Same turn — the phase runs after path execution |
+| `Compaction` | The context fill-ratio threshold | Same turn — the phase runs after path execution |
+| `ForegroundAgents` | `foregroundTurnInterval` | Same turn — the phase runs after path execution |
+| `BackgroundAgents` | `backgroundTurnInterval` | Same turn — the phase runs after path execution |
+| `SafePrune` | The history size threshold | Same turn — the phase runs after path execution |
+
+A force armed before the run starts is always live for the first turn; the distinction above only matters for a force armed mid-turn, for example from a path's execution function.
+
+### Semantics
+
+| Property | Behavior |
+|---|---|
+| One-shot | The force fires at the next gate evaluation and then disarms. Repeated `force` calls queue: N arms produce N future firings. |
+| Never conjures configuration | A force overrides a timing gate only. It never enables a subsystem that was never configured — the force is consumed and a `ForceSkipped` event is emitted instead. |
+| Awaited when forced | A forced memory agent or async harness slot is awaited (bounded by `memoryUpdateTimeoutMs`) so the forced run is deterministic. Unforced background work stays fire-and-forget. |
+| Station-scoped | The registry lives on the station, not in the serialized task state, so it survives `P2PInit` and is not part of a snapshot or resume. A nested station keeps its own registry. |
+| Developer-only | Only developer code can arm a force. The LLM cannot — the content carrier is a developer channel, exactly like `interuptPipeline`. |
+
+### Observability
+
+An honoured force emits `ForceApplied`; a force whose subsystem is not configured emits `ForceSkipped`. Both are `PumpStationEvent`s and are mirrored into the trace funnel as the `PUMP_STATION_FORCE_APPLIED` / `PUMP_STATION_FORCE_SKIPPED` trace event types.
+
+The event carries the consuming phase and a `source` string naming the exact site (`memory-update`, `health-check`, `background-agents`, and so on). A forced async harness slot reports `PumpStationPhase.BackgroundAgents` and a forced blocking slot reports `ForegroundAgents`, so the phase alone tells the two slot kinds apart.
+
+### Declaring forces in the DSL
+
+```kotlin
+pumpStation("name") {
+    forcePolicy {
+        force(PumpStationForceTarget.Compaction)
+    }
+}
+```
+
+The `forcePolicy { }` block arms each declared target once at construction.
+
+## Gateway System
+
+A **gateway** is a named, LLM-driven gate that judges whether one step of the task has been completed. When the gate passes, the harness advances to the next **stage** and reconfigures itself — visible paths, agent roster, settings — for the work that comes next.
+
+The gateway is the one part of the harness that sits outside the normal judge → dispatch → path cycle. It observes the work, and decides whether the next stage is allowed to start.
+
+### Phase Position
+
+The gateway phase runs **after path execution and before the foreground harness agents**:
+
+```
+health → judge → dispatch → path → GATEWAY → foreground agents → background agents → memory → compaction
+```
+
+A gateway judges the work that was *just* performed, so it has to run after the path. It runs before the harness agents so a verdict is available before the next agents fire, and so a stage advance can reconfigure the roster before those agents run.
+
+The phase is a no-op when nothing was requested: the pending-request registry is drained, and an empty drain returns immediately.
+
+### Triggers
+
+There are exactly three typed ways to request an evaluation, and no fuzzy text matching anywhere.
+
+| Trigger | API | Typical caller |
+|---|---|---|
+| Content flag | `content.requestGateway("todo-check")` | A path's execution function, a DITL hook |
+| Direct signal | `station.signalGateway("todo-check")` | External code, a custom harness agent |
+| Dispatch contract | `"gatewayRequest": "todo-check"` in the `PathRequest` JSON | The dispatch LLM |
+
+The content carrier rides on `MultimodalContent.gatewayRequests`, which is `@Transient` — the request never crosses a serialization boundary, and `copy()` carries it forward. The dispatch contract field is advertised automatically, because the dispatch JSON example is generated from `examplePromptFor(PathRequest::class)`.
+
+Requests are collected wherever content enters the loop — the turn's input, path results, judge results, memory-update results and compaction results. The registry is drained by the gateway phase, so each request produces at most one evaluation per turn.
+
+The registry lives on the station, outside the serialized task state, so it survives `P2PInit` and is not part of a snapshot or resume. A nested station keeps its own registry — the same model as the force-flag registry.
+
+### Verdict
+
+The gateway agent answers with a `GatewayVerdict` JSON object:
+
+```json
+{
+  "complete": false,
+  "reason": "The unit test file exists but the test suite was not run.",
+  "instruction": "Run the test suite and paste the result into the report."
+}
+```
+
+Parsing is tolerant: typed JSON first, then the `passPipeline` / `terminatePipeline` flags, then fail closed (`complete = false`, `parseFailed = true`). See [Gateway Contract](../core-concepts/pumpstation-magic-contracts.md#gateway-contract-inbound-verdict) for the full contract.
+
+The gateway agent must be a `Pipeline`: the contract is injected into its decision pipe, so a builder that returns any other `P2PInterface` is reported as a `GatewaySkipped` configuration error rather than run without a contract.
+
+### When the Gate Fails
+
+A "not complete" verdict does **not** end the turn. The harness injects the verdict's `instruction` into `turnHistory` as a `ConverseRole.harness` entry, leaves the stage locked, and lets the turn finish normally through safe-prune → foreground agents → background agents → memory update → compaction.
+
+Ending the turn early would skip the memory update and compaction phases, starving the lorebook, summary and compaction managers on exactly the turns when the harness is struggling. The agent keeps its ability to dispatch and do the missing work; what it loses is access to the next stage's capabilities.
+
+The ordering is enforced by the **stage lock**, not by blocking the loop. The harness never refuses to run a phase because a gate failed.
+
+### Stages
+
+A station may declare an ordered sequence of stages. Each stage names the gateway that gates it and carries the reconfiguration to apply when the stage becomes active.
+
+```kotlin
+gatewayStage("implementation") {
+    gateway = "todo-check"
+    setVisiblePaths("implement")
+    enableHarnessAgent("reviewer")
+}
+```
+
+Stage 0 is active from the start: its `onEnter` actions are applied when the harness initializes, and a `GatewayStageAdvanced` event with `fromStage = null` records the initial configuration in the trace.
+
+A stage advances when its gate is met:
+
+| `gateBlocking` | Behavior |
+|---|---|
+| `true` (default) | The stage advances only when the gating gateway returns `complete = true`. |
+| `false` | The gate is advisory: it still evaluates and still emits a verdict, but the stage advances anyway. |
+
+`gateBlocking = false` is the escape hatch for a gate that cannot be satisfied or would otherwise deadlock the harness.
+
+When the stage advances, the new stage's `onEnter` actions run in list order on the foreground harness loop. A failing action is recorded and skipped; the remaining actions still run.
+
+### Reconfiguration Actions
+
+| Action | Effect |
+|---|---|
+| `RevealPath(name)` | Moves a reserve path into the visible path list, bypassing its `revealWhen` predicate. |
+| `HidePath(name)` | Hides a path: a visible path moves back into the reserve list; a reserve path revealed by its `revealWhen` predicate has the predicate neutralised and the sticky reveal flag cleared, so it leaves the visible set. |
+| `SetVisiblePaths(names...)` | Replaces the entire visible path set with exactly these names. |
+| `HideSuperPathMember(superPath, member, reason?)` | Hides a contained path inside a `SuperPath` without changing the dispatch menu. |
+| `ShowSuperPathMember(superPath, member)` | Restores a hidden contained path inside a `SuperPath`. |
+| `SetSuperPathVisibleMembers(superPath, members..., hiddenReason?)` | Replaces the visible contained path set inside a `SuperPath`. |
+| `SetHarnessAgentEnabled(name, enabled)` | Enables or disables one named harness agent slot. |
+| `SetHarnessAgents(slots...)` | Replaces the entire harness agent roster. |
+| `SetSetting(setting, value)` | Changes one station setting. |
+| `Custom { station -> ... }` | Arbitrary developer-supplied reconfiguration. |
+
+The settings a stage may change are `ForegroundTurnInterval`, `BackgroundTurnInterval`, `MaxConcurrentForegroundAgents`, `MaxConcurrentBackgroundAgents`, `CompactionThreshold`, `MaxTurnHistorySize` and `MaxTurns`. A value whose type does not match the target setting is **rejected, not coerced**: the action is recorded as failed and the setting is unchanged.
+
+### Observability
+
+| Event | Trace type | When |
+|---|---|---|
+| `GatewayEvaluated` | `PUMP_STATION_GATEWAY_EVALUATED` | A gateway produced a verdict. |
+| `GatewayStageAdvanced` | `PUMP_STATION_GATEWAY_STAGE_ADVANCED` | The active stage changed. |
+| `GatewaySkipped` | `PUMP_STATION_GATEWAY_SKIPPED` | A requested gateway could not be evaluated. |
+
+The active stage index, the stage name and the consecutive-failure count live in `PumpStationTaskState` and are therefore snapshotted.
+
+See [PumpStation Gateway](../core-concepts/pumpstation-gateway.md) for the full concept, including the end-to-end example.
+
 ## Tracing Support
 
 PumpStation tracing is keyed by `taskState.runId` (e.g. `ps-1718371200000-1234`). Every `PumpStationEvent` is mirrored into the global `PipeTracer` when tracing is enabled. The trace funnel (`Pipeline/PumpStationHelpers.kt:75`) maps each sealed event subtype to a `PUMP_STATION_*` `TraceEventType`.
@@ -2147,9 +2548,13 @@ Trace events emitted by PumpStation:
 | `PUMP_STATION_PATH_VALIDATION_COMPLETED` | `PathValidationCompleted` | pathName, approved, reason |
 | `PUMP_STATION_INTERVENTION_STARTED` | `InterventionStarted` | pathName, trigger |
 | `PUMP_STATION_INTERVENTION_COMPLETED` | `InterventionCompleted` | nudges, shouldContinue, contentPreview, token usage |
+| `PUMP_STATION_GATEWAY_EVALUATED` | `GatewayEvaluated` | gatewayName, stageName, complete, reason, instruction, parseFailed |
+| `PUMP_STATION_GATEWAY_STAGE_ADVANCED` | `GatewayStageAdvanced` | fromStage, toStage, applied, failed |
+| `PUMP_STATION_GATEWAY_SKIPPED` | `GatewaySkipped` | gatewayName, reason |
 | `PUMP_STATION_FOREGROUND_AGENT_COMPLETED` | `ForegroundAgentCompleted` | agentName, contentPreview, token usage |
 | `PUMP_STATION_MEMORY_UPDATE_STARTED` | `MemoryUpdateStarted` | memoryMode |
 | `PUMP_STATION_MEMORY_UPDATE_COMPLETED` | `MemoryUpdateCompleted` | memoryMode, compactionPercent, loreBookActive, summaryActive |
+| `PUMP_STATION_MEMORY_WRITE_EVALUATED` | `MemoryWriteEvaluated` | kind, approved, updateCount, deletionCount, summaryLength, reason |
 | `PUMP_STATION_STASH_CREATED` | `StashCreated` | stashId, sourcePath, reason, tokenEstimate |
 | `PUMP_STATION_COMPACTION_STARTED` | `CompactionStarted` | strategy, memoryMode |
 | `PUMP_STATION_COMPACTION_COMPLETED` | `CompactionCompleted` and `CompactionAttemptCompleted` | strategy, memoryMode, attempt, fanout, result |
@@ -2165,6 +2570,8 @@ Trace events emitted by PumpStation:
 | `PUMP_STATION_BACKGROUND_AGENT_QUEUED` | `BackgroundAgentQueued` | agentName |
 | `PUMP_STATION_ASYNC_TURN_APPENDED` | `AsyncTurnAppended` | source, pathName, agentName, seq, contentPreview |
 | `PUMP_STATION_NESTED_P2P_COMPLETED` | `NestedP2PCompleted` | pathName, agentName, contentPreview, token usage |
+| `PUMP_STATION_FORCE_APPLIED` | `ForceApplied` | target, source |
+| `PUMP_STATION_FORCE_SKIPPED` | `ForceSkipped` | target, reason |
 
 Enable tracing:
 
@@ -2245,7 +2652,7 @@ The loop hit `maxTurns` (default 50) before any of the legitimate exit signals f
 - No `terminatePipeline` either
 - A `HarnessWarning` with `code = NoExitSignalConfigured` was emitted at startup if none of the above are configured
 
-Fix: increase `maxTurns` conservatively, wire an exit signal, or supply a goal agent if you want the loop to keep verifying until the goal accepts.
+Fix: increase `maxTurns` conservatively (or set `maxTurns = 0` / `<= 0` to disable the turn cap for long-running generalist agents, paired with a `KillSwitch`), wire an exit signal, or supply a goal agent if you want the loop to keep verifying until the goal accepts.
 
 ### `KillSwitchTripped`
 
@@ -2276,7 +2683,7 @@ The path was not called. The original input flows through as the turn's result s
 
 - **Start with `PumpStationDefaults.withOpenRouter(config) { ... }`** from `TPipe-Defaults` for a pre-wired station. Override slots only when you need custom behavior.
 - **Wire at least one exit signal** before running. Judge with default prompt, or a path that returns `passPipeline = true`, or `FlagTriggered` mode with a path-bound `requestJudgeNextTurn()`.
-- **Set `maxTurns` conservatively in `FlagTriggered` mode.** The judge's absence means a runaway dispatch agent can loop forever otherwise.
+- **Set `maxTurns` conservatively in `FlagTriggered` mode.** The judge's absence means a runaway dispatch agent can loop forever otherwise; if you configure `maxTurns = 0` (unlimited) for a generalist agent, always pair it with a `KillSwitch` and a reliable exit signal.
 - **Use a `goalAgent` for Ralph-loop semantics.** The goal agent forces a re-loop with critique if the work isn't acceptable, up to `maxGoalFailAttempts`.
 - **Use reserve paths for expensive capabilities.** Hide them from the dispatch prompt until needed; their `revealWhen` predicate gates visibility.
 - **Bind functions as PCP tools** rather than writing full `setExecutionFunction` closures. The dispatch agent gets typed parameter schema and the path stays lightweight.

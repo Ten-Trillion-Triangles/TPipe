@@ -10,7 +10,9 @@ import io.ktor.server.testing.*
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import java.util.AbstractMap
 
 class TraceServerAuthTest {
 
@@ -95,6 +97,29 @@ class TraceServerAuthTest {
             header(HttpHeaders.Authorization, "Bearer $token")
         }
         assertEquals(HttpStatusCode.Unauthorized, res.status)
+    }
+
+    @Test
+    fun legacyClientSessionsViewsRemainMutableAndWriteThrough()
+    {
+        val sessions = TraceServerRegistry.clientSessions
+        sessions["entry-token"] = 10L
+
+        val entry = sessions.entries.single { it.key == "entry-token" }
+        assertTrue(entry == AbstractMap.SimpleEntry("entry-token", 10L))
+        assertEquals(
+            "entry-token".hashCode() xor 10L.hashCode(),
+            entry.hashCode(),
+        )
+        entry.setValue(20L)
+        assertEquals(20L, sessions["entry-token"])
+
+        assertTrue(sessions.values.remove(20L))
+        assertFalse(sessions.containsKey("entry-token"))
+
+        sessions["clear-token"] = 30L
+        sessions.entries.clear()
+        assertTrue(sessions.isEmpty())
     }
 
     @Test

@@ -1,0 +1,6760 @@
+{
+  "reflection": [
+    {
+      "type": "com.TTT.AgentCore.identity.AgentCoreSecretToken",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.identity.AgentCoreTokenScope",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.identity.AgentCoreIdentityConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.identity.PrincipalKind",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel$Stdin",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel$Stdout",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel$Stderr",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel$Status",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel$Resize",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel$Heartbeat",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel$Close",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel$Unknown",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellFrame",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellStatus",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.payments.AgentCorePaymentChallenge",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.payments.AgentCorePaymentsClientKt",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.policy.AgentCorePolicyConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.policy.AgentCoreGatewayPolicyBinding",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreRuntimeHostConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreMcpRuntimeHostConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreRuntimeRawResponse",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreRuntimeCommandResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreSessionMode",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.CommandExecutionStatus",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.CommandExecutionStatus$Completed",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.CommandExecutionStatus$TimedOut",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.CommandExecutionStatus$SdkUnknown",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreRuntimeClientConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellReconnectConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.tools.AgentCoreBrowserToolsConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.tools.AgentCoreCodeInterpreterToolsConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.observability.AgentCoreOtelConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.observability.AgentCoreOtelDropPolicy",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreSessionContext",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreRuntimeProtocol",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.evaluations.AgentCoreSimulationContext",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.evaluations.AgentCoreSimulationTurn",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.evaluations.AgentCoreSimulationResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.evaluations.AgentCoreDatasetExecution",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.memory.AgentCoreMemoryRecordFailure",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.memory.AgentCoreMemoryBackendException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.tools.AgentCoreBrowserSession",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.tools.AgentCoreCodeInterpreterSession",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.gateway.AgentCoreGatewayConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.Util.SchemaOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Util.UtilKt",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.Util.JsonSchemaGenerator",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Structs.PipeSettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Structs.PipeSettings$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceServerConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceServerConfigLegacy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TlsConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.CorsConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.StoreConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.AuthConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.RateLimitConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.CompressionConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.MetricsConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.StoreType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.AuthMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.WebSocketEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.WebSocketEnvelope$Summary",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.WebSocketEnvelope$Event",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.WebSocketEnvelope$Subscribe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.WebSocketEnvelope$Unsubscribe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.WebSocketEnvelope$Ack",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.WebSocketEnvelope$ErrorMsg",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Native.NativeBridgeTest",
+      "allDeclaredFields": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "DistributionGridRegistryMetadata fields and getters are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "Junction DiscussionState fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "Junction discussionState fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "Junction workflowState fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "Manifold currentTaskProgress and TaskProgress fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "MultimodalContent and Pipe fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "Pipe lastError private field is reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "PumpStation custom system prompt fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "PumpStation safePrune strategy fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "Splitter runtime state and MultiConnector executionMode are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
+          "name": "buffer too small returns BUFFER_TOO_SMALL and required size",
+          "parameterTypes": []
+        },
+        {
+          "name": "callback registration round-trips and release cleans up",
+          "parameterTypes": []
+        },
+        {
+          "name": "capabilities manifest includes core symbols and feature groups",
+          "parameterTypes": []
+        },
+        {
+          "name": "error name returns the symbolic name for known codes",
+          "parameterTypes": []
+        },
+        {
+          "name": "feature gate returns disabled when feature is off",
+          "parameterTypes": []
+        },
+        {
+          "name": "invalid handle bits fail lookup",
+          "parameterTypes": []
+        },
+        {
+          "name": "pipe create and release round-trips through the handle registry",
+          "parameterTypes": []
+        },
+        {
+          "name": "pipe name getter and setter round-trip",
+          "parameterTypes": []
+        },
+        {
+          "name": "pipeline create and add round-trips through the handle registry",
+          "parameterTypes": []
+        },
+        {
+          "name": "release on stale handle returns INVALID_HANDLE",
+          "parameterTypes": []
+        },
+        {
+          "name": "shutdown clears the handle registry and bumps the generation",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipe.MultimodalContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "fields": [
+        {
+          "name": "binaryContent"
+        },
+        {
+          "name": "text"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipe.MultimodalContent$$serializer"
+    },
+    {
+      "type": "com.TTT.Pipe.MultimodalContent$Companion"
+    },
+    {
+      "type": "com.TTT.Pipe.Pipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {
+          "name": "lastError"
+        },
+        {
+          "name": "userPrompt"
+        },
+        {
+          "name": "model"
+        },
+        {
+          "name": "user"
+        },
+        {
+          "name": "rawSystemPrompt"
+        },
+        {
+          "name": "contextInstructions"
+        },
+        {
+          "name": "middlePromptInstructions"
+        },
+        {
+          "name": "jsonInputInstructions"
+        },
+        {
+          "name": "jsonOutputInstructions"
+        },
+        {
+          "name": "mergedPcpJsonInstructions"
+        },
+        {
+          "name": "metaPageKeys"
+        },
+        {
+          "name": "p2pAgentRequestsDescription"
+        },
+        {
+          "name": "pcpDescription"
+        },
+        {
+          "name": "temperature"
+        },
+        {
+          "name": "topP"
+        },
+        {
+          "name": "topK"
+        },
+        {
+          "name": "repetitionPenalty"
+        },
+        {
+          "name": "tokenCountingBias"
+        },
+        {
+          "name": "supportsNativeJson"
+        },
+        {
+          "name": "stripNonJson"
+        },
+        {
+          "name": "semanticDecompressionEnabled"
+        },
+        {
+          "name": "autoInjectContext"
+        },
+        {
+          "name": "autoTruncateContext"
+        },
+        {
+          "name": "appendLoreBook"
+        },
+        {
+          "name": "allowEmptyContentObject"
+        },
+        {
+          "name": "allowEmptyUserPrompt"
+        },
+        {
+          "name": "allowMaxTokenOverflow"
+        },
+        {
+          "name": "copySystemToUserPrompt"
+        },
+        {
+          "name": "emplaceLorebook"
+        },
+        {
+          "name": "emplaceConverseHistory"
+        },
+        {
+          "name": "emplaceConverseHistoryOnlyIfNull"
+        },
+        {
+          "name": "pullFromBankedContext"
+        },
+        {
+          "name": "readFromGlobalContext"
+        },
+        {
+          "name": "readFromParentPipeContext"
+        },
+        {
+          "name": "readFromPipelineContext"
+        },
+        {
+          "name": "readFromPumpStationContext"
+        },
+        {
+          "name": "useEntireContextForLoreSelection"
+        },
+        {
+          "name": "useModelReasoning"
+        },
+        {
+          "name": "wrapContentWithConverseHistory"
+        },
+        {
+          "name": "updatePipelineContextOnExit"
+        },
+        {
+          "name": "truncateContextAsString"
+        },
+        {
+          "name": "streamModelReasoning"
+        },
+        {
+          "name": "autoInjectPathDataFromPumpStation"
+        },
+        {
+          "name": "loreBookFillMode"
+        },
+        {
+          "name": "loreBookFillAndSplitMode"
+        },
+        {
+          "name": "comprehensiveTokenTracking"
+        },
+        {
+          "name": "modelReasoningSettingsV2"
+        },
+        {
+          "name": "modelReasoningSettingsV3"
+        },
+        {
+          "name": "n"
+        },
+        {
+          "name": "pipeId"
+        },
+        {
+          "name": "p2pAgentDescriptors"
+        },
+        {
+          "name": "logitBias"
+        },
+        {
+          "name": "stopSequences"
+        },
+        {
+          "name": "pageKeyList"
+        },
+        {
+          "name": "validatorPipe"
+        },
+        {
+          "name": "transformationPipe"
+        },
+        {
+          "name": "branchPipe"
+        },
+        {
+          "name": "reasoningPipe"
+        },
+        {
+          "name": "containerPtr"
+        },
+        {
+          "name": "pipelineRef"
+        },
+        {
+          "name": "parentPipeRef"
+        },
+        {
+          "name": "streamingCallbackManager"
+        },
+        {
+          "name": "pcpContext"
+        },
+        {
+          "name": "killSwitch"
+        },
+        {
+          "name": "preInitFunction"
+        },
+        {
+          "name": "postGenerateFunction"
+        },
+        {
+          "name": "finalCaptureFunction"
+        },
+        {
+          "name": "preInvokeFunction"
+        },
+        {
+          "name": "validatorFunction"
+        },
+        {
+          "name": "transformationFunction"
+        },
+        {
+          "name": "onFailure"
+        },
+        {
+          "name": "reasoningCaptureFunction"
+        },
+        {
+          "name": "onContextTruncated"
+        },
+        {
+          "name": "preValidationFunction"
+        },
+        {
+          "name": "preValidationMiniBankFunction"
+        },
+        {
+          "name": "pipeRetryFunction"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipe.DummyPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DiscussionState",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Pipeline",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {
+          "name": "pipelineName"
+        },
+        {
+          "name": "content"
+        },
+        {
+          "name": "context"
+        },
+        {
+          "name": "miniBank"
+        },
+        {
+          "name": "pipeMetaData"
+        },
+        {
+          "name": "killSwitch"
+        },
+        {
+          "name": "lastFailedPipe"
+        },
+        {
+          "name": "conditionalPauseFunction"
+        },
+        {
+          "name": "pauseCallback"
+        },
+        {
+          "name": "resumeCallback"
+        },
+        {
+          "name": "pipeCompletionCallback"
+        },
+        {
+          "name": "pipelineCompletionCallBack"
+        },
+        {
+          "name": "preValidationFunction"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridProtocolVersion",
+      "fields": [
+        {
+          "name": "major"
+        },
+        {
+          "name": "minor"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistryMetadata",
+      "fields": [
+        {
+          "name": "bootstrapTrusted"
+        },
+        {
+          "name": "defaultLeaseSeconds"
+        },
+        {
+          "name": "leaseRequired"
+        },
+        {
+          "name": "mode"
+        },
+        {
+          "name": "registryId"
+        },
+        {
+          "name": "supportedProtocolVersions"
+        },
+        {
+          "name": "trustDomainId"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "boolean",
+            "int",
+            "java.util.List",
+            "com.TTT.Pipeline.DistributionGridRegistryMode"
+          ]
+        },
+        {
+          "name": "getBootstrapTrusted",
+          "parameterTypes": []
+        },
+        {
+          "name": "getDefaultLeaseSeconds",
+          "parameterTypes": []
+        },
+        {
+          "name": "getLeaseRequired",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMode",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRegistryId",
+          "parameterTypes": []
+        },
+        {
+          "name": "getSupportedProtocolVersions",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTrustDomainId",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.TaskProgress",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Junction",
+      "fields": [
+        {
+          "name": "discussionState"
+        },
+        {
+          "name": "defaultMaxNestedDepth"
+        },
+        {
+          "name": "killSwitchInputAccumulator"
+        },
+        {
+          "name": "killSwitchOutputAccumulator"
+        },
+        {
+          "name": "killSwitchExecutionStartTime"
+        },
+        {
+          "name": "workflowState"
+        },
+        {
+          "name": "_killSwitch"
+        },
+        {
+          "name": "p2pDescriptor"
+        },
+        {
+          "name": "p2pTransport"
+        },
+        {
+          "name": "p2pRequirements"
+        }
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Manifold",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {
+          "name": "currentTaskProgress"
+        },
+        {
+          "name": "managerPipeline"
+        },
+        {
+          "name": "summaryPipeline"
+        },
+        {
+          "name": "p2pDescriptor"
+        },
+        {
+          "name": "p2pTransport"
+        },
+        {
+          "name": "p2PRequirements"
+        },
+        {
+          "name": "managerTokenBudget"
+        },
+        {
+          "name": "workingContentObject"
+        },
+        {
+          "name": "containerObject"
+        },
+        {
+          "name": "summaryMode"
+        },
+        {
+          "name": "runningSummary"
+        },
+        {
+          "name": "summaryMiniBankKey"
+        },
+        {
+          "name": "managerContextWindowOverride"
+        },
+        {
+          "name": "autoTruncateContext"
+        },
+        {
+          "name": "injectSummaryIntoMiniBank"
+        },
+        {
+          "name": "isPaused"
+        },
+        {
+          "name": "tracingEnabled"
+        },
+        {
+          "name": "maxLoopIterations"
+        },
+        {
+          "name": "loopIterationCount"
+        },
+        {
+          "name": "killSwitchInputAccumulator"
+        },
+        {
+          "name": "killSwitchOutputAccumulator"
+        },
+        {
+          "name": "killSwitchExecutionStartTime"
+        },
+        {
+          "name": "workerComponents"
+        },
+        {
+          "name": "agentPaths"
+        },
+        {
+          "name": "manifoldInitFunctionRef"
+        },
+        {
+          "name": "contextTruncationFunction"
+        },
+        {
+          "name": "workerValidatorFunction"
+        },
+        {
+          "name": "failureFunction"
+        },
+        {
+          "name": "transformationFunction"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGrid",
+      "fields": [
+        {
+          "name": "gridId"
+        },
+        {
+          "name": "defaultMaxNestedDepth"
+        },
+        {
+          "name": "synthesizedPeerOrdinal"
+        },
+        {
+          "name": "entryPipeline"
+        },
+        {
+          "name": "judgePipeline"
+        }
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionBinding",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PInterface",
+            "com.TTT.Pipeline.JunctionBindingKind",
+            "double",
+            "com.TTT.P2P.P2PDescriptor",
+            "com.TTT.P2P.P2PTransport",
+            "com.TTT.P2P.P2PRequirements"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridBinding",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.MultiConnector",
+      "fields": [
+        {
+          "name": "executionMode"
+        },
+        {
+          "name": "p2pDescriptor"
+        },
+        {
+          "name": "p2pTransport"
+        },
+        {
+          "name": "p2PRequirements"
+        },
+        {
+          "name": "containerObject"
+        },
+        {
+          "name": "parentInterface"
+        },
+        {
+          "name": "_killSwitch"
+        }
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathObject",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PumpStation",
+      "fields": [
+        {
+          "name": "customDispatchSystemPrompt"
+        },
+        {
+          "name": "customGoalSystemPrompt"
+        },
+        {
+          "name": "customHealthSystemPrompt"
+        },
+        {
+          "name": "customJudgeSystemPrompt"
+        },
+        {
+          "name": "customLorebookSystemPrompt"
+        },
+        {
+          "name": "customPathSafetySystemPrompt"
+        },
+        {
+          "name": "safePruneEnabledStrategies"
+        },
+        {
+          "name": "safePruneStrategyDryRun"
+        },
+        {
+          "name": "safePruneStrategyPolicies"
+        },
+        {
+          "name": "interventionAgentBuilderFunction"
+        },
+        {
+          "name": "healthAgentBuilderFunction"
+        },
+        {
+          "name": "lorebookAgentBuilderFunction"
+        },
+        {
+          "name": "summaryAgentBuilderFunction"
+        },
+        {
+          "name": "_runsInBackground"
+        },
+        {
+          "name": "pathDescriptors"
+        }
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Splitter",
+      "fields": [
+        {
+          "name": "completedPipelines"
+        },
+        {
+          "name": "isExecuting"
+        },
+        {
+          "name": "splitterCompleted"
+        },
+        {
+          "name": "totalPipelines"
+        },
+        {
+          "name": "activatorKeys"
+        },
+        {
+          "name": "_killSwitch"
+        }
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "groovy.lang.Closure"
+    },
+    {
+      "type": "java.io.Console",
+      "methods": [
+        {
+          "name": "isTerminal",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.ClassValue"
+    },
+    {
+      "type": "java.lang.Object",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "java.lang.System",
+      "methods": [
+        {
+          "name": "console",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.file.Path"
+    },
+    {
+      "type": "java.nio.file.Paths"
+    },
+    {
+      "type": "java.sql.Connection"
+    },
+    {
+      "type": "java.sql.Driver"
+    },
+    {
+      "type": "java.sql.DriverManager"
+    },
+    {
+      "type": "java.sql.Time"
+    },
+    {
+      "type": "java.sql.Timestamp"
+    },
+    {
+      "type": "java.time.Duration"
+    },
+    {
+      "type": "java.time.Instant"
+    },
+    {
+      "type": "java.time.LocalDate"
+    },
+    {
+      "type": "java.time.LocalDateTime"
+    },
+    {
+      "type": "java.time.LocalTime"
+    },
+    {
+      "type": "java.time.MonthDay"
+    },
+    {
+      "type": "java.time.OffsetDateTime"
+    },
+    {
+      "type": "java.time.OffsetTime"
+    },
+    {
+      "type": "java.time.Period"
+    },
+    {
+      "type": "java.time.Year"
+    },
+    {
+      "type": "java.time.YearMonth"
+    },
+    {
+      "type": "java.time.ZoneId"
+    },
+    {
+      "type": "java.time.ZoneOffset"
+    },
+    {
+      "type": "java.time.ZonedDateTime"
+    },
+    {
+      "type": "kotlin.Metadata",
+      "methods": [
+        {
+          "name": "bv",
+          "parameterTypes": []
+        },
+        {
+          "name": "d1",
+          "parameterTypes": []
+        },
+        {
+          "name": "d2",
+          "parameterTypes": []
+        },
+        {
+          "name": "k",
+          "parameterTypes": []
+        },
+        {
+          "name": "mv",
+          "parameterTypes": []
+        },
+        {
+          "name": "pn",
+          "parameterTypes": []
+        },
+        {
+          "name": "xi",
+          "parameterTypes": []
+        },
+        {
+          "name": "xs",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlin.SafePublicationLazyImpl",
+      "fields": [
+        {
+          "name": "_value"
+        }
+      ]
+    },
+    {
+      "type": "kotlin.annotation.MustBeDocumented"
+    },
+    {
+      "type": "kotlin.annotation.Retention"
+    },
+    {
+      "type": "kotlin.annotation.Target"
+    },
+    {
+      "type": "kotlin.jvm.internal.DefaultConstructorMarker"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.ReflectionFactoryImpl",
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlin.reflect.jvm.ReflectJvmMapping",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.km.jvm.internal.JvmMetadataExtensions"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.load.java.ErasedOverridabilityCondition"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.load.java.FieldOverridabilityCondition"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.load.java.JavaIncompatibilityRulesOverridabilityCondition"
+    },
+    {
+      "type": "kotlin.script.experimental.jsr223.KotlinJsr223DefaultScriptCompilationConfiguration",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ]
+    },
+    {
+      "type": "kotlin.script.experimental.jsr223.KotlinJsr223DefaultScriptEngineFactory"
+    },
+    {
+      "type": "kotlin.script.experimental.jsr223.KotlinJsr223DefaultScriptEvaluationConfiguration",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.JobSupport",
+      "fields": [
+        {
+          "name": "_parentHandle$volatile"
+        },
+        {
+          "name": "_state$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.channels.BufferedChannel",
+      "fields": [
+        {
+          "name": "_closeCause$volatile"
+        },
+        {
+          "name": "bufferEnd$volatile"
+        },
+        {
+          "name": "bufferEndSegment$volatile"
+        },
+        {
+          "name": "closeHandler$volatile"
+        },
+        {
+          "name": "completedExpandBuffersAndPauseFlag$volatile"
+        },
+        {
+          "name": "receiveSegment$volatile"
+        },
+        {
+          "name": "receivers$volatile"
+        },
+        {
+          "name": "sendSegment$volatile"
+        },
+        {
+          "name": "sendersAndCloseStatus$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.internal.ConcurrentLinkedListNode",
+      "fields": [
+        {
+          "name": "_next$volatile"
+        },
+        {
+          "name": "_prev$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueue",
+      "fields": [
+        {
+          "name": "_cur$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueueCore",
+      "fields": [
+        {
+          "name": "_next$volatile"
+        },
+        {
+          "name": "_state$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.internal.Segment",
+      "fields": [
+        {
+          "name": "cleanedAndPointers$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.scheduling.CoroutineScheduler",
+      "fields": [
+        {
+          "name": "_isTerminated$volatile"
+        },
+        {
+          "name": "controlState$volatile"
+        },
+        {
+          "name": "parkedWorkersStack$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.sync.MutexImpl",
+      "fields": [
+        {
+          "name": "owner$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.sync.SemaphoreAndMutexImpl",
+      "fields": [
+        {
+          "name": "_availablePermits$volatile"
+        },
+        {
+          "name": "deqIdx$volatile"
+        },
+        {
+          "name": "enqIdx$volatile"
+        },
+        {
+          "name": "head$volatile"
+        },
+        {
+          "name": "tail$volatile"
+        }
+      ]
+    },
+    {
+      "type": "org.junit.internal.AssumptionViolatedException"
+    },
+    {
+      "type": "org.junit.jupiter.api.Test"
+    },
+    {
+      "type": "org.junit.jupiter.engine.JupiterTestEngine"
+    },
+    {
+      "type": "org.junit.platform.commons.annotation.Testable"
+    },
+    {
+      "type": "org.junit.platform.console.options.AnsiColorOptionMixin",
+      "allDeclaredFields": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.BannerOptionMixin",
+      "allDeclaredFields": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.BaseCommand",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.junit.platform.console.options.ClasspathEntriesConverter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.DiscoverTestsCommand",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.junit.platform.console.options.ExecuteTestsCommand",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.junit.platform.console.options.ExecuteTestsCommand$ReportingOptions",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.junit.platform.console.options.ListTestEnginesCommand",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.junit.platform.console.options.MainCommand",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.junit.platform.console.options.ManifestVersionProvider",
+      "allDeclaredFields": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$Class",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$ClasspathResource",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$Directory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$File",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$Identifier",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$Iteration",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$Method",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$Module",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$Package",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$UniqueId",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.SelectorConverter$Uri",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.TestConsoleOutputOptionsMixin",
+      "allDeclaredFields": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.TestConsoleOutputOptionsMixin$ConsoleOutputOptions",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.junit.platform.console.options.TestDiscoveryOptionsMixin",
+      "allDeclaredFields": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.console.options.TestDiscoveryOptionsMixin$FilterOptions",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.junit.platform.console.options.TestDiscoveryOptionsMixin$RuntimeConfigurationOptions",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.junit.platform.console.options.TestDiscoveryOptionsMixin$SelectorOptions",
+      "allDeclaredFields": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.junit.platform.launcher.listeners.UniqueIdTrackingListener"
+    },
+    {
+      "type": "org.junit.platform.reporting.open.xml.OpenTestReportGeneratingListener"
+    },
+    {
+      "type": "org.junit.vintage.engine.VintageTestEngine"
+    },
+    {
+      "type": "sun.security.provider.NativePRNG",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.security.SecureRandomParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioContextOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.TPipeContextOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.HttpContextOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcPRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcPRequestList",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.KotlinContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.JavaScriptContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.ReturnValueHandler",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonPlatformManager",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioExecutor",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.HttpExecutor",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonExecutor",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.KotlinExecutor",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.JavaScriptExecutor",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.SubprocessOutputCapture",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcpStdioHost",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.HttpSecurityConfig",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonSecurityConfig",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.BufferedOutput",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcpRequestResult",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.ProcessResult",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.InteractiveResult",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcpInstructionGenerator",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonInstallation",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonDetectionResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.CommandSecurityManager",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.CommandClassification",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.ResourceValidation",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.SecurityLevel",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.Platform",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.Permissions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipe.TokenUsage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.TruncationPreview",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.BudgetAllocations",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.AgentRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.CustomJsonSchema",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PRejection",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.InputSchema",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PTrustedRegistryAdmissionPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PTrustedRegistryImportCollision",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryListingStats",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PRegistry",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {
+          "name": "globalAuthMechanism"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.P2P.P2PRegistry$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedListingLease",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedListingMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedListingVisibility",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryMutationResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryPolicySettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridProtocolVersion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PTransport",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.AgentDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PSkills",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.P2P.Transport",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.ContextWindow",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.MiniBank",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ConverseHistory",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PRequirements",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.TruncationSettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.TokenBudgetSettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcpContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryPublishRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryUpdateRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryRenewRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryRemoveRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryGetRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryModerateRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedModerationState",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryListing",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridNodeAdvertisement",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistryAdvertisement",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridNodeMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistrationLease",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistryMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistryMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridTracePolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRoutingPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridDurableStore",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridTrustVerifier",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridReturnMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryFacetRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryFacetBucket",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryFacetResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryAuditRecord",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryAuditQuery",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryAuditQueryResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryQuery",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryQueryResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridCredentialPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridNegotiatedPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridSessionRef",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridPublicListingOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridBootstrapCatalogSource",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistrationRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridPublicListingAutoRenewStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridBootstrapCatalogSourceStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridFailure",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridOutcome",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridDirective",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridMemorySection",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridHopRecord",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridMemoryEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridSummarizerContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridDurableState",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.PagePreview",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.PipeError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.StallEvent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.StreamingStallConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.TimeoutBundle",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.CacheConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.CacheStatistics",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.ContextElementSearchResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Context.LockRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.LoreBookQueryResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.MemorySearchResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.LoreBook",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ConverseData",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.MemoryErrorResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.TodoList",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.KeyBundle",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.StorageMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.TodoListTask",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.TodoTaskArray",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DiscussionState",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionWorkflowState",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionMemoryPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Debug.TraceConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridMemoryPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {
+          "name": "summarizer"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistryQuery",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridSessionRecord",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistryQueryResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRpcMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridHandshakeRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridHandshakeResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PAgentListing",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PTrustedRegistrySource",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PTrustedImportedAgentInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PTrustedRegistrySourceStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryRpcMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.ManifoldDefaults",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.util.ManifoldDefaultsUtilKt",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.providers.OpenRouterDefaults",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.PumpStationDefaults",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.KillSwitchConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "Defaults.DistributionGridDefaults",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.HostedRegistryDefaults",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.reasoning.ReasoningPrompts",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.reasoning.ReasoningDepth",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.reasoning.ReasoningDuration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.reasoning.ReasoningMethod",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.reasoning.ReasoningInjector",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.reasoning.ReasoningBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.reasoning.ReasoningSettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Structs.ReasoningRoundDirective",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Structs.ReasoningRoundMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.BedrockConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.ManifoldMemoryConfiguration",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.OllamaConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "int",
+            "long",
+            "boolean",
+            "Defaults.ManifoldMemoryConfiguration"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "int",
+            "long",
+            "boolean",
+            "Defaults.ManifoldMemoryConfiguration",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.OpenRouterConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.ManifoldMemoryConfiguration",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Boolean",
+            "java.lang.Integer",
+            "java.lang.Double",
+            "java.lang.Double",
+            "java.lang.Integer",
+            "java.lang.Double",
+            "java.lang.Boolean",
+            "java.lang.Boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "env.ProviderPreferences",
+            "java.util.List",
+            "env.ResponseFormat",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.ManifoldMemoryConfiguration",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Boolean",
+            "java.lang.Integer",
+            "java.lang.Double",
+            "java.lang.Double",
+            "java.lang.Integer",
+            "java.lang.Double",
+            "java.lang.Boolean",
+            "java.lang.Boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "env.ProviderPreferences",
+            "java.util.List",
+            "env.ResponseFormat"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.GenericOpenAIConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Boolean",
+            "java.lang.Boolean",
+            "Defaults.ManifoldMemoryConfiguration",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Boolean",
+            "java.lang.Boolean",
+            "Defaults.ManifoldMemoryConfiguration"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.TraceServer.TracePayload",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceServerKt",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceServerRegistry",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceServerRegistry$ClientSession",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.store.TraceListResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "kotlin.Pair",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.store.TraceStore",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.store.TraceFilter",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.store.InMemoryTraceStore",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.TraceServer.store.FileBackedTraceStore",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.TraceServer.store.FileBackedTraceStore$Companion",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.BedrockGridConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.DistributionGridDefaultsConfiguration"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.DistributionGridDefaultsConfiguration",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.DistributionGridBootstrapCatalogConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PTransport",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "java.util.List",
+            "java.util.List",
+            "java.util.List"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PTransport",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "java.util.List",
+            "java.util.List",
+            "java.util.List",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.DistributionGridDefaultsConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.TTT.P2P.P2PDescriptor",
+            "com.TTT.P2P.P2PRequirements",
+            "Defaults.DistributionGridRoleSeed",
+            "Defaults.DistributionGridRoleSeed",
+            "com.TTT.Pipeline.DistributionGridRoutingPolicy",
+            "com.TTT.Pipeline.DistributionGridMemoryPolicy",
+            "com.TTT.Debug.TraceConfig",
+            "com.TTT.Pipeline.DistributionGridPeerDiscoveryMode",
+            "com.TTT.Pipeline.DistributionGridRegistryMetadata",
+            "com.TTT.Pipeline.DistributionGridTrustVerifier",
+            "java.util.List",
+            "com.TTT.Pipeline.DistributionGridDurableStore",
+            "java.lang.Integer",
+            "java.lang.Long",
+            "java.lang.Integer"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.TTT.P2P.P2PDescriptor",
+            "com.TTT.P2P.P2PRequirements",
+            "Defaults.DistributionGridRoleSeed",
+            "Defaults.DistributionGridRoleSeed",
+            "com.TTT.Pipeline.DistributionGridRoutingPolicy",
+            "com.TTT.Pipeline.DistributionGridMemoryPolicy",
+            "com.TTT.Debug.TraceConfig",
+            "com.TTT.Pipeline.DistributionGridPeerDiscoveryMode",
+            "com.TTT.Pipeline.DistributionGridRegistryMetadata",
+            "com.TTT.Pipeline.DistributionGridTrustVerifier",
+            "java.util.List",
+            "com.TTT.Pipeline.DistributionGridDurableStore",
+            "java.lang.Integer",
+            "java.lang.Long",
+            "java.lang.Integer",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "Defaults.DistributionGridPublicListingDefaultsConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.util.List",
+            "java.util.List",
+            "int"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.util.List",
+            "java.util.List",
+            "int",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.DistributionGridRoleSeed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.TTT.P2P.P2PDescriptor",
+            "com.TTT.P2P.P2PRequirements"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.TTT.P2P.P2PDescriptor",
+            "com.TTT.P2P.P2PRequirements",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.HostedRegistryConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PTransport",
+            "Defaults.HostedRegistryStoreMode",
+            "java.lang.String",
+            "com.TTT.P2P.P2PHostedRegistryPolicySettings"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PTransport",
+            "Defaults.HostedRegistryStoreMode",
+            "java.lang.String",
+            "com.TTT.P2P.P2PHostedRegistryPolicySettings",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.HostedRegistryStoreMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.ManifoldMemoryConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "boolean",
+            "com.TTT.Pipe.TokenBudgetSettings",
+            "java.lang.Integer",
+            "com.TTT.Enums.ContextWindowSettings"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.OllamaGridConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "long",
+            "boolean",
+            "Defaults.DistributionGridDefaultsConfiguration"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "long",
+            "boolean",
+            "Defaults.DistributionGridDefaultsConfiguration",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Defaults.TrustedRegistrySourceConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PTransport",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "boolean",
+            "java.lang.String",
+            "java.util.List",
+            "java.util.List",
+            "com.TTT.P2P.P2PTrustedRegistryAdmissionPolicy",
+            "java.lang.Boolean",
+            "java.lang.Long"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PTransport",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "boolean",
+            "java.lang.String",
+            "java.util.List",
+            "java.util.List",
+            "com.TTT.P2P.P2PTrustedRegistryAdmissionPolicy",
+            "java.lang.Boolean",
+            "java.lang.Long",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bedrockPipe.BedrockCallMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "bedrockPipe.BedrockMultimodalPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "bedrockPipe.BedrockPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "bedrockPipe.NovaPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "bedrockPipe.NovaCanvasPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "bedrockPipe.TaskType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "bedrockPipe.ControlMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "bedrockPipe.BedrockPriorityTier",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$Text",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ConverseRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.Message",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ConversationRole",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.InferenceConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ImageBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.DocumentBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.AudioBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.VideoBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ImageBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.DocumentBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.AudioBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.VideoBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$Image",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$Document",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$Audio",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$Video",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ImageFormat",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.DocumentFormat",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.AudioFormat",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.VideoFormat",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ImageSource$Bytes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.DocumentSource$Bytes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.DocumentSource$Text",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.AudioSource$Bytes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.VideoSource$Bytes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ImageFormat$Png",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.DocumentFormat$Pdf",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.AudioFormat$Mp3",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.VideoFormat$Mp4",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CachePointBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CachePointBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$CachePoint",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CachePointType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CachePointType$Default",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CacheTtl",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CacheTtl$FiveMinutes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ReasoningTextBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ReasoningTextBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ReasoningContentBlock$ReasoningText",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ReasoningContentBlock$RedactedContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$ReasoningContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolUseBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolUseBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$ToolUse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolUseType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolUseType$ServerToolUse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$ToolResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultStatus$Success",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultContentBlock$Text",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultContentBlock$Json",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultContentBlock$Document",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultContentBlock$Image",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultContentBlock$Video",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ToolResultContentBlock$SearchResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CitationsContentBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CitationsContentBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.Citation",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.Citation$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CitationGeneratedContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.CitationGeneratedContent$Text",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$CitationsContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.SearchResultBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.SearchResultBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.SearchResultContentBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.SearchResultContentBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$SearchResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseContentBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseContentBlock$Text",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseContentBlock$Image",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseTextBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseTextBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseImageBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseImageBlock$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseImageSource",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseImageSource$Bytes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseImageFormat",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseImageFormat$Png",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseImageFormat$Jpeg",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseContentQualifier",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseContentQualifier$GroundingSource",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseContentQualifier$GuardContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailConverseContentQualifier$Query",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$GuardContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock$SdkUnknown",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.smithy.kotlin.runtime.content.Document",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.smithy.kotlin.runtime.content.Document$Map",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.smithy.kotlin.runtime.content.Document$List",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.smithy.kotlin.runtime.content.Document$String",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.smithy.kotlin.runtime.content.Document$Number",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.smithy.kotlin.runtime.content.Document$Boolean",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ApplyGuardrailResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.InvokeGuardrailChecksResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailAssessment",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailCoverage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailOutputContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailUsage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailChecksResults",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.GuardrailChecksUsageResults",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.PerformanceConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.PerformanceConfiguration$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.PerformanceConfigLatency",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.PerformanceConfigLatency$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.PerformanceConfigLatency$Standard",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.PerformanceConfigLatency$Optimized",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.Dictionary",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Debug.FailureAnalysis",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.Debug.TraceEvent",
+            "java.lang.String",
+            "com.TTT.Context.ContextWindow",
+            "java.util.List",
+            "java.util.List"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Debug.TraceNode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.util.List",
+            "com.TTT.Debug.NodeStatus"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.MCP.McpAnnotations",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.ConversionResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcBatchRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcBatchResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcRequest$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcResponse$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpIcon",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpJsonRpcError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpAnnotations",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.util.List",
+            "java.lang.Double"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpJsonRpcRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "kotlinx.serialization.json.JsonElement",
+            "java.lang.String",
+            "kotlinx.serialization.json.JsonObject"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpJsonRpcResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "kotlinx.serialization.json.JsonElement",
+            "kotlinx.serialization.json.JsonObject",
+            "com.TTT.MCP.Models.McpJsonRpcError"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpPrompt",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.util.List",
+            "com.TTT.MCP.Models.McpAnnotations"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpPromptArgument",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "boolean"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpResource",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "com.TTT.MCP.Models.McpAnnotations"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpResourceTemplate",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "com.TTT.MCP.Models.McpAnnotations"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpTool",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "kotlinx.serialization.json.JsonObject",
+            "kotlinx.serialization.json.JsonObject",
+            "java.util.List",
+            "com.TTT.MCP.Models.McpAnnotations"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.ContextElementSearchResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DiscussionDecision",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridPeerDiscoveryMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionBindingKind",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionWorkflowOutcome",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionWorkflowPhaseResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.MemoryActionResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.ModeratorDirective",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.ParticipantOpinion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathDescriptionData",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathDescriptionList",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PumpStationInterruptSnapshot",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "int",
+            "com.TTT.Pipe.MultimodalContent",
+            "com.TTT.Pipe.MultimodalContent",
+            "java.lang.String",
+            "com.TTT.Pipe.MultimodalContent",
+            "java.util.List"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Context.MemoryIntrospectionConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PumpStationPath",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.VotingResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.AuthConfigEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.AuthRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.AuthResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Long"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.TraceServer.ErrorEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.HealthEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.HealthStoreInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.Long",
+            "java.lang.Integer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.TraceServer.HealthTracesInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.RefreshRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.RefreshResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceEvent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceListEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceSummary",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.auth.HashedPassword",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.auth.HashedPassword$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.TraceServer.auth.Pbkdf2PasswordHasher",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Tuner.TunerAppKt",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.GenericOpenAIPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.BedrockMantleAuth",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.BedrockMantleConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.BedrockMantleConfiguration$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.MantleMetadataKt",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.MantleGpt56PromptCacheMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.MantleGpt56CacheBoundary",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.MantleMetadataKeys",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ResponseParser",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ResponseParser$Factory",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ResponseParser$Factory$create$1",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.OpenAIResponseParser",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicResponseParser",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.OpenAIResponsesResponseParser",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.RequestSerializer",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.RequestSerializer$Factory",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.RequestSerializer$Factory$create$1",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.RequestSerializationOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.OpenAIRequestSerializer",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.OpenAIRequestSerializerKt",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicRequestSerializer",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.OpenAIResponsesRequestSerializer",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIChatResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIChatRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIChatRequest$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIChatRequest$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.ChatChoice",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.ChatMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.MessageContent$TextContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.UsageInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.BedrockMantleAuth$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.BedrockMantleAuth$Bearer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.BedrockMantleAuth$SigV4",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.BedrockMantleAuth$Streaming",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.Clock",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.SystemClock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.ChunkedSigV4Signer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.ChunkedSigV4Signer$ChunkSignatureResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.ResponseFormat",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ApiMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {
+          "name": "OpenAI"
+        },
+        {
+          "name": "Anthropic"
+        },
+        {
+          "name": "OpenAIResponses"
+        }
+      ]
+    },
+    {
+      "type": "ollamaPipe.OllamaPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "openrouterPipe.OpenRouterPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "openrouterPipe.builders.OpenRouterRequestBuilderFactory",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.OpenRouterModelBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.BaseOpenRouterModelBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.AnthropicBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.OpenAIBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.GoogleBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.DeepSeekBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.MetaLlamaBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.MistralBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.CohereBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.QwenBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.MiniMaxBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.NousResearchBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.NvidiaBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.CognitiveComputationsBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.LiquidBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.ArceeAIBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.ZAIBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.OpenRouterFreeBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "openrouterPipe.builders.GenericBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.OpenRouterChatRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterChatRequest$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterChatRequest$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ChatMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ChatMessage$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ChatMessage$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ToolDefinition$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ToolDefinition$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.FunctionSchema$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.FunctionSchema$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ResponseFormat$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ResponseFormat$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.Plugin$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.Plugin$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ProviderPreferences$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ProviderPreferences$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ReasoningConfig$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ReasoningConfig$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.CacheControl$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.CacheControl$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.TraceConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.TraceConfig$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.TraceConfig$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterChatResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterChatResponse$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterChatResponse$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ChatChoice",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ChatChoice$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.ChatChoice$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.UsageInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.UsageInfo$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.UsageInfo$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.PromptTokensDetails",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.PromptTokensDetails$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.PromptTokensDetails$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.CompletionTokensDetails",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.CompletionTokensDetails$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.CompletionTokensDetails$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.LogProbs",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.LogProbs$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.LogProbs$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.TopLogProb",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.TopLogProb$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.TopLogProb$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterEnv",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.bedrockEnv",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.ResponseFormat",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.ReasoningConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.CacheControl",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.ToolDefinition",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.FunctionSchema",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.ProviderPreferences",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.Plugin",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.ReasoningConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIEnv",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.BedrockMantleEnv",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.Endpoints",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.SseParser",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.AnthropicSseParser",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.SseParser",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.OpenAIResponsesSseParser",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseCreated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseInProgress",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseCompleted",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseFailed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseOutputTextDelta",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseOutputTextDone",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseReasoningTextDelta",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseReasoningTextDone",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseFunctionCallArgumentsDelta",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$ResponseFunctionCallArgumentsDone",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesStreamEvent$Unknown",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.ResponseShapeNormalizer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.SigV4Signer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.SigV4Signer$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.Clock",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.SystemClock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.StreamingChunk",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.StreamingChoice",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.DeltaMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.StreamingChunk",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.StreamingChoice",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.DeltaMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.AnthropicStreamingChunk",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.AnthropicDelta$TextDelta",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.AnthropicStreamEvent$ContentBlockDelta",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.SseParser$SseLine$Data",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.SseParser$SseLine$Invalid",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.SseParser$SseLine$Done",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.SseParser$SseLine$Comment",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.SseParser$SseLine$Empty",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.SseParser$SseLine$Data",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.SseParser$SseLine$Invalid",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.CacheControl",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.ToolDefinition",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.FunctionSchema",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ServiceTierType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.ServiceTierType$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGrid",
+      "fields": [
+        {
+          "name": "beforeRouteHook"
+        },
+        {
+          "name": "beforeLocalWorkerHook"
+        },
+        {
+          "name": "afterLocalWorkerHook"
+        },
+        {
+          "name": "beforePeerDispatchHook"
+        },
+        {
+          "name": "afterPeerResponseHook"
+        },
+        {
+          "name": "outboundMemoryHook"
+        },
+        {
+          "name": "failureHook"
+        },
+        {
+          "name": "p2PRequirements"
+        },
+        {
+          "name": "_killSwitch"
+        }
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {
+          "name": "summaryAgentBuilderFunction"
+        }
+      ]
+    },
+    {
+      "type": "genericOpenAIPipe.api.ApiMode$OpenAI",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ApiMode$Anthropic",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ApiMode$OpenAIResponses",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Connector",
+      "fields": [
+        {
+          "name": "p2pDescriptor"
+        },
+        {
+          "name": "p2pTransport"
+        },
+        {
+          "name": "p2PRequirements"
+        },
+        {
+          "name": "containerObject"
+        },
+        {
+          "name": "parentInterface"
+        },
+        {
+          "name": "_killSwitch"
+        }
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PInterface",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.KillSwitch",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.TruncationSettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Pipe",
+      "fields": [
+        {
+          "name": "p2PRequirements"
+        },
+        {
+          "name": "_killSwitch"
+        }
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.OpenRouterErrorResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterErrorResponse$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterErrorResponse$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterError$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterError$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIErrorResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIErrorResponse$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIErrorResponse$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIError$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.GenericOpenAIError$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicMessagesRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicMessagesRequest$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicMessagesRequest$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicCacheControl",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicSystemBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicContentBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicContentBlock$TextBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicContentBlock$ImageBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ImageSource",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicMessagesResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicMessagesResponse$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.AnthropicMessagesResponse$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ResponseContentBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ResponseContentBlock$TextContentBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ResponseContentBlock$ThinkingBlock",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.UsageInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesRequest$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesRequest$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesMessageItem",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesTextConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesTextFormat",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesReasoning",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesTool",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesInputPart",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesInputPart$InputTextPart",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesInputPart$InputImagePart",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesResponse$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesResponse$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesOutputItem",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesOutputItem$Message",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesOutputItem$Reasoning",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesContentPart",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesContentPart$OutputText",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesContentPart$Refusal",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesContentPart$ReasoningText",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesUsage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OutputTokensDetails",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesErrorDetail",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ContextWindow$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ContextWindow$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ConverseHistory$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ConverseHistory$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.MiniBank$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.MiniBank$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PTransport$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PTransport$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipe.DummyPipe$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipe.DummyPipe$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipe.TokenBudgetSettings$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipe.TokenBudgetSettings$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.HttpContextOptions$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.HttpContextOptions$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.JavaScriptContext$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.JavaScriptContext$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.KotlinContext$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.KotlinContext$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcPRequest$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcPRequest$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcpContext$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcpContext$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonContext$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonContext$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonInstallation$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonInstallation$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonDetectionResult$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonDetectionResult$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioContextOptions$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioContextOptions$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.TPipeContextOptions$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.TPipeContextOptions$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ConverseData$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ConverseData$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipe.PipeError$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipe.PipeError$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "io.ktor.network.selector.InterestSuspensionsMap",
+      "fields": [
+        {
+          "name": "acceptHandlerReference"
+        },
+        {
+          "name": "connectHandlerReference"
+        },
+        {
+          "name": "readHandlerReference"
+        },
+        {
+          "name": "writeHandlerReference"
+        }
+      ]
+    },
+    {
+      "type": "bedrockPipe.StreamingTerminalKt",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Debug.NodeStatus",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceServerConfigBridge",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceServerRegistry$ClientSession$Kind",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Bridge.PcpBuilder",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Bridge.McpBridgeMain",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Bridge.McpBridgeMainKt",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Bridge.McpProtocolHandler",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpBridgeHttpHost",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpBridgeServerHost",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Client.McpRemoteClient",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Client.McpRemoteClientConfig",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Client.McpStdioClient",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Client.McpStdioClientConfig",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpBridgeStdioHost",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpResourceSubscriptionManager",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpSamplingHandler",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpResourceProvider",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpPromptProvider",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpToolRegistry",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.mantle.MantleExtensionsKt",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ContextWindowKt",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Extensions.PipeExtensionsKt",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.TraceServer.auth.PasswordHasher",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "io.ktor.server.engine.EmbeddedServer",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "io.ktor.websocket.WebSocketSession",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "codexPipe.auth.CodexAuthManager",
+      "methods": [
+        {
+          "name": "createModelCatalogClientForNativeAbi",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "requestDeviceCode",
+          "parameterTypes": [
+            "kotlin.coroutines.Continuation"
+          ]
+        },
+        {
+          "name": "completeDeviceLogin",
+          "parameterTypes": [
+            "codexPipe.auth.CodexDeviceCode",
+            "kotlin.coroutines.Continuation"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.AgentCore.memory.AgentCoreMemoryCodec",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.memory.AgentCoreMemoryNamespaceTemplate",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.memory.AgentCoreMemoryNamespaceConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.memory.AgentCoreMemoryConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.memory.AgentCoreMemoryManifest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "codexPipe.auth.CodexDeviceCode",
+      "methods": [
+        {
+          "name": "getVerificationUrl",
+          "parameterTypes": []
+        },
+        {
+          "name": "getUserCode",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "codexPipe.model.CodexModelCatalogClient",
+      "methods": [
+        {
+          "name": "refreshModelsForNativeAbi",
+          "parameterTypes": [
+            "boolean",
+            "kotlin.coroutines.Continuation"
+          ]
+        },
+        {
+          "name": "modelsJsonForNativeAbi",
+          "parameterTypes": [
+            "kotlin.coroutines.Continuation"
+          ]
+        },
+        {
+          "name": "lastCatalogJsonForNativeAbi",
+          "parameterTypes": [
+            "kotlin.coroutines.Continuation"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreRuntimeJson",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreInvocationRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreInvocationResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCorePingResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreStreamEvent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreInvocationError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellFrame",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellChannel",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellFrame$Companion",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.runtime.AgentCoreShellStatus$Companion",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.Runtime.AgUi.AgentCoreAgUiEvent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.Runtime.AgUi.AgentCoreAgUiEventEncoder",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.Runtime.AgUi.AgentCoreAgUiEventMapper",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.Runtime.AgUi.AgentCoreAgUiInputMapper",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.Runtime.AgUi.RunAgentMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.Runtime.AgUi.RunAgentInput",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.Runtime.AgUi.AgentCoreAgUiMappedRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.agui.AgentCoreAgUiEvent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.agui.AgentCoreAgUiEventEncoder",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.observability.AgentCoreTraceAttributes",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.policy.AgentCorePolicyEvaluator",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.policy.AgentCorePolicyMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.policy.AgentCorePolicyDecision",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.policy.AgentCoreTemporalPolicySession",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.gateway.AgentCoreGatewayCredentials",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.evaluations.AgentCoreEvaluationTraceAdapter",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.evaluations.AgentCoreEvaluationInsights",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.gateway.AgentCoreGatewaySigV4Auth",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.TTT.AgentCore.gateway.AgentCoreGatewayCredentialsProvider",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.AgentCore.gateway.AgentCoreGatewayConnectorKt",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Junction\\$JunctionBinding",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Tuner.TunerApp",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "kotlin.collections.List",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "software.amazon.awssdk.services.bedrockruntime.model.ServiceTierType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.AgentCore.registry.AgentRegistryBatchGetResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.smithy.kotlin.runtime.time.Instant",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordSummary",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordSummary$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.BatchGetDiscoverableRegistryRecordError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.BatchGetDiscoverableRegistryRecordError$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.Descriptors",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.Descriptors$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.A2aAgentCardDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.A2aAgentCardDescriptor$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.AgentSkillsDefinitionDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.AgentSkillsDefinitionDescriptor$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.AgUiDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.AgUiDescriptor$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.CustomDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.CustomDescriptor$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.HttpDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.HttpDescriptor$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.McpServerDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.McpServerDescriptor$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.DescriptorSource",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.DescriptorSource$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.DescriptorSource$FromUrl",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.DescriptorSource$FromUrl$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.McpServerAdditionalData",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.McpServerAdditionalData$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.McpToolsDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.McpToolsDescriptor$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.AgentSkillsAdditionalData",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.AgentSkillsAdditionalData$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.AgentSkillsMdDescriptor",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.AgentSkillsMdDescriptor$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RecordType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RecordType$Agent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RecordType$Custom",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RecordType$Gateway",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RecordType$Mcp",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RecordType$SdkUnknown",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RecordType$Skill",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$Approved",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$CreateFailed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$Creating",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$Deprecated",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$Draft",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$PendingApproval",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$Rejected",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$SdkUnknown",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$UpdateFailed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.RegistryRecordStatus$Updating",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.BatchGetDiscoverableRegistryRecordErrorCode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.BatchGetDiscoverableRegistryRecordErrorCode$AccessDenied",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.BatchGetDiscoverableRegistryRecordErrorCode$InternalError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.BatchGetDiscoverableRegistryRecordErrorCode$ResourceNotFound",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.agentregistry.model.BatchGetDiscoverableRegistryRecordErrorCode$SdkUnknown",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.AgentCore.evaluations.AgentCoreDatasetCaseResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.AgentCore.evaluations.AgentCoreDatasetRunResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.EvaluateResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.EvaluateResponse$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.EvaluationResultContent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.EvaluationResultContent$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.Context",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.Context$SpanContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.Context$SdkUnknown",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.SpanContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.SpanContext$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.TokenUsage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.TokenUsage$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "codexPipe.model.CodexModelCatalog",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "codexPipe.model.CodexModelInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "codexPipe.model.CodexServiceTier",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "codexPipe.auth.CodexAccountInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "codexPipe.auth.CodexJwtClaims",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "java.io.IOException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.ClassCastException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.Error",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.Exception",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.IllegalArgumentException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.IllegalStateException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.InterruptedException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.NoSuchFieldException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.NoSuchMethodException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.NullPointerException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.OutOfMemoryError",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.lang.RuntimeException",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpHttpHostConfig",
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpResourceSubscriptionManager$ResourceSubscription",
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.MCP.Server.McpResourceSubscriptionManager$Subscription",
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.Insight",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "aws.sdk.kotlin.services.bedrockagentcore.model.Insight$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.BaseUrlPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    }
+  ],
+  "resources": [
+    {
+      "glob": "META-INF/services/java.lang.System$LoggerFinder"
+    },
+    {
+      "glob": "META-INF/services/javax.script.ScriptEngineFactory"
+    },
+    {
+      "glob": "META-INF/services/kotlin.reflect.jvm.internal.impl.km.internal.extensions.MetadataExtensions"
+    },
+    {
+      "glob": "META-INF/services/kotlin.reflect.jvm.internal.impl.resolve.ExternalOverridabilityCondition"
+    },
+    {
+      "glob": "META-INF/services/kotlin.reflect.jvm.internal.impl.util.ModuleVisibilityHelper"
+    },
+    {
+      "glob": "META-INF/services/org.junit.platform.commons.support.scanning.ClasspathScanner"
+    },
+    {
+      "glob": "META-INF/services/org.junit.platform.engine.TestEngine"
+    },
+    {
+      "glob": "META-INF/services/org.junit.platform.launcher.LauncherDiscoveryListener"
+    },
+    {
+      "glob": "META-INF/services/org.junit.platform.launcher.LauncherSessionListener"
+    },
+    {
+      "glob": "META-INF/services/org.junit.platform.launcher.PostDiscoveryFilter"
+    },
+    {
+      "glob": "META-INF/services/org.junit.platform.launcher.TestExecutionListener"
+    },
+    {
+      "glob": "junit-platform.properties"
+    }
+  ],
+  "bundles": [],
+  "serialization": [
+    {
+      "type": "org.junit.platform.launcher.TestIdentifier$SerializedForm"
+    }
+  ],
+  "jni": [
+    {
+      "type": "java.lang.Boolean",
+      "methods": [
+        {
+          "name": "getBoolean",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    }
+  ]
+}

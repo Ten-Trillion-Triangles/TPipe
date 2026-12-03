@@ -12,6 +12,7 @@ import org.junit.Test
 import java.net.ServerSocket
 import java.nio.file.Files
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -112,6 +113,147 @@ class RemoteMemoryTest
             assertSuccess(MemoryClient.removeLock(lockKey), "remove remote lock")
             assertFalse(assertSuccess(MemoryClient.getLockKeys(), "list remote lock keys after delete").contains(lockKey))
             assertFalse(assertSuccess(MemoryClient.isKeyLocked(lockKey), "check removed remote key lock"))
+        }
+    }
+
+    /**
+     * Verifies that scoped remote ContextBank operations use the remote metadata plane before payload access.
+     */
+    @Test
+    fun scopedContextAccessUsesRemoteEnrollmentAndPresenceMetadata() = runBlocking {
+        withRemoteServer {
+            val key = "remote-scoped-context-${System.nanoTime()}"
+            val resource = "resource-${System.nanoTime()}"
+            val metadata = ContextResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, resource)
+            val todoKey = "remote-scoped-todo-${System.nanoTime()}"
+            val todoResource = "resource-${System.nanoTime()}"
+            try
+            {
+                val creator = ContextAccess.issueRootScope(
+                    ExecutionPrincipal("remote-context-creator"),
+                    ContextAccessRights(
+                        readableResources = setOf(ContextResourceSelector.Resource(resource)),
+                        creatableResources = setOf(ContextResourceSelector.Resource(resource))
+                    ),
+                    ContextAccessEnforcementMode.REQUIRE_ENROLLMENT
+                )
+                ContextAccess.withCoroutineScope(creator)
+                {
+                    ContextBank.createContextWindowSuspend(
+                        key,
+                        metadata,
+                        ContextWindow().apply { contextElements.add("authorized remote value") },
+                        StorageMode.REMOTE
+                    )
+                }
+
+                assertEquals(metadata, assertSuccess(
+                    MemoryClient.getResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key),
+                    "read remote resource metadata"
+                ))
+                assertTrue(assertSuccess(
+                    MemoryClient.resourceExists(ContextResourceKind.CONTEXT_WINDOW, key),
+                    "check remote resource presence"
+                ))
+
+                val reader = ContextAccess.issueRootScope(
+                    ExecutionPrincipal("remote-context-reader"),
+                    ContextAccessRights(readableResources = setOf(ContextResourceSelector.Resource(resource))),
+                    ContextAccessEnforcementMode.REQUIRE_ENROLLMENT
+                )
+                val fetched = ContextAccess.withCoroutineScope(reader)
+                {
+                    ContextBank.getContextFromBankSuspend(key, skipRemote = false)
+                }
+
+                assertEquals("authorized remote value", fetched.contextElements.single())
+
+                val deniedReader = ContextAccess.issueRootScope(
+                    ExecutionPrincipal("remote-context-denied-reader"),
+                    ContextAccessRights(),
+                    ContextAccessEnforcementMode.REQUIRE_ENROLLMENT
+                )
+                assertFailsWith<ContextAccessDeniedException>
+                {
+                    ContextAccess.withCoroutineScope(deniedReader)
+                    {
+                        ContextBank.getContextFromBankSuspend(key, skipRemote = false)
+                    }
+                }
+
+                val enumerator = ContextAccess.issueRootScope(
+                    ExecutionPrincipal("remote-context-enumerator"),
+                    ContextAccessRights(enumerableResources = setOf(ContextResourceSelector.Resource(resource))),
+                    ContextAccessEnforcementMode.REQUIRE_ENROLLMENT
+                )
+                val visibleKeys = ContextAccess.withCoroutineScope(enumerator)
+                {
+                    ContextBank.getPageKeysSuspend()
+                }
+
+                assertTrue(key in visibleKeys)
+
+                val deleter = ContextAccess.issueRootScope(
+                    ExecutionPrincipal("remote-context-deleter"),
+                    ContextAccessRights(deletableResources = setOf(ContextResourceSelector.Resource(resource))),
+                    ContextAccessEnforcementMode.REQUIRE_ENROLLMENT
+                )
+                assertTrue(ContextAccess.withCoroutineScope(deleter)
+                {
+                    ContextBank.deleteContextWindowSuspend(key)
+                })
+                assertFalse(assertSuccess(
+                    MemoryClient.resourceExists(ContextResourceKind.CONTEXT_WINDOW, key),
+                    "check deleted remote resource"
+                ))
+
+                val suppliedTodo = TodoList().apply {
+                    tasks.tasks.add(TodoListTask(1, "authorized remote todo"))
+                }
+
+                val todoCreator = ContextAccess.issueRootScope(
+                    ExecutionPrincipal("remote-todo-creator"),
+                    ContextAccessRights(
+                        readableResources = setOf(ContextResourceSelector.Resource(todoResource)),
+                        creatableResources = setOf(ContextResourceSelector.Resource(todoResource))
+                    ),
+                    ContextAccessEnforcementMode.REQUIRE_ENROLLMENT
+                )
+                ContextAccess.withCoroutineScope(todoCreator)
+                {
+                    ContextBank.createTodoListSuspend(
+                        todoKey,
+                        ContextResourceMetadata(ContextResourceKind.TODO_LIST, todoResource),
+                        suppliedTodo,
+                        StorageMode.REMOTE
+                    )
+                    suppliedTodo.tasks.tasks.add(TodoListTask(2, "caller-mutation"))
+                    assertEquals(
+                        listOf("authorized remote todo"),
+                        ContextBank.getPagedTodoListSuspend(todoKey).tasks.tasks.map { it.task }
+                    )
+                }
+
+                val todoDeleter = ContextAccess.issueRootScope(
+                    ExecutionPrincipal("remote-todo-deleter"),
+                    ContextAccessRights(deletableResources = setOf(ContextResourceSelector.Resource(todoResource))),
+                    ContextAccessEnforcementMode.REQUIRE_ENROLLMENT
+                )
+                assertTrue(ContextAccess.withCoroutineScope(todoDeleter)
+                {
+                    ContextBank.deleteTodoListSuspend(todoKey)
+                })
+                assertFalse(assertSuccess(
+                    MemoryClient.resourceExists(ContextResourceKind.TODO_LIST, todoKey),
+                    "check deleted remote todo resource"
+                ))
+            }
+
+            finally
+            {
+                ContextBank.deleteContextWindowSuspend(key)
+                ContextBank.deleteTodoListSuspend(todoKey)
+            }
         }
     }
 

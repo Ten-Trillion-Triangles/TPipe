@@ -145,6 +145,7 @@ class TraceVisualizer
                 TraceEventType.PUMP_STATION_WAIT_STARTED -> "💤"
                 TraceEventType.PUMP_STATION_WAIT_COMPLETED -> "☑️"
                 TraceEventType.PUMP_STATION_SUPERPATH_ROUTED -> "🔀"
+                TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED -> "👁"
                 TraceEventType.PUMP_STATION_HEALTH_CHECK_STARTED -> "💓"
                 TraceEventType.PUMP_STATION_HEALTH_CHECK_COMPLETED -> "🩺"
                 TraceEventType.PUMP_STATION_JUDGE_STARTED -> "⚖"
@@ -161,6 +162,7 @@ class TraceVisualizer
                 TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED -> "👥"
                 TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED -> "🧠"
                 TraceEventType.PUMP_STATION_MEMORY_UPDATE_COMPLETED -> "🧠"
+                TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED -> "🛡"
                 TraceEventType.PUMP_STATION_COMPACTION_STARTED -> "🗜"
                 TraceEventType.PUMP_STATION_COMPACTION_COMPLETED -> "🗜"
                 TraceEventType.PUMP_STATION_COMPACTION_INFLATED -> "⚠"
@@ -182,6 +184,11 @@ class TraceVisualizer
                 TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED -> "⚠"
                 TraceEventType.PUMP_STATION_STEERING_INJECTED -> "🧭"
                 TraceEventType.PUMP_STATION_INTERRUPT_FIRED -> "⛔"
+                TraceEventType.PUMP_STATION_FORCE_APPLIED -> "🚩"
+                TraceEventType.PUMP_STATION_FORCE_SKIPPED -> "⚠"
+                TraceEventType.PUMP_STATION_GATEWAY_EVALUATED -> "🚦"
+                TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED -> "🔓"
+                TraceEventType.PUMP_STATION_GATEWAY_SKIPPED -> "⚠"
 
                 else -> "ℹ️"
             }
@@ -1489,6 +1496,7 @@ class TraceVisualizer
                 TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED,
                 TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED,
                 TraceEventType.PUMP_STATION_MEMORY_UPDATE_COMPLETED,
+                TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED,
                 TraceEventType.PUMP_STATION_COMPACTION_STARTED,
                 TraceEventType.PUMP_STATION_COMPACTION_COMPLETED,
                 TraceEventType.PUMP_STATION_INTERVENTION_STARTED,
@@ -2518,6 +2526,9 @@ class TraceVisualizer
             TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED,
             TraceEventType.PUMP_STATION_MEMORY_UPDATE_COMPLETED ->
                 "mode=${event.metadata["memoryMode"] ?: "?"} fill=${event.metadata["compactionPercent"] ?: "?"}"
+            TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED ->
+                "kind=${event.metadata["kind"] ?: "?"} updates=${event.metadata["updateCount"] ?: "0"} " +
+                    "approved=${event.metadata["approved"] ?: "?"}"
             TraceEventType.PUMP_STATION_GOAL_VALIDATION_COMPLETED ->
                 "passed=${event.metadata["passed"] ?: "?"}"
             TraceEventType.PUMP_STATION_POST_GOAL_COMPLETED ->
@@ -2551,6 +2562,7 @@ class TraceVisualizer
         TraceEventType.PUMP_STATION_WAIT_STARTED -> "Wait→"
         TraceEventType.PUMP_STATION_WAIT_COMPLETED -> "Wait✓"
         TraceEventType.PUMP_STATION_SUPERPATH_ROUTED -> "SuperPath→"
+        TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED -> "SuperPathVis"
         TraceEventType.PUMP_STATION_HEALTH_CHECK_STARTED -> "Health→"
         TraceEventType.PUMP_STATION_HEALTH_CHECK_COMPLETED -> "Health✓"
         TraceEventType.PUMP_STATION_JUDGE_STARTED -> "Judge→"
@@ -2567,6 +2579,7 @@ class TraceVisualizer
         TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED -> "BG Agent"
         TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED -> "Memory→"
         TraceEventType.PUMP_STATION_MEMORY_UPDATE_COMPLETED -> "Memory✓"
+        TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED -> "MemWrite"
         TraceEventType.PUMP_STATION_COMPACTION_STARTED -> "Compact→"
         TraceEventType.PUMP_STATION_COMPACTION_COMPLETED -> "Compact✓"
         TraceEventType.PUMP_STATION_GOAL_VALIDATION_STARTED -> "Goal→"
@@ -2583,6 +2596,11 @@ class TraceVisualizer
         TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED -> "LoopGuard"
         TraceEventType.PUMP_STATION_STEERING_INJECTED -> "Steer"
         TraceEventType.PUMP_STATION_INTERRUPT_FIRED -> "Interrupt"
+        TraceEventType.PUMP_STATION_FORCE_APPLIED -> "Force→"
+        TraceEventType.PUMP_STATION_FORCE_SKIPPED -> "Force⊘"
+        TraceEventType.PUMP_STATION_GATEWAY_EVALUATED -> "Gateway"
+        TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED -> "GatewayStage"
+        TraceEventType.PUMP_STATION_GATEWAY_SKIPPED -> "GatewaySkip"
         TraceEventType.PUMP_STATION_SAFE_PRUNE_APPLIED -> "SafePrune✂"
         TraceEventType.PUMP_STATION_SAFE_PRUNE_DRY_RUN_COMPLETED -> "SafePrune(dry)🔍"
         else -> eventType.name.removePrefix("PUMP_STATION_")

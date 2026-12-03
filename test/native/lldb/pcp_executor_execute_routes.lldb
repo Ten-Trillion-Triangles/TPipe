@@ -1,0 +1,13 @@
+# LLDB coverage for PCP executor execution and Python validation routes.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(StdioExecutor_executeJson|HttpExecutor_executeJson|PythonExecutor_executeJson|KotlinExecutor_executeJson|JavaScriptExecutor_executeJson|PythonSecurityManager_validateRequestJson|Tuner_runJson)$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+
+# Expected result: all 7 executor routes below are exported and exercised by the
+# fixture, so 7 resolve and 7 are hit.
+script target=lldb.debugger.GetSelectedTarget(); locations=[bp.GetLocationAtIndex(i) for bp in target.breakpoint_iter() for i in range(bp.GetNumLocations())]; resolved=[location for location in locations if location.IsResolved()]; hit=[location for location in resolved if location.GetHitCount()>0]; coverage_ok=(len(resolved)==7 and len(hit)==7); print("PCP executor execute-route ABI coverage: resolved=%d/7, hit=%d/7" % (len(resolved), len(hit)))
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

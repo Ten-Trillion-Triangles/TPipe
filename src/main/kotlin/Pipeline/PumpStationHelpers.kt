@@ -6,8 +6,6 @@ import com.TTT.Debug.PipeTracer
 import com.TTT.Debug.TraceEvent
 import com.TTT.Debug.TraceEventType
 import com.TTT.Debug.TracePhase
-import com.TTT.Enums.PumpStationGoalHistorySource
-import com.TTT.Enums.PumpStationHistoryTransport
 import com.TTT.Enums.PumpStationLatestContentPosition
 import com.TTT.Pipe.BinaryContent
 import com.TTT.Pipe.MultimodalContent
@@ -194,6 +192,16 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             baseMetadata["op"] = event.op
             baseMetadata["targetPathName"] = event.targetPathName ?: ""
             baseMetadata["success"] = event.success
+        }
+
+        is SuperPathVisibilityChanged ->
+        {
+            eventType = TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED
+            baseMetadata["superPathName"] = event.superPathName
+            baseMetadata["visiblePathNames"] = event.visiblePathNames
+            baseMetadata["hiddenPathNames"] = event.hiddenPathNames
+            baseMetadata["newlyShown"] = event.newlyShown
+            baseMetadata["newlyHidden"] = event.newlyHidden
         }
 
         is InterruptOverflowDropped ->
@@ -418,6 +426,16 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             baseMetadata["loreBookActive"] = event.result.loreBookActive
             baseMetadata["summaryActive"] = event.result.summaryActive
         }
+        is MemoryWriteEvaluated ->
+        {
+            eventType = TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED
+            baseMetadata["kind"] = event.kind.name
+            baseMetadata["approved"] = event.approved
+            baseMetadata["updateCount"] = event.updateCount
+            baseMetadata["deletionCount"] = event.deletionCount
+            baseMetadata["summaryLength"] = event.summaryLength
+            if (event.reason.isNotEmpty()) baseMetadata["reason"] = event.reason
+        }
         is StashCreated ->
         {
             eventType = TraceEventType.PUMP_STATION_STASH_CREATED
@@ -530,6 +548,42 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             eventType = TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED
             baseMetadata["agentName"] = event.agentName
         }
+        is ForceApplied ->
+        {
+            eventType = TraceEventType.PUMP_STATION_FORCE_APPLIED
+            baseMetadata["target"] = event.target.name
+            baseMetadata["source"] = event.source
+        }
+        is ForceSkipped ->
+        {
+            eventType = TraceEventType.PUMP_STATION_FORCE_SKIPPED
+            baseMetadata["target"] = event.target.name
+            baseMetadata["reason"] = event.reason
+        }
+        is GatewayEvaluated ->
+        {
+            eventType = TraceEventType.PUMP_STATION_GATEWAY_EVALUATED
+            baseMetadata["gatewayName"] = event.gatewayName
+            baseMetadata["stageName"] = event.stageName ?: ""
+            baseMetadata["complete"] = event.complete
+            baseMetadata["reason"] = event.reason
+            baseMetadata["instruction"] = event.instruction
+            baseMetadata["parseFailed"] = event.parseFailed
+        }
+        is GatewayStageAdvanced ->
+        {
+            eventType = TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED
+            baseMetadata["fromStage"] = event.fromStage ?: ""
+            baseMetadata["toStage"] = event.toStage ?: ""
+            baseMetadata["applied"] = event.applied.joinToString(", ")
+            baseMetadata["failed"] = event.failed.joinToString(", ")
+        }
+        is GatewaySkipped ->
+        {
+            eventType = TraceEventType.PUMP_STATION_GATEWAY_SKIPPED
+            baseMetadata["gatewayName"] = event.gatewayName
+            baseMetadata["reason"] = event.reason
+        }
         is AsyncTurnAppended ->
         {
             eventType = TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED
@@ -624,6 +678,8 @@ internal fun mapPumpStationPhaseToTracePhase(phase: PumpStationPhase): TracePhas
     PumpStationPhase.PathValidation -> TracePhase.VALIDATION
     PumpStationPhase.Intervention -> TracePhase.EXECUTION
     PumpStationPhase.ForegroundAgents -> TracePhase.AGENT_COMMUNICATION
+    PumpStationPhase.BackgroundAgents -> TracePhase.AGENT_COMMUNICATION
+    PumpStationPhase.Gateway -> TracePhase.AGENT_COMMUNICATION
     PumpStationPhase.MemoryUpdate -> TracePhase.CONTEXT_PREPARATION
     PumpStationPhase.Compaction -> TracePhase.CONTEXT_PREPARATION
     PumpStationPhase.SafePrune -> TracePhase.CONTEXT_PREPARATION
@@ -931,17 +987,21 @@ internal fun PumpStation.buildDispatchFooter(): String = DEFAULT_DISPATCH_FOOTER
 
 /**
  * Build the MultimodalContent for the judge/dispatch shared input.
- *
- * @param history History source to expose to the agent.
- * @return Content assembled according to the configured history transport.
+ * - text: turnSummary (if any) + role-specific question
+ * - context.converseHistory: turnHistory (curated, agent-facing)
+ * - context.loreBookKeys: current lorebook
+ * - miniBank: current
+ * - metadata: taskState, phase, turnIndex, etc.
  */
-internal fun PumpStation.buildTurnContent(history: ConverseHistory = turnHistory): MultimodalContent
+internal fun PumpStation.buildTurnContent(): MultimodalContent = buildTurnContent(turnHistory)
+
+internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalContent
 {
     val transportedHistory = when(historyTransportInternal)
     {
-        PumpStationHistoryTransport.ContextOnly,
-        PumpStationHistoryTransport.TextAndContext -> history
-        PumpStationHistoryTransport.TextOnly -> ConverseHistory()
+        com.TTT.Enums.PumpStationHistoryTransport.ContextOnly,
+        com.TTT.Enums.PumpStationHistoryTransport.TextAndContext -> history
+        com.TTT.Enums.PumpStationHistoryTransport.TextOnly -> ConverseHistory()
     }
     val newContext = contextWindow.copy().apply {
         loreBookKeys = contextWindow.loreBookKeys.toMutableMap()
@@ -969,12 +1029,96 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory = turnHistory
 }
 
 /**
- * Build the user-message text for a turn using the selected history transport.
+ * Build dispatch input with optional latest-output placement and deduplication.
  *
- * @param history History source to serialize when text transport is enabled.
- * @return Provider-facing user-message text.
+ * @return Dispatch content assembled from the configured prompt controls.
  */
-internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory = turnHistory): String
+internal fun PumpStation.buildDispatchContent(): MultimodalContent
+{
+    val baseContent = buildTurnContent()
+    val latestText = taskState.latestContent?.text.orEmpty()
+
+    if(!latestContentInjectionEnabledInternal || latestText.isBlank())
+    {
+        return baseContent
+    }
+
+    if(deduplicateLatestContentAgainstHistoryInternal &&
+        turnHistory.history.any { it.content.text == latestText })
+    {
+        return baseContent
+    }
+
+    val latestBlock = "[LATEST PRIOR AGENT OUTPUT]\n$latestText\n[/LATEST PRIOR AGENT OUTPUT]"
+    val updatedText = insertBlockAroundHistory(baseContent.text, latestBlock, latestContentPositionInternal)
+
+    return baseContent.copy(text = updatedText)
+}
+
+/**
+ * Insert [block] into [text] at [position], relative to the conversation-history markers.
+ *
+ * Shared by the dispatch latest-output block and the gateway's injectable instruction so both
+ * use identical marker handling and identical fallback when the markers are absent.
+ *
+ * @param text The assembled message text.
+ * @param block The block to insert.
+ * @param position Where the block lands relative to the history markers.
+ * @return The text with the block inserted.
+ */
+internal fun insertBlockAroundHistory(
+    text: String,
+    block: String,
+    position: PumpStationLatestContentPosition
+): String
+{
+    val historyMarker = "[CONVERSATION HISTORY]"
+    val historyEndMarker = "[/CONVERSATION HISTORY]"
+    val historyStart = text.indexOf(historyMarker)
+    val historyEnd = if(historyStart >= 0) text.indexOf(historyEndMarker, historyStart) else -1
+
+    return when(position)
+    {
+        PumpStationLatestContentPosition.Prefix -> "$block\n\n$text"
+
+        PumpStationLatestContentPosition.BeforeHistory ->
+            if(historyStart >= 0) text.substring(0, historyStart) + block + "\n\n" + text.substring(historyStart)
+            else text + "\n\n" + block
+
+        PumpStationLatestContentPosition.AfterHistory ->
+            if(historyEnd >= 0)
+            {
+                val insertionPoint = historyEnd + historyEndMarker.length
+                text.substring(0, insertionPoint) + "\n\n" + block + text.substring(insertionPoint)
+            }
+
+            else text + "\n\n" + block
+
+        PumpStationLatestContentPosition.Suffix -> text + "\n\n" + block
+    }
+}
+
+/**
+ * Collect gateway requests carried by [content] into the station's request registry.
+ *
+ * Called at each point where externally-authored content enters the harness: the station's
+ * own input, path results, and DITL hook results.
+ *
+ * @param content The content to inspect.
+ */
+internal fun PumpStation.collectGatewayRequests(content: MultimodalContent?)
+{
+    content?.gatewayRequests?.forEach { gatewayService.request(it) }
+}
+
+/**
+ * Build the user-message text for a turn. The system prompt carries
+ * personality/systemTask/userGuidelines/entryUserPrompt; the user message
+ * just carries the conversational content.
+ */
+internal fun PumpStation.buildUserMessageForTurn(): String = buildUserMessageForTurn(turnHistory)
+
+internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory): String
 {
     val originalInputPrefix = taskState.originalInput?.text.orEmpty().let { if(it.isNotBlank()) "$it\n\n" else "" }
     val summaryPrefix = if(turnSummary.isNotBlank()) "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n" else ""
@@ -985,7 +1129,19 @@ internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory = turn
         PumpStationPhase.GoalValidation -> "Verify the work was done."
         else -> ""
     }
-    val historyBlock = if(historyTransportInternal != PumpStationHistoryTransport.ContextOnly && history.history.isNotEmpty())
+    // Embed the conversation history into the user message text so downstream
+    // pipes (which read only content.text) actually receive it. Without this,
+    // [com.TTT.Pipe.Pipe.generateContent]'s default implementation drops
+    // [MultimodalContent.context.converseHistory] on the floor — the system
+    // prompt claims "The conversation history below shows every turn" but the
+    // turn history never reaches the LLM.
+    //
+    // The serialized form matches [com.TTT.Pipe.Pipe.serializeConverseHistory]
+    // which the rest of the codebase uses for embedded-history payloads (see
+    // Pipe.kt:2091, 5479, 5726). Empty history is skipped to keep the
+    // no-history case identical to the previous behavior.
+    val historyBlock = if(historyTransportInternal != com.TTT.Enums.PumpStationHistoryTransport.ContextOnly &&
+        history.history.isNotEmpty())
     {
         "\n\n[CONVERSATION HISTORY]\n" + serializeConverseHistory(history) + "\n[/CONVERSATION HISTORY]"
     }
@@ -994,68 +1150,19 @@ internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory = turn
 }
 
 /**
- * Build dispatch input with optional latest-output placement and deduplication.
+ * Build the goal-agent content using the configured history source and transport.
  *
- * @return Dispatch content assembled from the configured prompt controls.
+ * @return Goal-validation content assembled with the selected history.
  */
-internal fun PumpStation.buildDispatchContent(): MultimodalContent
-{
-    val baseContent = buildTurnContent()
-    val latestText = taskState.latestContent?.text.orEmpty()
-
-    if(!latestContentInjectionEnabledInternal || latestText.isBlank()) return baseContent
-    if(deduplicateLatestContentAgainstHistoryInternal && turnHistory.history.any { it.content.text == latestText }) return baseContent
-
-    val latestBlock = "[LATEST PRIOR AGENT OUTPUT]\n$latestText\n[/LATEST PRIOR AGENT OUTPUT]"
-    val historyMarker = "[CONVERSATION HISTORY]"
-    val historyEndMarker = "[/CONVERSATION HISTORY]"
-    val historyStart = baseContent.text.indexOf(historyMarker)
-    val historyEnd = if(historyStart >= 0) baseContent.text.indexOf(historyEndMarker, historyStart) else -1
-
-    val updatedText = when(latestContentPositionInternal)
-    {
-        PumpStationLatestContentPosition.Prefix -> "$latestBlock\n\n${baseContent.text}"
-
-        PumpStationLatestContentPosition.BeforeHistory ->
-            if(historyStart >= 0) baseContent.text.substring(0, historyStart) + latestBlock + "\n\n" + baseContent.text.substring(historyStart)
-            else baseContent.text + "\n\n" + latestBlock
-
-        PumpStationLatestContentPosition.AfterHistory ->
-            if(historyEnd >= 0)
-            {
-                val insertionPoint = historyEnd + historyEndMarker.length
-                baseContent.text.substring(0, insertionPoint) + "\n\n" + latestBlock + baseContent.text.substring(insertionPoint)
-            }
-
-            else baseContent.text + "\n\n" + latestBlock
-        PumpStationLatestContentPosition.Suffix -> baseContent.text + "\n\n" + latestBlock
-    }
-
-    return baseContent.copy(text = updatedText)
-}
+internal fun PumpStation.buildGoalContent(): MultimodalContent = buildGoalContent(goalHistoryForValidation())
 
 /**
- * Resolve the history selected for goal validation.
+ * Build the goal-agent content using an explicit history snapshot.
  *
- * @return The curated or full retained history selected by the station.
+ * @param history Explicit history override used by the no-goal post-goal path.
+ * @return Goal-validation content assembled with [history].
  */
-private fun PumpStation.goalHistoryForValidation(): ConverseHistory
-{
-    return when(goalHistorySourceInternal)
-    {
-        PumpStationGoalHistorySource.Curated -> turnHistory
-        PumpStationGoalHistorySource.Full -> rawTurnHistory
-    }
-}
-
-/**
- * Build the MultimodalContent for goal validation.
- *
- * @param history Explicit history override used by the no-goal post-goal path
- * to preserve its existing raw-history contract.
- * @return Goal-validation content using the selected history and transport.
- */
-internal fun PumpStation.buildGoalContent(history: ConverseHistory = goalHistoryForValidation()): MultimodalContent
+internal fun PumpStation.buildGoalContent(history: ConverseHistory): MultimodalContent
 {
     val base = buildTurnContent(history)
     base.metadata["judgeVerdict"] = "isComplete=true"
@@ -1063,17 +1170,19 @@ internal fun PumpStation.buildGoalContent(history: ConverseHistory = goalHistory
     return base
 }
 
+/** Select the retained history configured for goal validation. */
+private fun PumpStation.goalHistoryForValidation(): ConverseHistory
+{
+    return when(goalHistorySourceInternal)
+    {
+        com.TTT.Enums.PumpStationGoalHistorySource.Curated -> turnHistory
+        com.TTT.Enums.PumpStationGoalHistorySource.Full -> rawTurnHistory
+    }
+}
+
 /**
- * Build the MultimodalContent for the post-goal hook. The post-goal surface
- * receives the harness's pruned [turnHistory] (the same view judge/dispatch see),
- * not the goal agent's output. Output becomes the harness's final deliverable
- * on pass via [runFinalizationPhase].
- *
- * Differs from [buildGoalContent] in that [converseHistory] stays on the
- * pruned [turnHistory] rather than overwriting it with [rawTurnHistory].
- * [buildGoalContent] uses the raw event log because the goal agent's job
- * is deep compliance verification; the post-goal surface sees the same
- * view judge/dispatch see.
+ * Build pruned-history input for the post-goal hook after goal validation passes.
+ * Mirrors [buildTurnContent] with `postGoalInputShape = "prunedHistory"` metadata.
  */
 internal fun PumpStation.buildPrunedHistoryContent(): MultimodalContent
 {

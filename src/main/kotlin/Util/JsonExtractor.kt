@@ -2,7 +2,11 @@ package com.TTT.Util
 
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.modules.EmptySerializersModule
+import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlin.reflect.KClass
 
 /**
  * Extracts all distinct JSON objects and arrays from a given string and converts them to JsonElement objects.
@@ -317,6 +321,80 @@ inline fun <reified T> deserializeFirstMatch(jsonElements: List<JsonElement>): T
     return null
 }
 
+/** Serializer-backed equivalent used when the native ABI supplies a runtime class. */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun <T> deserializeFirstMatchWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    jsonElements: List<JsonElement>,
+    serializersModule: SerializersModule = EmptySerializersModule(),
+): T?
+{
+    val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        isLenient = true
+        encodeDefaults = false
+        explicitNulls = false
+        coerceInputValues = true
+        allowSpecialFloatingPointValues = true
+        allowStructuredMapKeys = true
+        useArrayPolymorphism = false
+        useAlternativeNames = true
+        allowTrailingComma = true
+        allowComments = true
+        decodeEnumsCaseInsensitive = true
+        this.serializersModule = serializersModule
+    }
+
+    jsonElements.forEach { element ->
+        try {
+            val jsonString = json.encodeToString(JsonElement.serializer(), element)
+            return json.decodeFromString(serializer, jsonString)
+        }
+
+        catch(_: Exception)
+        {
+            if(element is kotlinx.serialization.json.JsonArray && element.isNotEmpty())
+            {
+                try {
+                    val first = json.encodeToString(JsonElement.serializer(), element[0])
+                    return json.decodeFromString(serializer, first)
+                }
+
+                catch(_: Exception) { }
+            }
+
+            try {
+                val jsonString = json.encodeToString(JsonElement.serializer(), element)
+                return com.TTT.Util.deserializeWithSerializer(
+                    serializer,
+                    kClass,
+                    jsonString,
+                    serializersModule = serializersModule,
+                )
+            }
+
+            catch(_: Exception) { }
+        }
+    }
+
+    return null
+}
+
+/** Extract and deserialize JSON with the original extractor ordering and fallback behavior. */
+internal fun <T> extractJsonWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    input: String,
+    serializersModule: SerializersModule = EmptySerializersModule(),
+): T? = deserializeFirstMatchWithSerializer(
+    serializer,
+    kClass,
+    extractAllJsonObjects(input),
+    serializersModule,
+)
+
 /**
  * Extracts all text from a string that exists outside of JSON objects and arrays.
  * This is useful for truncating non-JSON content while preserving JSON structures intact.
@@ -379,4 +457,3 @@ inline fun <reified T> extractJson(input: String): T?
     val jsonElements = extractAllJsonObjects(input)
     return deserializeFirstMatch<T>(jsonElements)
 }
-

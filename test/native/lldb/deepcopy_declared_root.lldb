@@ -1,0 +1,14 @@
+# LLDB replay for declared-root JVM deepCopy semantics and handle ownership.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(Util_deepCopyHandleAs|TokenBudgetSettings_(create|setMaxTokens|getMaxTokens|setLoreBookTokenAccounting|getLoreBookTokenAccounting|release))$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); locations=[bp.GetLocationAtIndex(i) for bp in target.breakpoint_iter() for i in range(bp.GetNumLocations())]; hits=[loc.GetHitCount() for loc in locations]; exit_status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; print("Declared-root deepCopy LLDB coverage: %d resolved, %d hit, %d total hits; inferior exit=%d" % (len(locations), sum(value>0 for value in hits), sum(hits), exit_status)); ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(exit_status), result)
+# Expected result: the fixture calls all seven regex alternatives, so seven
+# locations resolve and all seven are hit. Coverage was previously printed but
+# never gated, so a missing export could not fail this run.
+script resolved_count=sum(1 for location in locations if location.IsResolved()); hit_count=sum(1 for value in hits if value>0); coverage_ok=(resolved_count==7 and hit_count==7); print("Declared-root deepCopy ABI coverage gate: resolved=%d/7, hit=%d/7" % (resolved_count, hit_count))
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

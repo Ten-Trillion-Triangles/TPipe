@@ -4,10 +4,13 @@ import com.TTT.Context.ConverseData
 import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ContextWindow
 import com.TTT.Context.MiniBank
-import com.TTT.Config.TPipeConfig
 import com.TTT.Debug.TraceConfig
 import com.TTT.Debug.TraceDetailLevel
 import com.TTT.Debug.TraceFormat
+import com.TTT.Enums.PumpStationForceTarget
+import com.TTT.Enums.PumpStationGatewayHistorySource
+import com.TTT.Enums.PumpStationGatewayPromptPlacement
+import com.TTT.Enums.PumpStationGatewaySetting
 import com.TTT.Enums.PumpStationGoalHistorySource
 import com.TTT.Enums.PumpStationHistoryTransport
 import com.TTT.Enums.PumpStationLatestContentPosition
@@ -101,8 +104,24 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      */
     var waitConfiguration: PumpStationWaitConfiguration? = null
 
+    /**
+     * Force configuration captured from the `forcePolicy { }` DSL block. The declared
+     * targets are armed as one-shot forces on the built station at construction time.
+     * Null when the user did not configure any force flags.
+     */
+    var forceConfiguration: PumpStationForceConfiguration? = null
+
     /** Optional stable implementation guidance for the station control agents. */
     var implementationPlan: String? = null
+
+    /** Optional ContextBank todo-list page key for dispatch prompt injection. */
+    var todoPageKey: String? = null
+
+    /** Placement target for automatic todo-list injection; defaults to a prefix-cache-safe target. */
+    var todoInjectionPoint: com.TTT.Enums.TodoInjectionPoint = com.TTT.Enums.TodoInjectionPoint.AfterUserPromptWithConverse
+
+    /** Optional custom instructions accompanying injected todo lists. */
+    var todoListInstructions: String = ""
 
 //=========================================Agent Assignments=========================================================
 
@@ -271,6 +290,17 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      */
     internal val harnessAgentSlots: MutableList<HarnessAgentSlot> = mutableListOf()
 
+    /**
+     * The named gateways registered through [gateway]. Carried forward when a path block
+     * promotes the builder, so a gateway declared before the first path survives.
+     */
+    internal val gatewayConfigs: MutableList<PumpStationGatewayConfig> = mutableListOf()
+
+    /**
+     * The ordered gateway stage sequence registered through [gatewayStage].
+     */
+    internal val gatewayStageDefinitions: MutableList<PumpStationGatewayStage> = mutableListOf()
+
 //=========================================Configuration============================================================
 
     /**
@@ -298,8 +328,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var entryUserPrompt: String = ""
 
     /**
-     * Maximum harness turns before forced exit. Delegating alias for
-     * [maxTurns]; the harness loop reads the canonical [maxTurns] field,
+     * Maximum harness turns before forced exit (`<= 0` disables the cap for unlimited turns).
+     * Delegating alias for [maxTurns]; the harness loop reads the canonical [maxTurns] field,
      * so writing this var has the same effect as writing [maxTurns].
      * Kept as a top-level DSL var so existing pumpStation blocks using
      * `maxHarnessTurns = N` continue to work.
@@ -314,8 +344,9 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      * where the dispatch agent (or any code holding a [PumpStation] reference) has called
      * [PumpStation.requestJudgeNextTurn].
      *
-     * Trade-off: in `FlagTriggered` mode, [maxTurns] is the only safety net if the dispatch
-     * never signals - set it conservatively.
+     * Trade-off: in `FlagTriggered` mode, [maxTurns] is the only turn-count safety net if the dispatch
+     * never signals - set it conservatively, or pair unlimited turns (`<= 0`) with a [KillSwitch]
+     * and reliable exit path.
      */
     var judgeRunMode: PumpStationJudgeRunMode = PumpStationJudgeRunMode.Always
 
@@ -510,7 +541,9 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      * [com.TTT.Pipeline.PumpStationLoop.runHarnessLoop] reads the corresponding
      * [PumpStation.maxTurnsInternal] and terminates with
      * [PumpStationError.MaxTurnsExceeded] / [PumpStationExitReason.MaxTurnsHit]
-     * when the cap is hit. [maxHarnessTurns] is a delegating alias for symmetry.
+     * when `maxTurns > 0` and the cap is hit. Passing `<= 0` (e.g., `0`) disables
+     * the turn cap (unlimited turns; pair with a [KillSwitch] and exit signal).
+     * [maxHarnessTurns] is a delegating alias for symmetry.
      */
     var maxTurns: Int = 50
 
@@ -571,11 +604,6 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var maxRepairPromptTokens: Int = 500
 
     /**
-     * Failure recovery policy for common failure modes.
-     */
-    var failurePolicy: PumpStationFailurePolicy = PumpStationFailurePolicy()
-
-    /**
      * If true, throw error and exit PumpStation when dispatch agent generates invalid JSON
      * for a path request. This property delegates to [failurePolicy] so the DSL
      * and runtime share one authoritative value.
@@ -592,21 +620,20 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      */
     var requirePathSelectionRationale: Boolean = true
 
-    /**
-     * Whether raw rejected dispatch output may appear in durable turn-history
-     * recovery notices supplied to future agents.
-     */
+    /** Whether raw rejected output appears in future-agent turn-history notices. */
     var retainRejectedDispatchOutputInTurnHistory: Boolean
         get() = failurePolicy.retainRejectedDispatchOutputInTurnHistory
         set(value) { failurePolicy.retainRejectedDispatchOutputInTurnHistory = value }
 
-    /**
-     * Whether raw rejected dispatch output is echoed in the immediate repair
-     * prompt sent back to the dispatch agent.
-     */
+    /** Whether raw rejected output is included in the immediate repair prompt. */
     var includeRejectedDispatchOutputInRepairPrompt: Boolean
         get() = failurePolicy.includeRejectedDispatchOutputInRepairPrompt
         set(value) { failurePolicy.includeRejectedDispatchOutputInRepairPrompt = value }
+
+    /**
+     * Failure recovery policy for common failure modes.
+     */
+    var failurePolicy: PumpStationFailurePolicy = PumpStationFailurePolicy()
 
 //=========================================Loop Guards==============================================================
 
@@ -784,6 +811,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var postMemoryFunction: (suspend (MultimodalContent, PumpStation) -> MultimodalContent)? = null
 
     /**
+     * DITL function that fires immediately before a memory agent's output is written to
+     * persistent memory. Return the write to apply (possibly modified) or null to reject it.
+     */
+    var preMemoryFunction: (suspend (proposal: MemoryWriteProposal, PumpStation) -> MemoryWriteProposal?)? = null
+
+    /**
      * DITL function that fires when a memory blowout has been detected.
      * Allows developer intervention before compaction triggers.
      */
@@ -819,6 +852,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      */
     var postGoalFunction: (suspend (MultimodalContent, PumpStation) -> MultimodalContent)? = null
 
+    /**
+     * DITL message hook invoked via [P2PInterface.sendMessage] to allow external applications
+     * to send commands, signals, or adjustments into this PumpStation harness.
+     */
+    var messageFunction: (suspend (message: Any, harness: PumpStation) -> Any?)? = null
+
 //=========================================Nested Blocks Storage====================================================
 
     internal val pathObjects: MutableMap<String, PathObject> = mutableMapOf()
@@ -847,13 +886,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         promptBlock.block()
     }
 
-    /**
-     * Configure stable implementation guidance for judge, dispatch, and goal agents.
-     * Blank values clear the plan.
-     *
-     * @param plan Implementation guidance, or null to clear it.
-     * @return This builder for method chaining.
-     */
+    /** Configure stable implementation guidance for judge, dispatch, and goal agents. */
     fun implementationPlan(plan: String?): PumpStationBuilder<S>
     {
         val targetBuilder = resolveActiveBuilder()
@@ -1042,6 +1075,33 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     }
 
     /**
+     * Configure force flags. Inside the block, declare the harness subsystems that
+     * must be force-activated when the station starts. Each entry is armed once at
+     * construction time and fires at the first gate that evaluates it, even when the
+     * subsystem's own interval or threshold would otherwise skip it.
+     *
+     * Example:
+     * ```
+     * pumpStation {
+     *     forcePolicy {
+     *         force(PumpStationForceTarget.Compaction)
+     *     }
+     * }
+     * ```
+     */
+    fun forcePolicy(block: PumpStationForcePolicyBuilder.() -> Unit): PumpStationBuilder<S>
+    {
+        val targetBuilder = resolveActiveBuilder()
+        require(targetBuilder.forceConfiguration == null) {
+            "forcePolicy { } has already been configured for this PumpStation DSL."
+        }
+        val builder = PumpStationForcePolicyBuilder()
+        builder.block()
+        targetBuilder.forceConfiguration = builder.build()
+        return this
+    }
+
+    /**
      * Configure compaction for the harness. The captured configuration is applied
      * to the built station via [build] so the per-attempt orchestrator picks up
      * the developer-chosen strategy, fan-out mode, retry budget, chunk budget, and
@@ -1083,6 +1143,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     fun harnessAgent(
         agent: P2PInterface,
         concurrency: PumpStationConcurrencyMode = PumpStationConcurrencyMode.Blocking,
+        name: String? = null,
+        enabled: Boolean = true,
         block: (HarnessAgentSlotDsl.() -> Unit) = {}
     ): PumpStationBuilder<S>
     {
@@ -1090,7 +1152,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         val dsl = HarnessAgentSlotDsl()
         dsl.block()
         targetBuilder.harnessAgentSlots.add(
-            HarnessAgentSlot(agent = agent, concurrency = concurrency, builderFunction = null)
+            HarnessAgentSlot(agent = agent, concurrency = concurrency, builderFunction = null, name = name, enabled = enabled)
         )
         return this
     }
@@ -1101,6 +1163,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     fun harnessAgentBuilder(
         fn: suspend (PumpStation) -> P2PInterface,
         concurrency: PumpStationConcurrencyMode = PumpStationConcurrencyMode.Async,
+        name: String? = null,
+        enabled: Boolean = true,
         block: (HarnessAgentSlotDsl.() -> Unit) = {}
     ): PumpStationBuilder<S>
     {
@@ -1108,8 +1172,47 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         val dsl = HarnessAgentSlotDsl()
         dsl.block()
         targetBuilder.harnessAgentSlots.add(
-            HarnessAgentSlot(agent = null, concurrency = concurrency, builderFunction = fn)
+            HarnessAgentSlot(agent = null, concurrency = concurrency, builderFunction = fn, name = name, enabled = enabled)
         )
+        return this
+    }
+
+    /**
+     * Register a named gateway agent.
+     *
+     * The gateway is a gate that evaluates whether a step of the task has been completed.
+     * It can be invoked by a flag on a content object, a direct signal to the station, or
+     * a magic contract in the dispatch agent's output.
+     *
+     * @param name The gateway name. Stage definitions and request carriers refer to it.
+     * @param block The gateway configuration block.
+     * @return This builder for chaining.
+     */
+    fun gateway(name: String, block: GatewayBlock.() -> Unit): PumpStationBuilder<S>
+    {
+        val targetBuilder = resolveActiveBuilder()
+        val dsl = GatewayBlock()
+        dsl.block()
+        targetBuilder.gatewayConfigs.add(dsl.toConfig(name))
+        return this
+    }
+
+    /**
+     * Register a stage in the ordered gateway stage sequence.
+     *
+     * A stage becomes active when the previous stage's gate is met. Its reconfiguration
+     * runs at that moment, so the harness is laid out for the work that comes next.
+     *
+     * @param name The stage name. Surfaced in events and traces.
+     * @param block The stage configuration block.
+     * @return This builder for chaining.
+     */
+    fun gatewayStage(name: String, block: GatewayStageBlock.() -> Unit): PumpStationBuilder<S>
+    {
+        val targetBuilder = resolveActiveBuilder()
+        val dsl = GatewayStageBlock()
+        dsl.block()
+        targetBuilder.gatewayStageDefinitions.add(dsl.toStage(name))
         return this
     }
 
@@ -1166,7 +1269,11 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         steeringConfiguration = source.steeringConfiguration
         interruptConfiguration = source.interruptConfiguration
         waitConfiguration = source.waitConfiguration
+        forceConfiguration = source.forceConfiguration
         implementationPlan = source.implementationPlan
+        todoPageKey = source.todoPageKey
+        todoInjectionPoint = source.todoInjectionPoint
+        todoListInstructions = source.todoListInstructions
         judgeAgent = source.judgeAgent
         dispatchAgent = source.dispatchAgent
         interventionAgent = source.interventionAgent
@@ -1174,12 +1281,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         summaryAgent = source.summaryAgent
         goalAgent = source.goalAgent
         postGoalAgent = source.postGoalAgent
+        postGoalFunction = source.postGoalFunction
         preInitAgent = source.preInitAgent
         pathSafetyAgent = source.pathSafetyAgent
         healthAgent = source.healthAgent
         judgeAgentBuilderFunction = source.judgeAgentBuilderFunction
         dispatchAgentBuilderFunction = source.dispatchAgentBuilderFunction
-        postGoalFunction = source.postGoalFunction
         interventionAgentBuilderFunction = source.interventionAgentBuilderFunction
         lorebookAgentBuilderFunction = source.lorebookAgentBuilderFunction
         summaryAgentBuilderFunction = source.summaryAgentBuilderFunction
@@ -1229,6 +1336,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         judgeJsonContractEnabled = source.judgeJsonContractEnabled
         pathSafetyJsonContractEnabled = source.pathSafetyJsonContractEnabled
         reservePaths.putAll(source.reservePaths)
+        gatewayConfigs.addAll(source.gatewayConfigs)
+        gatewayStageDefinitions.addAll(source.gatewayStageDefinitions)
         externalContextProvider = source.externalContextProvider
         pausePhases.addAll(source.pausePhases)
         judgeSystemPrompt = source.judgeSystemPrompt
@@ -1264,9 +1373,11 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         pathValidationFunction = source.pathValidationFunction
         pathTransformationFunction = source.pathTransformationFunction
         postMemoryFunction = source.postMemoryFunction
+        preMemoryFunction = source.preMemoryFunction
         preCompactionFunction = source.preCompactionFunction
         postCompactionFunction = source.postCompactionFunction
         onContextTruncated = source.onContextTruncated
+        messageFunction = source.messageFunction
         pathObjects.putAll(source.pathObjects)
         dispatcherRules.addAll(source.dispatcherRules)
         return this
@@ -1324,6 +1435,17 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             station.setWaitDefaultTimeoutMs(cfg.defaultTimeoutMs)
         }
 
+        // Force flags - armed through the public fluent API so the DSL round-trips
+        // with the public surface.
+        forceConfiguration?.let { cfg ->
+            cfg.initialForces.forEach { station.force(it) }
+        }
+
+        // Gateway system - applied through the public fluent API so the DSL round-trips
+        // with the public surface.
+        gatewayConfigs.forEach { station.setGateway(it) }
+        station.setGatewayStages(gatewayStageDefinitions.toList())
+
         // Apply all configuration to the station using the public fluent setters.
         station
             .setJudgeAgent(judgeAgent as? Pipeline)
@@ -1367,6 +1489,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setLorebookSystemPrompt(lorebookSystemPrompt)
             .setGoalSystemPrompt(goalSystemPrompt)
             .setImplementationPlan(implementationPlan)
+            .setTodoInjectionPoint(todoInjectionPoint)
+            .also { station ->
+                if(todoListInstructions.isNotBlank()) station.setTodoListInstructions(todoListInstructions)
+                val key = todoPageKey
+                if(!key.isNullOrBlank()) station.setTodoListPageKey(key)
+            }
 
         // Event observer
         eventObserver?.let { station.setEventObserver(it) }
@@ -1382,11 +1510,11 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         {
             if (slot.builderFunction != null)
             {
-                station.addHarnessAgentBuilder(slot.builderFunction!!, slot.concurrency)
+                station.addHarnessAgentBuilder(slot.builderFunction!!, slot.concurrency, slot.name, slot.enabled)
             }
             else if (slot.agent != null)
             {
-                station.addHarnessAgent(slot.agent!!, slot.concurrency)
+                station.addHarnessAgent(slot.agent!!, slot.concurrency, slot.name, slot.enabled)
             }
         }
 
@@ -1477,10 +1605,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setPathValidationFunction(pathValidationFunction)
             .setPathTransformationFunction(pathTransformationFunction)
             .setPostMemoryFunction(postMemoryFunction)
+            .setPreMemoryFunction(preMemoryFunction)
             .setPreCompactionFunction(preCompactionFunction)
             .setPostCompactionFunction(postCompactionFunction)
             .setPostJudgeFunction(postJudgeFunction)
             .setOnContextTruncated(onContextTruncated)
+            .setMessageFunction(messageFunction)
 
         // Compaction configuration - applied before path registration so the
         // per-path settings see the configured values on the first addPath call.
@@ -1828,6 +1958,16 @@ class PathBuilder(internal val pathName: String)
     }
 
     /**
+     * Sets the DITL message hook invoked when [PathObject.sendMessage] is called on this path.
+     *
+     * @param func The message hook, or `null` to clear the binding.
+     */
+    fun setMessageFunction(func: (suspend (message: Any, path: PathObject) -> Any?)?)
+    {
+        pathObject.setMessageFunction(func)
+    }
+
+    /**
      * Build and return the configured [PathObject]. Idempotent — safe to call multiple times.
      */
     fun build(): PathObject = pathObject
@@ -1966,6 +2106,16 @@ class PathBlock(private val pathName: String, private val builder: PumpStationBu
     }
 
     /**
+     * Sets the DITL message hook invoked when [PathObject.sendMessage] is called on this path.
+     *
+     * @param func The message hook, or `null` to clear the binding.
+     */
+    fun setMessageFunction(func: (suspend (message: Any, path: PathObject) -> Any?)?)
+    {
+        pathObject.setMessageFunction(func)
+    }
+
+    /**
      * Build and add this path to the parent builder.
      */
     fun build(): PathObject {
@@ -2035,6 +2185,16 @@ class ReservePathBlock(private val pathName: String, private val builder: PumpSt
     fun revealWhen(predicate: (PumpStationTaskState, MutableMap<String, Any>) -> Boolean)
     {
         pathObject.revealWhen = predicate
+    }
+
+    /**
+     * Sets the DITL message hook invoked when [PathObject.sendMessage] is called on this reserve path.
+     *
+     * @param func The message hook, or `null` to clear the binding.
+     */
+    fun setMessageFunction(func: (suspend (message: Any, path: PathObject) -> Any?)?)
+    {
+        pathObject.setMessageFunction(func)
     }
 
     /**
@@ -2110,6 +2270,50 @@ class SuperPathBlock(private val pathName: String, private val builder: PumpStat
         set(value) { superPath.dispatchHint = value }
 
     /**
+     * When true, hidden contained paths are treated identically to unknown paths in LLM-facing
+     * replies while traces still record `op = "denied"`.
+     */
+    var stealthHiddenPaths: Boolean
+        get() = superPath.stealthHiddenPaths
+        set(value) { superPath.stealthHiddenPaths = value }
+
+    /**
+     * When true, [PumpStation] appends a tail-only harness notice to `turnHistory` whenever the
+     * visible contained path set changes between turns.
+     */
+    var notifyOnVisibilityChange: Boolean
+        get() = superPath.notifyOnVisibilityChange
+        set(value) { superPath.notifyOnVisibilityChange = value }
+
+    /**
+     * When true, the static `One of: ...` path-name list is omitted from the auto-generated
+     * protocol schema. Automatically implied when any dynamic visibility rule is configured.
+     */
+    var omitPathNamesFromSchema: Boolean
+        get() = superPath.omitPathNamesFromSchema
+        set(value) { superPath.omitPathNamesFromSchema = value }
+
+    /**
+     * Set a bundle-level access policy evaluated for every contained path on each visibility check.
+     */
+    fun setAccessPolicy(policy: ((PathObject, PumpStation, MutableMap<String, Any>) -> SuperPathVisibilityDecision)?)
+    {
+        superPath.setAccessPolicy(policy)
+    }
+
+    /**
+     * Convenience wrapper over [setAccessPolicy] using a boolean predicate with an optional shared
+     * [reasonWhenHidden].
+     */
+    fun setVisibilityFilter(
+        reasonWhenHidden: String? = null,
+        filter: ((PathObject, PumpStationTaskState, MutableMap<String, Any>) -> Boolean)?
+    )
+    {
+        superPath.setVisibilityFilter(reasonWhenHidden, filter)
+    }
+
+    /**
      * Set a strict router that overrides the built-in envelope + sniff resolution. Return null
      * from the router to defer to the built-in resolution for that call.
      *
@@ -2133,6 +2337,18 @@ class SuperPathBlock(private val pathName: String, private val builder: PumpStat
         val cpb = ContainedPathBlock(containedName)
         cpb.block()
         superPath.addPath(cpb.pathObject)
+        if (!cpb.hiddenReason.isNullOrBlank())
+        {
+            superPath.setPathHiddenReason(containedName, cpb.hiddenReason)
+        }
+        if (cpb.availabilityPredicate != null)
+        {
+            superPath.setPathAvailability(containedName, cpb.hiddenReason, cpb.availabilityPredicate)
+        }
+        if (cpb.initiallyHidden)
+        {
+            superPath.hidePath(containedName, cpb.hiddenReason)
+        }
     }
 
     /**
@@ -2215,6 +2431,30 @@ class ContainedPathBlock(private val pathName: String)
     var pcpSchema: PcpContext?
         get() = pathObject.pcpSchema
         set(value) { pathObject.pcpSchema = value }
+
+    /**
+     * When true, this contained path starts hidden inside its parent [SuperPath].
+     */
+    var initiallyHidden: Boolean = false
+
+    /**
+     * Optional default reason surfaced when this contained path is hidden.
+     */
+    var hiddenReason: String? = null
+
+    internal var availabilityPredicate: SuperPathAvailabilityPredicate? = null
+
+    /**
+     * Registers a non-sticky dynamic availability predicate for this contained path.
+     */
+    fun availableWhen(reasonWhenHidden: String? = null, predicate: SuperPathAvailabilityPredicate)
+    {
+        availabilityPredicate = predicate
+        if (reasonWhenHidden != null)
+        {
+            hiddenReason = reasonWhenHidden
+        }
+    }
 
     /**
      * Bind a Kotlin function to this contained path under its own name.
@@ -2371,6 +2611,178 @@ class PauseBlock(private val builder: PumpStationBuilder<*>)
 }
 
 /**
+ * DSL block for declaring a named gateway agent.
+ *
+ * Usage:
+ * ```kotlin
+ * pumpStation {
+ *     gateway("todo-check") {
+ *         agent = todoPipeline
+ *         systemPrompt = "The step is done when the unit test file exists."
+ *         userPrompt = "Focus on task 3."
+ *         userPromptPlacement = PumpStationGatewayPromptPlacement.BeforeHistory
+ *     }
+ * }
+ * ```
+ */
+@PumpStationDslMarker
+class GatewayBlock
+{
+    /** The gateway agent. Must be a [Pipeline] so the system prompt can be injected. */
+    var agent: Pipeline? = null
+
+    /** Optional per-turn agent factory, evaluated before each invocation. */
+    var builderFunction: (suspend (PumpStation) -> P2PInterface)? = null
+
+    /**
+     * The saved criteria string. It is appended to the gateway's default contract prompt,
+     * so the verdict contract can never be lost.
+     */
+    var systemPrompt: String? = null
+
+    /** The injectable instruction handed to the gateway on every evaluation. */
+    var userPrompt: String? = null
+
+    /** Where [userPrompt] lands in the assembled prompt. */
+    var userPromptPlacement: PumpStationGatewayPromptPlacement = PumpStationGatewayPromptPlacement.BeforeHistory
+
+    /** Which history the gateway reads: the curated view or the full event log. */
+    var historySource: PumpStationGatewayHistorySource = PumpStationGatewayHistorySource.Summarized
+
+    /** Optional ContextBank page key of a todo list this gateway is bound to. */
+    var todoPageKey: String? = null
+
+    /** Optional todo task number this gateway is bound to. */
+    var todoTaskNumber: Int? = null
+
+    /**
+     * Build the runtime configuration for this gateway.
+     *
+     * @param name The gateway name.
+     * @return The configuration.
+     */
+    internal fun toConfig(name: String): PumpStationGatewayConfig = PumpStationGatewayConfig(
+        name = name,
+        agent = agent,
+        builderFunction = builderFunction,
+        systemPrompt = systemPrompt,
+        userPrompt = userPrompt,
+        userPromptPlacement = userPromptPlacement,
+        historySource = historySource,
+        todoPageKey = todoPageKey,
+        todoTaskNumber = todoTaskNumber
+    )
+}
+
+/**
+ * DSL block for declaring a stage in the ordered gateway stage sequence.
+ *
+ * Usage:
+ * ```kotlin
+ * pumpStation {
+ *     gatewayStage("implementation") {
+ *         gateway = "todo-check"
+ *         setVisiblePaths("write-tests", "run-tests")
+ *         enableHarnessAgent("reviewer")
+ *     }
+ * }
+ * ```
+ */
+@PumpStationDslMarker
+class GatewayStageBlock
+{
+    /** The gateway that gates this stage. */
+    var gateway: String = ""
+
+    /**
+     * When false, a "not complete" verdict still advances the stage. Use this for advisory
+     * gates, and as the escape hatch for a gate that cannot be satisfied.
+     */
+    var gateBlocking: Boolean = true
+
+    internal val actions: MutableList<PumpStationStageAction> = mutableListOf()
+
+    /** Reveal a reserve path when this stage becomes active. */
+    fun revealPath(pathName: String)
+    {
+        actions.add(PumpStationStageAction.RevealPath(pathName))
+    }
+
+    /** Hide a path when this stage becomes active. */
+    fun hidePath(pathName: String)
+    {
+        actions.add(PumpStationStageAction.HidePath(pathName))
+    }
+
+    /** Replace the entire visible path set when this stage becomes active. */
+    fun setVisiblePaths(vararg pathNames: String)
+    {
+        actions.add(PumpStationStageAction.SetVisiblePaths(pathNames.toList()))
+    }
+
+    /** Hide a contained path inside a [SuperPath] when this stage becomes active. */
+    fun hideSuperPathMember(superPathName: String, memberPathName: String, reason: String? = null)
+    {
+        actions.add(PumpStationStageAction.HideSuperPathMember(superPathName, memberPathName, reason))
+    }
+
+    /** Show a contained path inside a [SuperPath] when this stage becomes active. */
+    fun showSuperPathMember(superPathName: String, memberPathName: String)
+    {
+        actions.add(PumpStationStageAction.ShowSuperPathMember(superPathName, memberPathName))
+    }
+
+    /** Replace the visible contained path set inside a [SuperPath] when this stage becomes active. */
+    fun setSuperPathVisibleMembers(superPathName: String, vararg memberPathNames: String, hiddenReason: String? = null)
+    {
+        actions.add(PumpStationStageAction.SetSuperPathVisibleMembers(superPathName, memberPathNames.toList(), hiddenReason))
+    }
+
+    /** Enable a named harness agent slot when this stage becomes active. */
+    fun enableHarnessAgent(slotName: String)
+    {
+        actions.add(PumpStationStageAction.SetHarnessAgentEnabled(slotName, true))
+    }
+
+    /** Disable a named harness agent slot when this stage becomes active. */
+    fun disableHarnessAgent(slotName: String)
+    {
+        actions.add(PumpStationStageAction.SetHarnessAgentEnabled(slotName, false))
+    }
+
+    /** Replace the entire harness agent roster when this stage becomes active. */
+    fun setHarnessAgents(vararg slots: HarnessAgentSlot)
+    {
+        actions.add(PumpStationStageAction.SetHarnessAgents(slots.toList()))
+    }
+
+    /** Change a station setting when this stage becomes active. */
+    fun setSetting(setting: PumpStationGatewaySetting, value: PumpStationGatewaySettingValue)
+    {
+        actions.add(PumpStationStageAction.SetSetting(setting, value))
+    }
+
+    /** Arbitrary reconfiguration to run when this stage becomes active. */
+    fun onEnter(action: suspend (PumpStation) -> Unit)
+    {
+        actions.add(PumpStationStageAction.Custom(action))
+    }
+
+    /**
+     * Build the runtime stage definition.
+     *
+     * @param name The stage name.
+     * @return The stage.
+     */
+    internal fun toStage(name: String): PumpStationGatewayStage = PumpStationGatewayStage(
+        name = name,
+        gateway = gateway,
+        gateBlocking = gateBlocking,
+        onEnter = actions.toList()
+    )
+}
+
+/**
  * Optional body for `harnessAgent { }` / `harnessAgentBuilder { }` blocks.
  * Currently a no-op container - the harness agent slot is built from the
  * function args alone. Kept as a typed hook for future per-slot
@@ -2507,7 +2919,7 @@ class PumpStationTracingDsl
      * @param path Destination directory; defaults to the active instance's trace directory.
      * @return This DSL for method chaining.
      */
-    fun autoExport(enabled: Boolean = true, path: String = TPipeConfig.getTraceDir()): PumpStationTracingDsl
+    fun autoExport(enabled: Boolean = true, path: String = com.TTT.Config.TPipeConfig.getTraceDir()): PumpStationTracingDsl
     {
         config = config.copy(autoExport = enabled, exportPath = path)
         return this
@@ -2574,7 +2986,7 @@ class SteeringPolicyBuilder
     private val persistentOverlays: MutableMap<PumpStationPausePhase, MultimodalContent> = mutableMapOf()
     private val oneShotInstructions: MutableMap<PumpStationPausePhase, MutableList<MultimodalContent>> = mutableMapOf()
 
-    /** Routing mode for momentary steering controls. */
+    /** Routing mode for phase steering controls issued against this station. */
     var targetMode: PumpStationControlTargetMode = PumpStationControlTargetMode.DeepestActive
 
     /**
@@ -2669,6 +3081,56 @@ class WaitPolicyBuilder
             initialWaits = emptyList()
         )
     }
+}
+
+//=========================================Force Policy Block=========================================================
+
+/**
+ * Configuration captured from the `forcePolicy { }` DSL block and applied to a
+ * [PumpStation] at construction. Each declared target is armed as a one-shot force.
+ */
+class PumpStationForceConfiguration(
+    val initialForces: Set<PumpStationForceTarget> = emptySet()
+)
+
+/**
+ * DSL block for declaring force flags via `pumpStation { forcePolicy { ... } }`.
+ *
+ * Mirrors the shape of [WaitPolicyBuilder] and [SteeringPolicyBuilder] for force
+ * flags.
+ *
+ * Usage:
+ * ```
+ * pumpStation {
+ *     forcePolicy {
+ *         force(PumpStationForceTarget.Compaction)
+ *     }
+ * }
+ * ```
+ */
+@PumpStationDslMarker
+class PumpStationForcePolicyBuilder
+{
+    /** The targets armed once at construction time. */
+    val initialForces: MutableSet<PumpStationForceTarget> = mutableSetOf()
+
+    /**
+     * Arm [target] at construction time. The subsystem fires at the first gate that
+     * evaluates it, even when its own interval or threshold would skip it.
+     *
+     * @param target The subsystem to force-activate.
+     */
+    fun force(target: PumpStationForceTarget)
+    {
+        initialForces.add(target)
+    }
+
+    /**
+     * Build the [PumpStationForceConfiguration] the [PumpStationBuilder.build] method
+     * applies to the built station.
+     */
+    internal fun build(): PumpStationForceConfiguration =
+        PumpStationForceConfiguration(initialForces.toSet())
 }
 
 //=========================================Interrupt Policy Block====================================================

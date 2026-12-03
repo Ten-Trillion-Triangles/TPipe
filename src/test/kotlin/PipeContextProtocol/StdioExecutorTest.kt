@@ -56,9 +56,17 @@ class StdioExecutorTest
             )
             
             val result = dispatcher.executeRequest(request, PcpContext())
-            
-            assertTrue(result.success, "Interactive session creation should succeed")
-            assertTrue(result.output.contains("Session created:"), "Should indicate session creation")
+            val sessionId = Regex("Session created: (\\S+)").find(result.output)?.groupValues?.get(1)
+            try
+            {
+                assertTrue(result.success, "Interactive session creation should succeed")
+                assertTrue(result.output.contains("Session created:"), "Should indicate session creation")
+            }
+
+            finally
+            {
+                sessionId?.let { StdioSessionManager.closeSession(it) }
+            }
         }
     }
     

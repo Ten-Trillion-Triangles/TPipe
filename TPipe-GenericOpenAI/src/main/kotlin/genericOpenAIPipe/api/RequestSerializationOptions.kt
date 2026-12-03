@@ -26,3 +26,13 @@ data class RequestSerializationOptions(
     val metadata: Map<String, Any?> = emptyMap(),
     val responsesPolicy: OpenAIResponsesWirePolicy? = null,
 )
+{
+    /** Retains the original one-argument JVM constructor and default-argument descriptor. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    constructor(metadata: Map<String, Any?> = emptyMap()): this(metadata, null)
+
+    /** Retains the original `copy(Map)` and `copy$default` ABI while preserving the added policy. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun copy(metadata: Map<String, Any?> = this.metadata): RequestSerializationOptions =
+        RequestSerializationOptions(metadata, responsesPolicy)
+}

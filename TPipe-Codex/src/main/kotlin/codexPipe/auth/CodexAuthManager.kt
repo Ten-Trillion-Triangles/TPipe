@@ -1,6 +1,7 @@
 package codexPipe.auth
 
 import codexPipe.CodexConstants
+import codexPipe.model.CodexModelCatalogClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.request.*
@@ -8,14 +9,20 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import java.io.IOException
+
+private const val CODEX_HTTP_CLIENT_SHUTDOWN_TIMEOUT_MILLIS: Long = 10_000L
 
 /** Authentication failure that requires a new ChatGPT login. */
 class CodexAuthenticationException(message: String) : IOException(message)
@@ -167,6 +174,41 @@ class CodexAuthManager(
 
     /** Exposes the configured TPipe store for diagnostics and test setup only. */
     fun credentialStore(): CodexCredentialStore = credentialStore
+
+    /**
+     * Construct the ABI catalog client with this manager's HTTP client so both
+     * operations share one authentication owner and one shutdown boundary.
+     */
+    @JvmName("createModelCatalogClientForNativeAbi")
+    internal fun createModelCatalogClientForNativeAbi(
+        baseUrl: String,
+        clientVersion: String,
+    ): CodexModelCatalogClient = CodexModelCatalogClient(
+        authManager = this,
+        httpClient = httpClient,
+        baseUrl = baseUrl.takeIf(String::isNotBlank) ?: CodexConstants.CODEX_BASE_URL,
+        clientVersion = clientVersion.takeIf(String::isNotBlank) ?: CodexConstants.CLIENT_VERSION,
+    )
+
+    /**
+     * Closes the HTTP client used for OAuth refresh and device login.
+     *
+     * Managers created by TPipe Defaults own their default client and close it at the end of
+     * their native ABI lifecycle. JVM callers that inject a shared client should close this
+     * manager only after every user of that client has finished.
+     */
+    @JvmName("closeForNativeAbi")
+    internal fun closeForNativeAbi()
+    {
+        httpClient.close()
+        val clientJob = httpClient.coroutineContext[Job] ?: return
+        runBlocking {
+            clientJob.cancel()
+            withTimeout(CODEX_HTTP_CLIENT_SHUTDOWN_TIMEOUT_MILLIS) {
+                clientJob.join()
+            }
+        }
+    }
 
     private fun loadOrImportLocked(): CodexOAuthCredentials?
     {

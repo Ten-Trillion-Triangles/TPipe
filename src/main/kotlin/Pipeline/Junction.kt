@@ -55,7 +55,7 @@ import java.util.UUID
  * @param transport P2P transport identity for the participant.
  * @param requirements Security and compatibility requirements for the participant.
  */
-private data class JunctionBinding(
+internal data class JunctionBinding(
     val roleName: String,
     val component: P2PInterface,
     val kind: JunctionBindingKind,
@@ -68,7 +68,7 @@ private data class JunctionBinding(
 /**
  * Labels the runtime role that a Junction binding is serving.
  */
-private enum class JunctionBindingKind
+internal enum class JunctionBindingKind
 {
     MODERATOR,
     PARTICIPANT,
@@ -76,7 +76,12 @@ private enum class JunctionBindingKind
     ACTOR,
     VERIFIER,
     ADJUSTER,
-    OUTPUT
+    OUTPUT;
+
+    companion object {
+        /** ABI-stable ordinal count for the [JunctionBindingKind] enum. */
+        const val COUNT: Int = 7
+    }
 }
 
 /**
@@ -154,6 +159,13 @@ class Junction : P2PInterface
     private var customVerifierSystemPrompt: String? = null
     private var customAdjusterSystemPrompt: String? = null
     private var customOutputSystemPrompt: String? = null
+
+    /**
+     * Optional DITL message hook invoked via [P2PInterface.sendMessage].
+     */
+    @kotlinx.serialization.Transient
+    @Volatile
+    private var messageFunction: (suspend (message: Any, junction: Junction) -> Any?)? = null
 
 //==========================================Kill Switch Accumulator=================================================
 
@@ -330,6 +342,14 @@ class Junction : P2PInterface
         // identically whether it is invoked directly or through the P2P surface.
         return execute(content)
     }
+
+    /**
+     * Invokes this junction's [messageFunction] if bound.
+     *
+     * @param message Arbitrary message payload.
+     * @return Response returned by the hook, or `null` if no hook is bound.
+     */
+    override suspend fun sendMessage(message: Any): Any? = messageFunction?.invoke(message, this)
 
     override fun setTokenBudgetRecursive(budget: TokenBudgetSettings)
     {
@@ -696,6 +716,18 @@ class Junction : P2PInterface
     fun setSummaryAgent(agent: P2PInterface?): Junction
     {
         junctionMemoryPolicy.summaryAgent = agent
+        return this
+    }
+
+    /**
+     * Sets the DITL message hook invoked when [sendMessage] is called on this junction.
+     *
+     * @param func The message hook, or `null` to clear the binding.
+     * @return This [Junction] instance for method chaining.
+     */
+    fun setMessageFunction(func: (suspend (message: Any, junction: Junction) -> Any?)?): Junction
+    {
+        messageFunction = func
         return this
     }
 

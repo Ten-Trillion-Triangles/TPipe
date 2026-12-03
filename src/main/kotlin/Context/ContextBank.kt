@@ -9,12 +9,16 @@ import com.TTT.Context.Persistence.TPipeRemotePersistenceBackend
 import com.TTT.Util.deepCopy
 import com.TTT.Util.deserialize
 import com.TTT.Util.serialize
+import io.ktor.server.engine.EmbeddedServer
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Type definition for a retrieval function that can be bound to a context bank key.
@@ -50,6 +54,19 @@ typealias WriteBackFunction = suspend (String, ContextWindow) -> Boolean
  */
 object ContextBank
 {
+    /** Servers explicitly started by the ordinary JVM API. They are not owned by an ABI shutdown. */
+    private val remoteMemoryServers = CopyOnWriteArrayList<EmbeddedServer<*, *>>()
+    /** Conservative ownership marker for ordinary JVM remote-memory configuration. */
+    @Volatile
+    private var ordinaryRemoteMemoryOwner = false
+
+    /** ABI-owned servers, guarded together with startup to close the registration race. */
+    private val nativeAbiRemoteMemoryLock = Any()
+    private val nativeAbiRemoteMemoryServers = LinkedHashSet<EmbeddedServer<*, *>>()
+    private var nativeAbiRemoteMemoryPreviousEnabled: Boolean? = null
+    /** Prevent a concurrent ABI start from publishing a server after shutdown has captured its owners. */
+    private var nativeAbiRemoteMemoryShutdownInProgress = false
+
     /**
      * Currently loaded context window from the bank. This is intended to make it easy for the coder to
      * address and manipulate current context without having to fiddle with the map keys.
@@ -92,6 +109,12 @@ object ContextBank
      * Per-page locks that allow unrelated page keys to be read and mutated concurrently.
      */
     private val pageMutexes = ConcurrentHashMap<String, Mutex>()
+
+    /** Client-side create serialization that never blocks the server's local page mutex. */
+    private val remoteCreateMutexes = ConcurrentHashMap<String, Mutex>()
+
+    /** Client-side todo create serialization that never blocks the server's local todo mutex. */
+    private val remoteTodoCreateMutexes = ConcurrentHashMap<String, Mutex>()
 
     /**
      * Per-todo locks that allow unrelated todo keys to be read and mutated concurrently.
@@ -879,6 +902,18 @@ object ContextBank
         return pageMutexes.computeIfAbsent(key) { Mutex() }
     }
 
+    /** Resolve a client-only lock for remote create operations. */
+    private fun getRemoteCreateMutex(key: String): Mutex
+    {
+        return remoteCreateMutexes.computeIfAbsent(key) { Mutex() }
+    }
+
+    /** Resolve a client-only lock for remote todo-list creation. */
+    private fun getRemoteTodoCreateMutex(key: String): Mutex
+    {
+        return remoteTodoCreateMutexes.computeIfAbsent(key) { Mutex() }
+    }
+
     /**
      * Resolve the mutex for a specific todo list key.
      *
@@ -1391,7 +1426,7 @@ object ContextBank
 
         if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            getPageMutex(key).withLock {
+            getRemoteCreateMutex(key).withLock {
                 authorizeContextMutation(key, mode, skipRemote)
                 requireRemotePersistenceBackend().putContextWindow(key, storedWindow)
                 updateMetadata(key, mode)
@@ -1491,23 +1526,22 @@ object ContextBank
         )
         val storedWindow = if(activeScope == null) window else window.deepCopy()
 
-        getPageMutex(key).withLock {
-            authorizeCreate(
-                ContextResourceKind.CONTEXT_WINDOW,
-                key,
-                metadata,
-                mode,
-                skipRemote
-            )
-            ensureResourceDoesNotExist(
-                ContextResourceKind.CONTEXT_WINDOW,
-                key,
-                mode,
-                skipRemote
-            )
-
-            if(shouldUseRemotePersistence(mode, skipRemote))
-            {
+        if(shouldUseRemotePersistence(mode, skipRemote))
+        {
+            getRemoteCreateMutex(key).withLock {
+                authorizeCreate(
+                    ContextResourceKind.CONTEXT_WINDOW,
+                    key,
+                    metadata,
+                    mode,
+                    skipRemote
+                )
+                ensureResourceDoesNotExist(
+                    ContextResourceKind.CONTEXT_WINDOW,
+                    key,
+                    mode,
+                    skipRemote
+                )
                 val backend = requireRemotePersistenceBackend()
                 val metadataBackend = requireMetadataBackendForCreation(
                     ContextResourceKind.CONTEXT_WINDOW,
@@ -1526,8 +1560,24 @@ object ContextBank
                     throw exception
                 }
                 updateMetadata(key, mode)
-                return
             }
+            return
+        }
+
+        getPageMutex(key).withLock {
+            authorizeCreate(
+                ContextResourceKind.CONTEXT_WINDOW,
+                key,
+                metadata,
+                mode,
+                skipRemote
+            )
+            ensureResourceDoesNotExist(
+                ContextResourceKind.CONTEXT_WINDOW,
+                key,
+                mode,
+                skipRemote
+            )
 
             val bankPath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
             try
@@ -1642,7 +1692,7 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            return getPageMutex(key).withLock {
+            return getRemoteCreateMutex(key).withLock {
                 requireRemotePersistenceBackend().deleteContextWindow(key)
             }
         }
@@ -1683,7 +1733,7 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote = false))
         {
-            return getPageMutex(key).withLock {
+            return getRemoteCreateMutex(key).withLock {
                 requireRemotePersistenceBackend().getContextWindow(key) != null
             }
         }
@@ -1726,7 +1776,7 @@ object ContextBank
         val mode = getStorageMode(key)
         if(shouldUseRemotePersistence(mode, skipRemote = false))
         {
-            return getPageMutex(key).withLock {
+            return getRemoteCreateMutex(key).withLock {
                 val backend = remotePersistenceBackendOrNull()
                 if(activeScope != null)
                 {
@@ -1735,6 +1785,7 @@ object ContextBank
                         (backend as? ContextResourceMetadataBackend)
                             ?.resourceExists(ContextResourceKind.CONTEXT_WINDOW, key) == true
                     }
+
                     catch(e: ContextAccessDeniedException)
                     {
                         throw ContextAccessDeniedException(
@@ -1745,6 +1796,7 @@ object ContextBank
                         )
                     }
                 }
+
                 else
                 {
                     backend?.getContextWindow(key) != null
@@ -1784,7 +1836,7 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote = false))
         {
-            return getTodoMutex(key).withLock {
+            return getRemoteTodoCreateMutex(key).withLock {
                 requireRemotePersistenceBackend().getTodoList(key) != null
             }
         }
@@ -1828,17 +1880,21 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            return getPageMutex(key).withLock {
+            return getRemoteCreateMutex(key).withLock {
                 val existedRemotely = requireRemotePersistenceBackend().deleteContextWindow(key)
-                val filePath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
-                val existedInMemory = bank.remove(key) != null
-                val existedOnDisk = MemoryPersistence.deleteMemoryFile(filePath)
-                val existedAsRetrievalBinding = retrievalFunctions.remove(key) != null
-                writeBackFunctions.remove(key)
-                storageMetadata.remove(key)
                 val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-                metadataBackend?.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
-                existedRemotely || existedInMemory || existedOnDisk || existedAsRetrievalBinding
+                val metadataExisted = metadataBackend?.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key) == true
+                val localExisted = getPageMutex(key).withLock {
+                    val filePath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
+                    val existedInMemory = bank.remove(key) != null
+                    val existedOnDisk = MemoryPersistence.deleteMemoryFile(filePath)
+                    val existedAsRetrievalBinding = retrievalFunctions.remove(key) != null
+                    writeBackFunctions.remove(key)
+                    storageMetadata.remove(key)
+                    existedInMemory || existedOnDisk || existedAsRetrievalBinding
+                }
+
+                existedRemotely || metadataExisted || localExisted
             }
         }
 
@@ -1873,15 +1929,19 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            return getTodoMutex(key).withLock {
+            return getRemoteTodoCreateMutex(key).withLock {
                 val existedRemotely = requireRemotePersistenceBackend().deleteTodoList(key)
-                val filePath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
-                val existedInMemory = todoList.remove(key) != null
-                val existedOnDisk = MemoryPersistence.deleteMemoryFile(filePath)
-                storageMetadata.remove(key)
                 val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-                metadataBackend?.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
-                existedRemotely || existedInMemory || existedOnDisk
+                val metadataExisted = metadataBackend?.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key) == true
+                val localExisted = getTodoMutex(key).withLock {
+                    val filePath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
+                    val existedInMemory = todoList.remove(key) != null
+                    val existedOnDisk = MemoryPersistence.deleteMemoryFile(filePath)
+                    storageMetadata.remove(key)
+                    existedInMemory || existedOnDisk
+                }
+
+                existedRemotely || metadataExisted || localExisted
             }
         }
 
@@ -2284,7 +2344,7 @@ object ContextBank
         val mode = getStorageMode(key)
         if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            return getPageMutex(key).withLock {
+            return getRemoteCreateMutex(key).withLock {
                 if(ContextLock.isPageLockedSuspend(key, skipRemote))
                 {
                     return@withLock ContextWindow()
@@ -2355,21 +2415,23 @@ object ContextBank
         block: (ContextWindow) -> Unit
     ): ContextWindow
     {
-        return getPageMutex(key).withLock {
-            val mode = getStorageMode(key)
-            val context = if(shouldUseRemotePersistence(mode, skipRemote))
-            {
+        val mode = getStorageMode(key)
+        if(shouldUseRemotePersistence(mode, skipRemote))
+        {
+            return getRemoteCreateMutex(key).withLock {
                 if(!skipRemote && ContextLock.isPageLockedSuspend(key, skipRemote))
                 {
                     return@withLock ContextWindow()
                 }
 
-                requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow()
+                val context = requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow()
+                block(context)
+                context
             }
-            else
-            {
-                loadContextWindowForKeyLocked(key, mode)
-            }
+        }
+
+        return getPageMutex(key).withLock {
+            val context = loadContextWindowForKeyLocked(key, mode)
             block(context)
             context
         }
@@ -2400,7 +2462,7 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            return getPageMutex(key).withLock {
+            return getRemoteCreateMutex(key).withLock {
                 if(ContextLock.isPageLockedSuspend(key, skipRemote))
                 {
                     return@withLock ContextWindow()
@@ -2797,7 +2859,7 @@ object ContextBank
         }
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            return getTodoMutex(key).withLock {
+            return getRemoteTodoCreateMutex(key).withLock {
                 if(ContextLock.isPageLockedSuspend(key, skipRemote))
                 {
                     return@withLock TodoList()
@@ -2919,6 +2981,53 @@ object ContextBank
         skipRemote: Boolean = false
     )
     {
+        writeTodoListInternal(
+            key = key,
+            todoList = todoList,
+            mode = mode,
+            allowUpdatesOnly = allowUpdatesOnly,
+            allowCompletionsOnly = allowCompletionsOnly,
+            replaceSnapshot = false,
+            skipRemote = skipRemote
+        )
+    }
+
+    /**
+     * Replace an existing [TodoList] snapshot atomically without merging stale entries.
+     *
+     * @param key Page key for the todo list.
+     * @param todoList Authoritative replacement [TodoList] snapshot.
+     * @param mode [StorageMode] controlling memory, disk, or remote storage.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     */
+    suspend fun replaceTodoListSuspend(
+        key: String,
+        todoList: TodoList,
+        mode: StorageMode = StorageMode.MEMORY_AND_DISK,
+        skipRemote: Boolean = false
+    )
+    {
+        writeTodoListInternal(
+            key = key,
+            todoList = todoList,
+            mode = mode,
+            allowUpdatesOnly = false,
+            allowCompletionsOnly = false,
+            replaceSnapshot = true,
+            skipRemote = skipRemote
+        )
+    }
+
+    private suspend fun writeTodoListInternal(
+        key: String,
+        todoList: TodoList,
+        mode: StorageMode,
+        allowUpdatesOnly: Boolean,
+        allowCompletionsOnly: Boolean,
+        replaceSnapshot: Boolean,
+        skipRemote: Boolean
+    )
+    {
         val activeScope = ContextAccess.requireScopeOrNull(
             ContextAccessOperation.WRITE,
             ContextResourceKind.TODO_LIST,
@@ -2927,11 +3036,12 @@ object ContextBank
         var todoListToEmplace = if(activeScope == null) todoList else todoList.deepCopy()
         if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            getTodoMutex(key).withLock {
+            getRemoteTodoCreateMutex(key).withLock {
                 authorizeTodoMutation(key, mode, skipRemote)
                 requireRemotePersistenceBackend().putTodoList(key, todoListToEmplace)
                 updateMetadata(key, mode)
             }
+
             return
         }
 
@@ -2941,7 +3051,7 @@ object ContextBank
         getTodoMutex(key).withLock {
             authorizeTodoMutation(key, mode, skipRemote)
             val bankedTasks = ContextBank.todoList[key]
-            if(bankedTasks != null)
+            if(!replaceSnapshot && bankedTasks != null)
             {
                 todoListToEmplace = applyTodoListWriteProtection(todoListToEmplace, bankedTasks.deepCopy(), allowUpdatesOnly, allowCompletionsOnly)
             }
@@ -3037,12 +3147,12 @@ object ContextBank
         )
         val storedTodoList = if(activeScope == null) todoList else todoList.deepCopy()
 
-        getTodoMutex(key).withLock {
-            authorizeCreate(ContextResourceKind.TODO_LIST, key, metadata, mode, skipRemote)
-            ensureResourceDoesNotExist(ContextResourceKind.TODO_LIST, key, mode, skipRemote)
+        if(shouldUseRemotePersistence(mode, skipRemote))
+        {
+            getRemoteTodoCreateMutex(key).withLock {
+                authorizeCreate(ContextResourceKind.TODO_LIST, key, metadata, mode, skipRemote)
+                ensureResourceDoesNotExist(ContextResourceKind.TODO_LIST, key, mode, skipRemote)
 
-            if(shouldUseRemotePersistence(mode, skipRemote))
-            {
                 val backend = requireRemotePersistenceBackend()
                 val metadataBackend = requireMetadataBackendForCreation(ContextResourceKind.TODO_LIST, key)
                 metadataBackend.putResourceMetadata(ContextResourceKind.TODO_LIST, key, metadata)
@@ -3058,8 +3168,13 @@ object ContextBank
                     throw exception
                 }
                 updateMetadata(key, mode)
-                return
             }
+            return
+        }
+
+        getTodoMutex(key).withLock {
+            authorizeCreate(ContextResourceKind.TODO_LIST, key, metadata, mode, skipRemote)
+            ensureResourceDoesNotExist(ContextResourceKind.TODO_LIST, key, mode, skipRemote)
 
             val todoPath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
             try
@@ -3316,12 +3431,116 @@ object ContextBank
      */
     fun enableRemoteHosting(port: Int = 8080)
     {
-        TPipeConfig.remoteMemoryEnabled = true
-        // In a library context, we usually assume the caller will start the Ktor engine,
-        // but we provide a helper for standard Netty hosting.
-        io.ktor.server.engine.embeddedServer(io.ktor.server.netty.Netty, port = port) {
-            module()
-            }.start(wait = false)
+        synchronized(nativeAbiRemoteMemoryLock) {
+            val previousRemoteMemoryEnabled = TPipeConfig.remoteMemoryEnabled
+            val previousOrdinaryOwner = ordinaryRemoteMemoryOwner
+            var server: EmbeddedServer<*, *>? = null
+            try {
+                TPipeConfig.remoteMemoryEnabled = true
+                // In a library context, we usually assume the caller will start the Ktor engine,
+                // but we provide a helper for standard Netty hosting.
+                server = embeddedServer(Netty, port = port) {
+                    module()
+                }.start(wait = false)
+                remoteMemoryServers += server
+                ordinaryRemoteMemoryOwner = true
+            }
+
+            catch(t: Throwable)
+            {
+                runCatching { server?.stop(1000, 2000) }
+                TPipeConfig.remoteMemoryEnabled = previousRemoteMemoryEnabled
+                ordinaryRemoteMemoryOwner = previousOrdinaryOwner
+                throw t
+            }
+        }
+    }
+
+    /** Start a memory server owned by the current native ABI lifecycle. */
+    internal fun enableRemoteHostingForNativeAbi(port: Int = 8080)
+    {
+        synchronized(nativeAbiRemoteMemoryLock) {
+            check(!nativeAbiRemoteMemoryShutdownInProgress) {
+                "Native ABI remote hosting is shutting down"
+            }
+
+            val previousRemoteMemoryEnabled = TPipeConfig.remoteMemoryEnabled
+            try {
+                if(nativeAbiRemoteMemoryPreviousEnabled == null)
+                {
+                    nativeAbiRemoteMemoryPreviousEnabled = previousRemoteMemoryEnabled
+                }
+
+                TPipeConfig.remoteMemoryEnabled = true
+                val server = embeddedServer(Netty, port = port) {
+                    module()
+                }.start(wait = false)
+                nativeAbiRemoteMemoryServers += server
+            }
+
+            catch(t: Throwable)
+            {
+                TPipeConfig.remoteMemoryEnabled = previousRemoteMemoryEnabled
+                if(nativeAbiRemoteMemoryServers.isEmpty())
+                {
+                    nativeAbiRemoteMemoryPreviousEnabled = null
+                }
+
+                throw t
+            }
+        }
+    }
+
+    /** Reopen ABI-owned remote-hosting registration for a fresh init/shutdown lifecycle. */
+    internal fun resetNativeAbiRemoteHostingLifecycle()
+    {
+        synchronized(nativeAbiRemoteMemoryLock) {
+            nativeAbiRemoteMemoryShutdownInProgress = false
+        }
+    }
+
+    /**
+     * Stop every embedded memory server started through [enableRemoteHosting]. This is an internal lifecycle hook for
+     * the native ABI; ordinary JVM callers retain the historical asynchronous hosting API and do not need to call it.
+     */
+    internal fun stopNativeAbiRemoteHosting(): Boolean?
+    {
+        val (previousRemoteMemoryEnabled, servers) = synchronized(nativeAbiRemoteMemoryLock) {
+            nativeAbiRemoteMemoryShutdownInProgress = true
+            val previous = nativeAbiRemoteMemoryPreviousEnabled
+            nativeAbiRemoteMemoryPreviousEnabled = null
+            previous to nativeAbiRemoteMemoryServers.toList().also {
+                nativeAbiRemoteMemoryServers.clear()
+            }
+        }
+
+        servers.forEach { server ->
+            runCatching { server.stop(1000, 2000) }
+        }
+
+        return previousRemoteMemoryEnabled
+    }
+
+    /** True when ordinary JVM code has claimed remote-memory configuration or a JVM server. */
+    internal fun hasOrdinaryRemoteMemoryOwner(): Boolean = synchronized(nativeAbiRemoteMemoryLock) {
+        ordinaryRemoteMemoryOwner || remoteMemoryServers.isNotEmpty()
+    }
+
+    /**
+     * Restore the remote-memory flag captured by an ABI lifecycle only when no ordinary JVM owner arrived during
+     * shutdown. The ownership check and restoration share the same lock as the ordinary JVM APIs, so a concurrent
+     * JVM connection cannot be published between the check and the write.
+     */
+    internal fun restoreNativeAbiRemoteMemory(
+        nativeLifecyclePreviousEnabled: Boolean?,
+        nativeContextPreviousEnabled: Boolean?
+    )
+    {
+        synchronized(nativeAbiRemoteMemoryLock) {
+            if(ordinaryRemoteMemoryOwner || remoteMemoryServers.isNotEmpty()) return
+            val previousEnabled = nativeLifecyclePreviousEnabled ?: nativeContextPreviousEnabled ?: return
+            TPipeConfig.remoteMemoryEnabled = previousEnabled
+        }
     }
 
     /**
@@ -3332,11 +3551,14 @@ object ContextBank
      */
     fun connectToRemoteMemory(url: String, token: String = "", useGlobally: Boolean = false)
     {
-        TPipeConfig.remoteMemoryEnabled = true
-        TPipeConfig.remoteMemoryUrl = url
-        TPipeConfig.remoteMemoryAuthToken = token
-        TPipeConfig.useRemoteMemoryGlobally = useGlobally
-        ContextPersistenceRegistry.set(TPipeRemotePersistenceBackend())
+        synchronized(nativeAbiRemoteMemoryLock) {
+            ordinaryRemoteMemoryOwner = true
+            TPipeConfig.remoteMemoryEnabled = true
+            TPipeConfig.remoteMemoryUrl = url
+            TPipeConfig.remoteMemoryAuthToken = token
+            TPipeConfig.useRemoteMemoryGlobally = useGlobally
+            ContextPersistenceRegistry.set(TPipeRemotePersistenceBackend())
+        }
     }
 
     /** Install a provider-neutral backend for remote ContextBank operations. */
@@ -3366,6 +3588,14 @@ object ContextBank
     {
         retrievalFunctions[key] = function
     }
+
+    /**
+     * Return the currently registered retrieval function for an ABI adapter.
+     * This is intentionally internal: public callers continue to use the
+     * registration/removal API, while adapters can preserve an existing JVM
+     * callback when they temporarily own a key.
+     */
+    internal fun retrievalFunctionForKey(key: String): RetrievalFunction? = retrievalFunctions[key]
 
     /**
      * Remove a registered retrieval function for a specific key.
@@ -3398,6 +3628,12 @@ object ContextBank
     {
         writeBackFunctions[key] = function
     }
+
+    /**
+     * Return the currently registered write-back function for an ABI adapter.
+     * See [retrievalFunctionForKey] for the ownership rationale.
+     */
+    internal fun writeBackFunctionForKey(key: String): WriteBackFunction? = writeBackFunctions[key]
 
     /**
      * Remove a registered write back function for a specific key.

@@ -58,8 +58,12 @@ As a default test string, that if a test string is not supplied. This is what ge
  * This tool iterates through a wide range of combinations for Token Counting TruncationSettings
  * to find the most accurate configuration compared to an LLM tokenizer's actual output.
  * It also computes a token counting bias fine-tuning parameter.
+ *
+ * @param args Tuner command-line arguments.
+ * @return The complete JSON-encoded [TruncationSettings] result.
  */
-fun main(args: Array<String>) {
+fun runTuner(args: Array<String>): String
+{
     var testString = ""
     var expectedTokens = -1
 
@@ -102,7 +106,7 @@ fun main(args: Array<String>) {
             }
             "--print-default-string" -> {
                 println(DEFAULT_TEST_STRING)
-                return
+                return DEFAULT_TEST_STRING
             }
         }
         i++
@@ -117,7 +121,7 @@ fun main(args: Array<String>) {
         System.err.println("Usage: tuner --expected-tokens <integer> [--test-string \"<string>\"] [--print-default-string]")
         System.err.println("Omit --test-string or provide an empty value to use the default stress-test string.")
         System.err.println("Use --print-default-string to emit the default string without running the tuner.")
-        System.exit(1)
+        throw IllegalArgumentException("Expected tokens must be a positive integer.")
     }
 
     println("Starting Tuner with Expected Tokens: $expectedTokens")
@@ -211,7 +215,7 @@ fun main(args: Array<String>) {
 
     if(bestConfig == null) {
         System.err.println("Failed to find any viable combinations.")
-        System.exit(1)
+        throw IllegalStateException("Failed to find any viable combinations.")
     }
 
     println("Best base configuration found with count $bestCount (Diff: $bestDiff)")
@@ -272,4 +276,29 @@ fun main(args: Array<String>) {
     println("\n================ OPTIMAL CONFIGURATION ================")
     println(jsonString)
     println("=======================================================\n")
+    return jsonString
+}
+
+/**
+ * Command-line entrypoint retained for the JVM tuner application.
+ *
+ * @param args Tuner command-line arguments.
+ */
+fun main(args: Array<String>)
+{
+    try {
+        runTuner(args)
+    }
+
+    catch(failure: IllegalArgumentException)
+    {
+        failure.message?.let { System.err.println(it) }
+        kotlin.system.exitProcess(1)
+    }
+
+    catch(failure: IllegalStateException)
+    {
+        failure.message?.let { System.err.println(it) }
+        kotlin.system.exitProcess(1)
+    }
 }

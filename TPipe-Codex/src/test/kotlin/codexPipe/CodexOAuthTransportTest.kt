@@ -19,6 +19,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,6 +36,18 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Focused fake-driven tests for Codex OAuth storage, lifecycle, and discovery. */
 class CodexOAuthTransportTest
 {
+    @Test
+    fun authManagerCloseClosesAndJoinsItsHttpClient()
+    {
+        val client = HttpClient(MockEngine { respond("{}", HttpStatusCode.OK) })
+        val clientJob = requireNotNull(client.coroutineContext[Job])
+        val manager = CodexAuthManager(httpClient = client)
+
+        manager.closeForNativeAbi()
+
+        assertTrue(clientJob.isCompleted, "closing the manager must finish its HTTP client job")
+    }
+
     @Test
     fun jwtMetadataIsBestEffortAndNeverAppearsInCredentialToString()
     {
@@ -59,7 +72,7 @@ class CodexOAuthTransportTest
     }
 
     @Test
-    fun fileStoreCreatesPrivateAtomicCredentialFile()
+    fun fileStoreRoundTripsAndRestrictsPermissionsWherePosixIsSupported()
     {
         val directory = Files.createTempDirectory("tpipe-codex-store")
         val path = directory.resolve("nested/auth.json")
@@ -70,8 +83,12 @@ class CodexOAuthTransportTest
 
         assertEquals(credentials, store.load())
         assertTrue(Files.isDirectory(path.parent))
-        assertEquals(2, Files.getPosixFilePermissions(path).size)
-        assertTrue(Files.getPosixFilePermissions(path).all { it.name.startsWith("OWNER_") })
+        if("posix" in path.fileSystem.supportedFileAttributeViews())
+        {
+            assertEquals(2, Files.getPosixFilePermissions(path).size)
+            assertTrue(Files.getPosixFilePermissions(path).all { it.name.startsWith("OWNER_") })
+        }
+
         assertTrue(store.delete())
         assertNull(store.load())
     }
@@ -408,6 +425,67 @@ class CodexOAuthTransportTest
         finally
         {
             client.close()
+        }
+    }
+
+    @Test
+    fun nativeAbiCatalogAdapterUsesManagerClientAndSerializesEveryModelField() = runBlocking<Unit>
+    {
+        val token = CodexOAuthCredentials(
+            "id",
+            "access",
+            "refresh",
+            accountId = "acct-native-catalog",
+            isFedramp = true,
+            lastRefresh = 1_000_000L,
+        )
+        val calls = AtomicInteger()
+        val client = HttpClient(MockEngine { request ->
+            calls.incrementAndGet()
+            assertEquals("abi-test", request.url.parameters["client_version"])
+            assertEquals("Bearer access", request.headers[HttpHeaders.Authorization])
+            assertEquals("acct-native-catalog", request.headers["ChatGPT-Account-ID"])
+            assertEquals("true", request.headers["X-OpenAI-Fedramp"])
+            respond(
+                """{"models":[{"slug":"m","display_name":"Model","priority":2,"supported_reasoning_efforts":["low"],"context_window":1234,"input_modalities":["text"],"supports_verbosity":true,"service_tiers":[{"id":"pro","name":"Pro"}]}]}""",
+                HttpStatusCode.OK,
+                headersOf(
+                    HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()),
+                    HttpHeaders.ETag to listOf("\"native-catalog\""),
+                ),
+            )
+        })
+        val manager = CodexAuthManager(
+            credentialStore = MemoryStore(token),
+            httpClient = client,
+            importCodexCliCredentialsIfMissing = false,
+            nowMillis = { 1_000_000L },
+        )
+        try
+        {
+            val catalog = manager.createModelCatalogClientForNativeAbi("https://catalog.example", "abi-test")
+            assertEquals("null", catalog.modelsJsonForNativeAbi())
+            assertEquals("null", catalog.lastCatalogJsonForNativeAbi())
+
+            catalog.refreshModelsForNativeAbi(forceRefresh = false)
+            catalog.refreshModelsForNativeAbi(forceRefresh = false)
+
+            val models = catalog.modelsJsonForNativeAbi()
+            assertTrue(models.contains("\"slug\":\"m\""))
+            assertTrue(models.contains("\"supportedReasoningLevels\":[\"low\"]"))
+            assertTrue(models.contains("\"contextWindow\":1234"))
+            assertTrue(models.contains("\"inputModalities\":[\"text\"]"))
+            assertTrue(models.contains("\"supportsVerbosity\":true"))
+            assertTrue(models.contains("\"serviceTiers\":[{"))
+            val snapshot = catalog.lastCatalogJsonForNativeAbi()
+            assertTrue(snapshot.contains("\"etag\":\"\\\"native-catalog\\\"\""))
+            assertTrue(snapshot.contains("\"fetchedAtMillis\":"))
+            assertEquals(1, calls.get(), "the ABI snapshot helper must keep the JVM five-minute cache")
+        }
+
+        finally
+        {
+            manager.closeForNativeAbi()
         }
     }
 

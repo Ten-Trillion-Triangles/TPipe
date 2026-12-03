@@ -1,0 +1,22 @@
+[
+  {
+    "interfaces": [
+      "io.ktor.websocket.WebSocketSession"
+    ]
+  },
+  {
+    "interfaces": [
+      "com.TTT.TraceServer.auth.PasswordHasher"
+    ]
+  },
+  {
+    "interfaces": [
+      "genericOpenAIPipe.access.GenericOpenAIAccessProfile"
+    ]
+  },
+  {
+    "interfaces": [
+      "com.TTT.AgentCore.gateway.AgentCoreGatewayCredentialsProvider"
+    ]
+  }
+]

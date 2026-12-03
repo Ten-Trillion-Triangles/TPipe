@@ -1,0 +1,9 @@
+# LLDB coverage for deterministic Manifold state and staged-builder routes.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(Manifold_(getAgentPipeNamesJson|setAgentPipeNamesJson|getImplementationPlan|setImplementationPlan|pause)|ManifoldBuilder_buildSuspend|JunctionBuilder_build|DistributionGridBuilder_buildSuspend)$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+script process=lldb.debugger.GetSelectedTarget().GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

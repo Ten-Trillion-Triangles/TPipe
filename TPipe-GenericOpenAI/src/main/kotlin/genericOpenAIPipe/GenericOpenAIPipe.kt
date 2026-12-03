@@ -49,6 +49,7 @@ import kotlinx.coroutines.runBlocking
 private const val RETRY_BACKOFF_MILLIS: Long = 100L
 private const val DEFAULT_STREAMING_CONNECT_TIMEOUT_MS: Int = 30_000
 private const val DEFAULT_STREAMING_READ_TIMEOUT_MS: Int = 120_000
+private const val ABI_HTTP_CLIENT_SHUTDOWN_TIMEOUT_MS: Long = 10_000L
 
 /**
  * Test-friendly abstraction over [java.net.HttpURLConnection] for the streaming-direct
@@ -226,6 +227,13 @@ class GenericOpenAIPipe : Pipe()
      */
     @kotlinx.serialization.Transient
     private var responseFormat: ResponseFormat? = null
+
+    /**
+     * Tracks whether [responseFormat] was auto-derived from `jsonOutput` in
+     * [onApplySystemPromptComplete] rather than explicitly set by the caller.
+     */
+    @kotlinx.serialization.Transient
+    private var responseFormatAutoDerived: Boolean = false
 
     /**
      * Whether to enable structured outputs via json_schema.
@@ -441,7 +449,7 @@ class GenericOpenAIPipe : Pipe()
         tools = tools,
         toolChoice = toolChoice,
         parallelToolCalls = parallelToolCalls,
-        responseFormat = responseFormat,
+        responseFormat = if(responseFormatAutoDerived && !shouldAutoDeriveWireJsonObject()) null else responseFormat,
         structuredOutputs = structuredOutputs,
         modalities = modalities,
         reasoning = reasoningConfig,
@@ -569,29 +577,54 @@ class GenericOpenAIPipe : Pipe()
     fun setResponseFormat(type: String, jsonSchema: kotlinx.serialization.json.JsonObject? = null): GenericOpenAIPipe
     {
         responseFormat = ResponseFormat(type = type, jsonSchema = jsonSchema)
+        responseFormatAutoDerived = false
         return this
     }
 
     /**
-     * Wire-format completion hook — translates TPipe's pipe.jsonOutput (and related
-     * pipe-level state) into the OpenAI/Anthropic-compatible response_format field
-     * so the provider API enforces JSON-mode at the wire instead of relying on
-     * prompt-only instructions.
+     * Narrow escape hatch for specific models or providers that strictly
+     * mandate wire-level `response_format` to function even when TPipe
+     * prompt-injection (`supportsNativeJson = false`) is active.
      *
-     * If the user already called [setResponseFormat] explicitly, that wins. If the
-     * pipe advertises native JSON support ([supportsNativeJson] = true), no wire
-     * format is set. Otherwise, when pipe.jsonOutput is non-empty we set
-     * response_format to type "json_object" (the wire-level knob MiniMax-M2.7 and
-     * OpenAI-compatible chat-completions endpoints honor to lock the LLM into
-     * emitting valid JSON).
+     * Defaults to `false` so parent [Pipe] settings and caller intent always win.
+     */
+    private fun providerRequiresWireJsonFormat(): Boolean = false
+
+    private fun shouldAutoDeriveWireJsonObject(): Boolean =
+        jsonOutput.isNotBlank() && (supportsNativeJson || providerRequiresWireJsonFormat())
+
+    private fun clearAutoDerivedResponseFormatIfNeeded()
+    {
+        if(responseFormatAutoDerived)
+        {
+            responseFormat = null
+            responseFormatAutoDerived = false
+        }
+    }
+
+    /**
+     * Wire-format completion hook — honors the parent [Pipe] contract for
+     * native JSON vs. TPipe prompt-injected JSON:
+     *
+     * - If the caller explicitly called [setResponseFormat], that always wins.
+     * - If `supportsNativeJson` is `false` (the caller or [setJsonOutput] /
+     *   [requireJsonPromptInjection] / [enableHarnessMode] selected TPipe's
+     *   prompt-injection JSON system), no wire-level `response_format` is
+     *   injected unless [providerRequiresWireJsonFormat] explicitly mandates it.
+     * - If `supportsNativeJson` is `true` and `jsonOutput` is non-blank,
+     *   translate `jsonOutput` into `response_format = {"type": "json_object"}`.
      */
     override fun onApplySystemPromptComplete()
     {
-        if(responseFormat != null) return
-        if(supportsNativeJson) return
-        if(jsonOutput.isBlank()) return
+        if(responseFormat != null && !responseFormatAutoDerived) return
+        if(!shouldAutoDeriveWireJsonObject())
+        {
+            clearAutoDerivedResponseFormatIfNeeded()
+            return
+        }
 
         responseFormat = ResponseFormat(type = "json_object", jsonSchema = null)
+        responseFormatAutoDerived = true
     }
 
     /**
@@ -1153,6 +1186,79 @@ class GenericOpenAIPipe : Pipe()
         runCatching { connection?.close() }
 
         super.abort()
+    }
+
+    /**
+     * Close active streaming and HTTP resources when the native ABI releases
+     * this pipe. Ktor close is asynchronous, so cancel in-flight client work
+     * and bound the synchronous wait before Graal tears down isolate threads.
+     */
+    private fun closeHttpClientForAbiRelease()
+    {
+        var cleanupFailure: Throwable? = null
+        val connection = activeStreamingConnection
+        if(connection != null)
+        {
+            try
+            {
+                connection.close()
+                if(activeStreamingConnection === connection)
+                {
+                    activeStreamingConnection = null
+                }
+            }
+
+            catch(t: Throwable)
+            {
+                cleanupFailure = t
+            }
+        }
+
+        if(ownsHttpClient)
+        {
+            val client = httpClient
+            var clientCleanupCompleted = false
+            try
+            {
+                client?.close()
+                if(client != null)
+                {
+                    val clientJob = client.coroutineContext[kotlinx.coroutines.Job]
+                    if(clientJob != null)
+                    {
+                        kotlinx.coroutines.runBlocking {
+                            clientJob.cancel()
+                            kotlinx.coroutines.withTimeout(ABI_HTTP_CLIENT_SHUTDOWN_TIMEOUT_MS) {
+                                clientJob.join()
+                            }
+                        }
+                    }
+                }
+
+                clientCleanupCompleted = true
+            }
+
+            catch(t: Throwable)
+            {
+                if(cleanupFailure == null)
+                {
+                    cleanupFailure = t
+                }
+
+                else
+                {
+                    cleanupFailure.addSuppressed(t)
+                }
+            }
+
+            if(clientCleanupCompleted)
+            {
+                httpClient = null
+                ownsHttpClient = false
+            }
+        }
+
+        cleanupFailure?.let { throw it }
     }
 
 //=========================================Generation Methods=========================================================
@@ -1775,6 +1881,8 @@ class GenericOpenAIPipe : Pipe()
         var totalInputTokens = 0
         var totalOutputTokens = 0
         var totalReasoningTokens = 0
+        var totalCacheReadTokens = 0
+        var totalCacheCreationTokens = 0
         // Captured from the first non-null finish_reason across the
         // choices[]. Defensive termination signal — the spec lets a
         // server emit finish_reason on the terminal chunk without
@@ -2059,9 +2167,31 @@ class GenericOpenAIPipe : Pipe()
                                     }
                                 }
                             }
-                            else if(parsed is AnthropicStreamEvent.MessageDelta && parsed.stopReason != null)
+                            else if(parsed is AnthropicStreamEvent.MessageDelta)
                             {
-                                // end of stream
+                                parsed.usage?.let { usage ->
+                                    if(usage.inputTokens > 0) totalInputTokens = maxOf(totalInputTokens, usage.inputTokens)
+                                    if(usage.outputTokens > 0) totalOutputTokens = maxOf(totalOutputTokens, usage.outputTokens)
+                                    usage.cacheReadInputTokens?.let { if(it > 0) totalCacheReadTokens = maxOf(totalCacheReadTokens, it) }
+                                    usage.cacheCreationInputTokens?.let { if(it > 0) totalCacheCreationTokens = maxOf(totalCacheCreationTokens, it) }
+                                }
+                                if(!parsed.stopReason.isNullOrBlank() && parsed.stopReason != "null")
+                                {
+                                    streamingFinishReason = parsed.stopReason
+                                    break@lineLoop
+                                }
+                            }
+                            else if(lastEventType == "message_start")
+                            {
+                                AnthropicSseParser.parseAnthropicUsageInfo(dataLine)?.let { usage ->
+                                    if(usage.inputTokens > 0) totalInputTokens = maxOf(totalInputTokens, usage.inputTokens)
+                                    usage.cacheReadInputTokens?.let { if(it > 0) totalCacheReadTokens = maxOf(totalCacheReadTokens, it) }
+                                    usage.cacheCreationInputTokens?.let { if(it > 0) totalCacheCreationTokens = maxOf(totalCacheCreationTokens, it) }
+                                }
+                            }
+                            else if(lastEventType == "message_stop" || dataLine.contains("\"type\":\"message_stop\"") || dataLine.contains("\"type\": \"message_stop\""))
+                            {
+                                break@lineLoop
                             }
                         }
                     }
@@ -2191,12 +2321,12 @@ class GenericOpenAIPipe : Pipe()
         }
         val streamingInputTok = when(apiMode)
         {
-            is ApiMode.OpenAIResponses -> streamingInputTokens
+            is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingInputTokens
             else -> 0
         }
         val streamingOutputTok = when(apiMode)
         {
-            is ApiMode.OpenAIResponses -> streamingOutputTokens
+            is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingOutputTokens
             else -> 0
         }
         val streamingReasonTok = when(apiMode)
@@ -2226,6 +2356,14 @@ class GenericOpenAIPipe : Pipe()
                 is ApiMode.Anthropic -> "AnthropicAPI"
             }
         )
+        if(totalCacheReadTokens > 0)
+        {
+            streamingMetadata["cacheReadTokens"] = totalCacheReadTokens
+        }
+        if(totalCacheCreationTokens > 0)
+        {
+            streamingMetadata["cacheCreationTokens"] = totalCacheCreationTokens
+        }
         // Surface the captured terminal reason when the chat-completions
         // API emitted one. This is the most operationally relevant
         // signal for OpenAI ChatAPI callers: a null finish_reason means
@@ -2665,6 +2803,8 @@ class GenericOpenAIPipe : Pipe()
         var totalInputTokens = 0
         var totalOutputTokens = 0
         var totalReasoningTokens = 0
+        var totalCacheReadTokens = 0
+        var totalCacheCreationTokens = 0
 
         while(!channel.isClosedForRead)
         {

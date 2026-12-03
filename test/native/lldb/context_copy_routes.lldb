@@ -1,0 +1,9 @@
+# LLDB coverage for context copy and callback-binding routes.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(CacheConfig_copy|CacheStatistics_copy|ContextElementSearchResult_copy|ConverseData_copy|KeyBundle_(copy|setPages|setPassthroughFunctionCallback)|LockRequest_copy|LoreBookQueryResult_copy|MemoryErrorResponse_copy|MemoryIntrospectionConfig_copy|MemorySearchResult_copy|TodoListTask_(copy|setCompletionRequirements)|TodoList_copy|TodoTaskArray_copy)$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+script process=lldb.debugger.GetSelectedTarget().GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

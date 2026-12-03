@@ -14,6 +14,44 @@ import kotlinx.serialization.json.jsonPrimitive
 //============================================== Group S: SuperPath ============================================================
 
 /**
+ * Result of evaluating whether a contained path inside a [SuperPath] is currently usable.
+ *
+ * @property visible True when the contained path may be listed, described, sniffed, and invoked.
+ * @property reason Optional human-readable reason surfaced to the LLM when [visible] is false
+ *           (ignored in LLM-facing text when [SuperPath.stealthHiddenPaths] is true).
+ */
+data class SuperPathVisibilityDecision(
+    val visible: Boolean,
+    val reason: String? = null
+)
+{
+    companion object
+    {
+        val ALLOW = SuperPathVisibilityDecision(visible = true)
+
+        /** Returns a denial decision with an optional explanation for the LLM. */
+        fun deny(reason: String? = null): SuperPathVisibilityDecision =
+            SuperPathVisibilityDecision(visible = false, reason = reason)
+    }
+}
+
+/**
+ * Non-sticky predicate evaluated dynamically to determine whether a contained path inside a
+ * [SuperPath] is currently available.
+ */
+typealias SuperPathAvailabilityPredicate = (PumpStationTaskState, MutableMap<String, Any>) -> Boolean
+
+/**
+ * Snapshot of a visibility change detected between dispatch turns for a [SuperPath].
+ */
+internal data class SuperPathVisibilityDiff(
+    val visiblePathNames: List<String>,
+    val hiddenPathNames: List<String>,
+    val newlyShown: List<String>,
+    val newlyHidden: List<String>
+)
+
+/**
  * A bundle of contained [PathObject]s exposed to the dispatch agent as a single dispatchable
  * path — the "connector of paths." Where a normal [PathObject] is one named action, a
  * [SuperPath] is a container that houses many and lets the dispatch LLM learn what's inside
@@ -85,6 +123,7 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         const val RES_CUSTOM_ROUTER = "customRouter"
         const val RES_DISAMBIGUATE = "disambiguate"
         const val RES_UNKNOWN = "unknown"
+        const val RES_DENIED = "denied"
 
         // Envelope wire keys
         const val SUPER_OP = "op"
@@ -124,6 +163,70 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
      * keyword/sniff heuristics can't provide.
      */
     var customRouter: ((MultimodalContent, PumpStation, ConverseHistory?, String) -> PathObject?)? = null
+
+    /**
+     * Normalized lowercase names of contained paths currently hidden via imperative calls
+     * ([hidePath], [hidePaths], [setVisiblePaths], or DSL `initiallyHidden`).
+     */
+    private val _hiddenPaths = mutableSetOf<String>()
+
+    /**
+     * Optional per-path reasons supplied to imperative [hidePath] / [setVisiblePaths] calls.
+     */
+    private val _hiddenReasons = mutableMapOf<String, String>()
+
+    /**
+     * Default per-path reasons used when a path is hidden by its predicate or lacks an imperative reason.
+     */
+    private val _defaultHiddenReasons = mutableMapOf<String, String>()
+
+    /**
+     * Per-path dynamic availability predicates, evaluated non-stickily on each visibility check.
+     */
+    private val _availabilityPredicates = mutableMapOf<String, SuperPathAvailabilityPredicate>()
+
+    /**
+     * Normalized lowercase names of visible contained paths at the last proactive notice check.
+     */
+    private var lastNotifiedVisibleNames: Set<String>? = null
+
+    /**
+     * Bundle-level access policy evaluated for every contained path on each visibility check.
+     * Return [SuperPathVisibilityDecision.ALLOW] to permit or [SuperPathVisibilityDecision.deny]
+     * to hide/block the path with an optional reason.
+     */
+    var accessPolicy: ((PathObject, PumpStation, MutableMap<String, Any>) -> SuperPathVisibilityDecision)? = null
+
+    /**
+     * When true, hidden paths are treated identically to unknown paths in LLM-facing replies
+     * (never confirming their existence or surfacing hidden reasons), while traces still record
+     * [RES_DENIED].
+     */
+    var stealthHiddenPaths: Boolean = false
+
+    /**
+     * When true, [PumpStation] diffs visible inner paths before each dispatch turn and appends a
+     * prefix-cache-friendly `ConverseRole.harness` notice to `turnHistory` whenever the visible
+     * set changes.
+     */
+    var notifyOnVisibilityChange: Boolean = false
+
+    /**
+     * When true, [resolveProtocolSchema] omits the static `One of: ...` contained-path list and
+     * directs the LLM to use `op=list`. Automatically implied when any dynamic visibility rule is
+     * configured.
+     */
+    var omitPathNamesFromSchema: Boolean = false
+
+    /**
+     * True when dynamic visibility is active on this [SuperPath], signalling [resolveProtocolSchema]
+     * to omit the static path-name list so hidden paths are not leaked and the schema stays static.
+     */
+    val hasDynamicVisibility: Boolean
+        get() = omitPathNamesFromSchema ||
+            _hiddenPaths.isNotEmpty() ||
+            _availabilityPredicates.isNotEmpty() ||
+            accessPolicy != null
 
     /**
      * The [SuperPath] routes through its own execution function (priority 2 of
@@ -177,6 +280,295 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         _containedPaths.addAll(paths)
         return this
     }
+
+    //================================================= Visibility Controls ===============================================================
+
+    /**
+     * Hides a contained path by name (case-insensitive) so it is omitted from `list` and schema
+     * sniffing, and denied on `describe` and `invoke`.
+     *
+     * @param name Contained path name.
+     * @param reason Optional explanation surfaced to the LLM on denial (unless [stealthHiddenPaths] is true).
+     * @return True if a matching contained path exists, false otherwise.
+     */
+    fun hidePath(name: String, reason: String? = null): Boolean
+    {
+        val target = findByName(name) ?: return false
+        val key = normalizeKey(target.pathName)
+        _hiddenPaths.add(key)
+        if (!reason.isNullOrBlank())
+        {
+            _hiddenReasons[key] = reason
+        }
+        else
+        {
+            _hiddenReasons.remove(key)
+        }
+        return true
+    }
+
+    /**
+     * Restores a previously hidden contained path by name (case-insensitive). Note that if a
+     * per-path predicate or [accessPolicy] still denies the path, it remains unavailable until
+     * those predicates also permit it.
+     *
+     * @param name Contained path name.
+     * @return True if a matching contained path exists, false otherwise.
+     */
+    fun showPath(name: String): Boolean
+    {
+        val target = findByName(name) ?: return false
+        val key = normalizeKey(target.pathName)
+        _hiddenPaths.remove(key)
+        _hiddenReasons.remove(key)
+        return true
+    }
+
+    /**
+     * Hides all listed contained paths with an optional shared reason. Builder-chaining.
+     */
+    fun hidePaths(names: Collection<String>, reason: String? = null): SuperPath
+    {
+        for (name in names)
+        {
+            hidePath(name, reason)
+        }
+        return this
+    }
+
+    /**
+     * Restores all listed contained paths. Builder-chaining.
+     */
+    fun showPaths(names: Collection<String>): SuperPath
+    {
+        for (name in names)
+        {
+            showPath(name)
+        }
+        return this
+    }
+
+    /**
+     * Sets the imperative visibility set to exactly [names]: contained paths in [names] are
+     * shown, and all other contained paths are hidden with [hiddenReason]. Builder-chaining.
+     */
+    fun setVisiblePaths(names: Collection<String>, hiddenReason: String? = null): SuperPath
+    {
+        val wanted = names.map { normalizeKey(it) }.toSet()
+        for (p in _containedPaths)
+        {
+            if (normalizeKey(p.pathName) in wanted)
+            {
+                showPath(p.pathName)
+            }
+            else
+            {
+                hidePath(p.pathName, hiddenReason)
+            }
+        }
+        return this
+    }
+
+    /**
+     * Registers or clears a non-sticky dynamic availability predicate for a contained path.
+     * Builder-chaining.
+     */
+    fun setPathAvailability(
+        name: String,
+        reasonWhenHidden: String? = null,
+        predicate: SuperPathAvailabilityPredicate?
+    ): SuperPath
+    {
+        val key = normalizeKey(name)
+        if (predicate == null)
+        {
+            _availabilityPredicates.remove(key)
+        }
+        else
+        {
+            _availabilityPredicates[key] = predicate
+        }
+        if (reasonWhenHidden != null)
+        {
+            setPathHiddenReason(name, reasonWhenHidden)
+        }
+        return this
+    }
+
+    /**
+     * Sets or clears the default reason surfaced when a contained path is hidden without an
+     * imperative or policy-supplied reason. Builder-chaining.
+     */
+    fun setPathHiddenReason(name: String, reason: String?): SuperPath
+    {
+        val key = normalizeKey(name)
+        if (reason.isNullOrBlank())
+        {
+            _defaultHiddenReasons.remove(key)
+        }
+        else
+        {
+            _defaultHiddenReasons[key] = reason
+        }
+        return this
+    }
+
+    /**
+     * Sets or clears the bundle-level [accessPolicy]. Builder-chaining.
+     */
+    fun setAccessPolicy(
+        policy: ((PathObject, PumpStation, MutableMap<String, Any>) -> SuperPathVisibilityDecision)?
+    ): SuperPath
+    {
+        accessPolicy = policy
+        return this
+    }
+
+    /**
+     * Convenience wrapper over [setAccessPolicy] using a boolean predicate with an optional
+     * shared [reasonWhenHidden]. Builder-chaining.
+     */
+    fun setVisibilityFilter(
+        reasonWhenHidden: String? = null,
+        filter: ((PathObject, PumpStationTaskState, MutableMap<String, Any>) -> Boolean)?
+    ): SuperPath
+    {
+        accessPolicy = if (filter == null)
+        {
+            null
+        }
+        else
+        {
+            { path, station, ctx ->
+                if (filter.invoke(path, station.getTaskState(), ctx))
+                {
+                    SuperPathVisibilityDecision.ALLOW
+                }
+                else
+                {
+                    SuperPathVisibilityDecision.deny(reasonWhenHidden)
+                }
+            }
+        }
+        return this
+    }
+
+    /**
+     * Returns true when the named contained path is currently visible under imperative state,
+     * per-path predicates, and [accessPolicy].
+     */
+    fun isPathVisible(name: String, station: PumpStation? = null): Boolean
+    {
+        val target = findByName(name) ?: return false
+        val externalContext = station?.externalContextProvider?.invoke() ?: mutableMapOf()
+        return evaluateVisibility(target, station, externalContext).visible
+    }
+
+    /**
+     * Returns all contained paths currently visible under imperative state and predicates.
+     */
+    fun getVisiblePaths(station: PumpStation? = null): List<PathObject>
+    {
+        val externalContext = station?.externalContextProvider?.invoke() ?: mutableMapOf()
+        return _containedPaths.filter { evaluateVisibility(it, station, externalContext).visible }
+    }
+
+    /**
+     * Returns all contained paths currently hidden under imperative state or predicates.
+     */
+    fun getHiddenPaths(station: PumpStation? = null): List<PathObject>
+    {
+        val externalContext = station?.externalContextProvider?.invoke() ?: mutableMapOf()
+        return _containedPaths.filter { !evaluateVisibility(it, station, externalContext).visible }
+    }
+
+    /**
+     * Records the initial visible set at station init so turn 0 does not emit a spurious diff.
+     */
+    internal fun seedVisibilityBaseline(station: PumpStation)
+    {
+        lastNotifiedVisibleNames = getVisiblePaths(station).map { normalizeKey(it.pathName) }.toSet()
+    }
+
+    /**
+     * Compares the current visible set against [lastNotifiedVisibleNames], returning a diff if
+     * the visible set changed since the last check (and updating the baseline).
+     */
+    internal fun pollVisibilityDiff(station: PumpStation): SuperPathVisibilityDiff?
+    {
+        val externalContext = station.externalContextProvider?.invoke() ?: mutableMapOf()
+        val visible = mutableListOf<PathObject>()
+        val hidden = mutableListOf<PathObject>()
+        for (p in _containedPaths)
+        {
+            if (evaluateVisibility(p, station, externalContext).visible)
+            {
+                visible.add(p)
+            }
+            else
+            {
+                hidden.add(p)
+            }
+        }
+        val currentSet = visible.map { normalizeKey(it.pathName) }.toSet()
+        val prevSet = lastNotifiedVisibleNames
+        if (prevSet == null)
+        {
+            lastNotifiedVisibleNames = currentSet
+            return null
+        }
+        if (currentSet == prevSet) return null
+
+        lastNotifiedVisibleNames = currentSet
+        val newlyShown = visible
+            .filter { normalizeKey(it.pathName) !in prevSet }
+            .map { it.pathName }
+        val newlyHidden = hidden
+            .filter { normalizeKey(it.pathName) in prevSet }
+            .map { it.pathName }
+
+        return SuperPathVisibilityDiff(
+            visiblePathNames = visible.map { it.pathName },
+            hiddenPathNames = hidden.map { it.pathName },
+            newlyShown = newlyShown,
+            newlyHidden = newlyHidden
+        )
+    }
+
+    /**
+     * Evaluates all three visibility layers with AND composition:
+     * 1. Imperative `_hiddenPaths`
+     * 2. Per-path `_availabilityPredicates`
+     * 3. Bundle-level `accessPolicy`
+     */
+    private fun evaluateVisibility(
+        target: PathObject,
+        station: PumpStation?,
+        externalContext: MutableMap<String, Any>
+    ): SuperPathVisibilityDecision
+    {
+        val key = normalizeKey(target.pathName)
+        if (key in _hiddenPaths)
+        {
+            return SuperPathVisibilityDecision.deny(_hiddenReasons[key] ?: _defaultHiddenReasons[key])
+        }
+        if (station != null)
+        {
+            val predicate = _availabilityPredicates[key]
+            if (predicate != null && !predicate.invoke(station.getTaskState(), externalContext))
+            {
+                return SuperPathVisibilityDecision.deny(_defaultHiddenReasons[key])
+            }
+            val policyDecision = accessPolicy?.invoke(target, station, externalContext)
+            if (policyDecision != null && !policyDecision.visible)
+            {
+                return SuperPathVisibilityDecision.deny(policyDecision.reason ?: _defaultHiddenReasons[key])
+            }
+        }
+        return SuperPathVisibilityDecision.ALLOW
+    }
+
+    private fun normalizeKey(name: String): String = name.trim().lowercase()
 
     //================================================= init ===============================================================
 
@@ -262,10 +654,20 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         summary: String
     ): MultimodalContent
     {
-        // 1. Strict custom router wins over everything.
+        val externalContext = station.externalContextProvider?.invoke() ?: mutableMapOf()
+        fun currentVisiblePaths(): List<PathObject> =
+            _containedPaths.filter { evaluateVisibility(it, station, externalContext).visible }
+
+        // 1. Strict custom router wins over everything (still subject to visibility gates).
         val customTarget = customRouter?.invoke(content, station, history, summary)
         if (customTarget != null)
         {
+            val decision = evaluateVisibility(customTarget, station, externalContext)
+            if (!decision.visible)
+            {
+                emitRouted(station, RES_DENIED, customTarget, success = false)
+                return deniedOrStealthReply(customTarget, customTarget.pathName, decision.reason, currentVisiblePaths())
+            }
             emitRouted(station, RES_CUSTOM_ROUTER, customTarget, success = true)
             return invokeInner(customTarget, content.text, station, history, summary)
         }
@@ -279,68 +681,86 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
             OP_LIST ->
             {
                 emitRouted(station, OP_LIST, null, success = true)
-                return listingReply()
+                return listingReply(currentVisiblePaths())
             }
 
             OP_DESCRIBE ->
             {
-                val target = findByName(stringOf(envelope?.get(SUPER_PATH_NAME)))
+                val rawName = stringOf(envelope?.get(SUPER_PATH_NAME))
+                val target = findByName(rawName)
                 if (target != null)
                 {
+                    val decision = evaluateVisibility(target, station, externalContext)
+                    if (!decision.visible)
+                    {
+                        emitRouted(station, RES_DENIED, target, success = false)
+                        return deniedOrStealthReply(target, rawName, decision.reason, currentVisiblePaths())
+                    }
                     emitRouted(station, OP_DESCRIBE, target, success = true)
                     return describeReply(target)
                 }
                 // Unknown target — teach the LLM via history.
                 emitRouted(station, RES_UNKNOWN, null, success = false)
-                return unknownTargetReply(stringOf(envelope?.get(SUPER_PATH_NAME)))
+                return unknownTargetReply(rawName, currentVisiblePaths())
             }
 
             OP_INVOKE ->
             {
-                val target = findByName(stringOf(envelope?.get(SUPER_PATH_NAME)))
+                val rawName = stringOf(envelope?.get(SUPER_PATH_NAME))
+                val target = findByName(rawName)
                 if (target != null)
                 {
+                    val decision = evaluateVisibility(target, station, externalContext)
+                    if (!decision.visible)
+                    {
+                        emitRouted(station, RES_DENIED, target, success = false)
+                        return deniedOrStealthReply(target, rawName, decision.reason, currentVisiblePaths())
+                    }
                     val args = envelope?.get(SUPER_ARGS)?.toString() ?: "{}"
                     emitRouted(station, OP_INVOKE, target, success = true)
                     return invokeInner(target, args, station, history, summary)
                 }
                 emitRouted(station, RES_UNKNOWN, null, success = false)
-                return unknownTargetReply(stringOf(envelope?.get(SUPER_PATH_NAME)))
+                return unknownTargetReply(rawName, currentVisiblePaths())
             }
 
             // 3. No valid op → schema sniffing.
-            else -> return sniff(content.text, station, history, summary)
+            else -> return sniff(content.text, station, history, summary, externalContext)
         }
     }
 
     /**
-     * Envelope-free fallback. Parses the input as JSON and matches it against each contained
-     * path's required top-level keys. A unique match is invoked with the whole candidate as
-     * its input; multiple matches yield a disambiguation reply; zero matches yield the
-     * listing reply.
+     * Envelope-free fallback. Parses the input as JSON and matches it against each currently
+     * visible contained path's required top-level keys. A unique match is invoked with the whole
+     * candidate as its input; multiple matches yield a disambiguation reply; zero matches check
+     * whether a hidden path uniquely matched (denying explicitly unless [stealthHiddenPaths] is
+     * true) before falling back to the listing reply.
      *
      * @param candidateJson The raw input text to sniff.
      * @param station Reference to the parent [PumpStation].
      * @param history The active [ConverseHistory] (may be null).
      * @param summary The turn summary.
-     * @return The routed result, disambiguation reply, or listing reply.
+     * @param externalContext Pre-fetched external context for visibility checks.
+     * @return The routed result, denial reply, disambiguation reply, or listing reply.
      */
     private suspend fun sniff(
         candidateJson: String,
         station: PumpStation,
         history: ConverseHistory?,
-        summary: String
+        summary: String,
+        externalContext: MutableMap<String, Any>
     ): MultimodalContent
     {
+        val visiblePaths = _containedPaths.filter { evaluateVisibility(it, station, externalContext).visible }
         val candidate = extractJson<JsonObject>(candidateJson)
         if (candidate == null)
         {
             // No parsable input — fall back to the listing.
             emitRouted(station, RES_UNKNOWN, null, success = false)
-            return listingReply()
+            return listingReply(visiblePaths)
         }
 
-        val matches = _containedPaths.filter { matchesSchema(candidate, it.pathSchema) }
+        val matches = visiblePaths.filter { matchesSchema(candidate, it.pathSchema) }
         return when
         {
             matches.size == 1 ->
@@ -356,8 +776,22 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
             }
             else ->
             {
+                if (!stealthHiddenPaths)
+                {
+                    val hiddenMatches = _containedPaths.filter {
+                        !evaluateVisibility(it, station, externalContext).visible &&
+                            matchesSchema(candidate, it.pathSchema)
+                    }
+                    if (hiddenMatches.size == 1)
+                    {
+                        val hiddenTarget = hiddenMatches[0]
+                        val decision = evaluateVisibility(hiddenTarget, station, externalContext)
+                        emitRouted(station, RES_DENIED, hiddenTarget, success = false)
+                        return deniedTargetReply(hiddenTarget, decision.reason, visiblePaths)
+                    }
+                }
                 emitRouted(station, RES_UNKNOWN, null, success = false)
-                listingReply()
+                listingReply(visiblePaths)
             }
         }
     }
@@ -365,21 +799,26 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
     //================================================= Replies ===============================================================
 
     /**
-     * Builds the `list` / zero-match reply. Uses [defaultListingMessage] when set, otherwise an
-     * auto-generated listing of every contained path's name and description plus a follow-up
-     * hint.
+     * Builds the `list` / zero-match reply. Uses [defaultListingMessage] only when all contained
+     * paths are currently visible; otherwise dynamically lists [visiblePaths] so hidden paths are
+     * never advertised.
      *
-     * @return A [MultimodalContent] describing the contained paths.
+     * @param visiblePaths The currently visible contained paths.
+     * @return A [MultimodalContent] describing the available contained paths.
      */
-    private fun listingReply(): MultimodalContent
+    private fun listingReply(visiblePaths: List<PathObject>): MultimodalContent
     {
         val custom = defaultListingMessage
-        if (custom != null)
+        if (custom != null && visiblePaths.size == _containedPaths.size)
         {
             return MultimodalContent(text = custom)
         }
+        if (visiblePaths.isEmpty())
+        {
+            return MultimodalContent(text = "No paths in '$pathName' are currently available.")
+        }
 
-        val lines = _containedPaths.map {
+        val lines = visiblePaths.map {
             " - ${it.pathName}: ${it.pathDescription.ifBlank { "(no description)" }}"
         }
         val body = "Available paths in '$pathName' (query me to use them):\n" +
@@ -424,22 +863,78 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
     }
 
     /**
-     * Builds a correction reply when an envelope op named a contained path that doesn't exist.
-     * Written into history so the LLM learns the valid set (harness-notice style).
+     * Builds a correction reply when an envelope op named a contained path that doesn't exist
+     * (or is hidden under [stealthHiddenPaths]). Written into history so the LLM learns the valid
+     * visible set (harness-notice style).
      *
      * @param unknownName The (unknown) path name the LLM tried to target, if any.
-     * @return A [MultimodalContent] listing the valid contained paths.
+     * @param visiblePaths The currently visible contained paths.
+     * @return A [MultimodalContent] listing the valid visible contained paths.
      */
-    private fun unknownTargetReply(unknownName: String?): MultimodalContent
+    private fun unknownTargetReply(unknownName: String?, visiblePaths: List<PathObject>): MultimodalContent
     {
-        val validNames = _containedPaths.joinToString(" | ") { it.pathName }
         val attempted = unknownName?.let { "You asked for '$it', which isn't in '$pathName'. " } ?: ""
+        if (visiblePaths.isEmpty())
+        {
+            return MultimodalContent(text = attempted + "No paths in '$pathName' are currently available.")
+        }
+        val validNames = visiblePaths.joinToString(" | ") { it.pathName }
         val body = attempted +
             "Valid paths in '$pathName': $validNames. " +
             "Query with {\"$SUPER_OP\":\"$OP_DESCRIBE\",\"$SUPER_PATH_NAME\":\"<name>\"} to see a schema, " +
             "or {\"$SUPER_OP\":\"$OP_INVOKE\",\"$SUPER_PATH_NAME\":\"<name>\",\"$SUPER_ARGS\":{...}} to run one."
         return MultimodalContent(text = body)
     }
+
+    /**
+     * Builds an explicit denial reply when a contained path is currently hidden.
+     *
+     * @param target The hidden contained path.
+     * @param reason Optional reason why the path is currently unavailable.
+     * @param visiblePaths The currently visible contained paths.
+     * @return A [MultimodalContent] explaining the denial and listing available alternatives.
+     */
+    private fun deniedTargetReply(
+        target: PathObject,
+        reason: String?,
+        visiblePaths: List<PathObject>
+    ): MultimodalContent
+    {
+        val reasonSuffix = if (!reason.isNullOrBlank()) " Reason: ${reason.trim()}." else ""
+        val availableSuffix = if (visiblePaths.isEmpty())
+        {
+            " No paths in '$pathName' are currently available."
+        }
+        else
+        {
+            val validNames = visiblePaths.joinToString(" | ") { it.pathName }
+            " Currently available paths in '$pathName': $validNames. " +
+                "Query with {\"$SUPER_OP\":\"$OP_DESCRIBE\",\"$SUPER_PATH_NAME\":\"<name>\"} to see a schema, " +
+                "or {\"$SUPER_OP\":\"$OP_INVOKE\",\"$SUPER_PATH_NAME\":\"<name>\",\"$SUPER_ARGS\":{...}} to run one."
+        }
+        return MultimodalContent(
+            text = "Path '${target.pathName}' in '$pathName' is currently unavailable.$reasonSuffix$availableSuffix"
+        )
+    }
+
+    /**
+     * Dispatches to [unknownTargetReply] when [stealthHiddenPaths] is enabled, or
+     * [deniedTargetReply] otherwise.
+     */
+    private fun deniedOrStealthReply(
+        target: PathObject,
+        attemptedName: String?,
+        reason: String?,
+        visiblePaths: List<PathObject>
+    ): MultimodalContent =
+        if (stealthHiddenPaths)
+        {
+            unknownTargetReply(attemptedName, visiblePaths)
+        }
+        else
+        {
+            deniedTargetReply(target, reason, visiblePaths)
+        }
 
     //================================================= Routing internals ===============================================================
 
@@ -608,9 +1103,17 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
                     put("type", JsonPrimitive("string"))
                     put("enum", JsonArray(opValues.map { JsonPrimitive(it) }))
                 })
+                val pathNameDesc = if (hasDynamicVisibility)
+                {
+                    "Contained path to target. Use op=$OP_LIST to see currently available paths."
+                }
+                else
+                {
+                    "Contained path to target. One of: $opEnum"
+                }
                 put(SUPER_PATH_NAME, buildJsonObject {
                     put("type", JsonPrimitive("string"))
-                    put("description", JsonPrimitive("Contained path to target. One of: $opEnum"))
+                    put("description", JsonPrimitive(pathNameDesc))
                 })
                 put(SUPER_ARGS, buildJsonObject {
                     put("type", JsonPrimitive("object"))

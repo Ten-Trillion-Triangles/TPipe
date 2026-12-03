@@ -320,6 +320,27 @@ data class LorebookAgentOutput(
 
 The harness tries the typed envelope first (`applyTypedLorebookUpdates` at `Pipeline/PumpStationLoop.kt:1416`). If that fails, it falls back to the legacy free-form JSON path (`applyLorebookUpdates` at `Pipeline/PumpStationLoop.kt:1479`) which accepts `LoreBook` objects or arrays thereof.
 
+### Pre-Memory Gate
+
+Both lorebook paths present their proposed write to the developer's `preMemoryFunction` DITL hook before anything lands:
+
+```kotlin
+(suspend (proposal: MemoryWriteProposal, harness: PumpStation) -> MemoryWriteProposal?)?
+```
+
+The proposal arrives as `MemoryWriteProposal.Lorebook` (a `@Serializable sealed interface` in `Pipeline/PumpStationMemoryModels.kt`). The hook returns the write to apply — possibly modified — or `null` to reject it. Returning a proposal of the wrong subtype is treated as a rejection.
+
+| Path | `legacy` flag | Cursor behavior on approval |
+|------|---------------|------------------------------|
+| Typed envelope | `false` | The cursor advances to `compactedThroughTurn` |
+| Legacy free-form JSON | `true` | The cursor does **not** advance |
+
+A **rejected** lorebook write does not land and does not advance the cursor, so the turns the agent was folding in are re-offered on the next memory update. A hook that throws is treated as a rejection (fail-closed); the exception message is carried on the emitted `MemoryWriteEvaluated` event's `reason` field.
+
+The typed path's staleness check runs *before* the hook — an output whose `compactedThroughTurn` is not strictly greater than the current cursor is discarded as a no-op and never reaches the hook.
+
+The hook fires inside the background memory-update job, under `lorebookMutex`, on the station-scoped `asyncScope` — not on the foreground harness loop.
+
 ### Cursor Pre-Emption
 
 The lorebook agent runs under `lorebookMutex` to keep updates chronological. The cursor (`LorebookCursor.lastUpdatedTurnIndex`) is advanced on success. Outputs whose `compactedThroughTurn` is not strictly greater than the current cursor are discarded silently — concurrent updates that have already covered the work are dropped without re-running the LLM.
@@ -358,12 +379,33 @@ internal suspend fun PumpStation.updateSummary() {
             return
         }
         if (flags.shouldPass) return
-        turnSummary = summaryResult.text
+        val proposal = MemoryWriteProposal.Summary(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            text = summaryResult.text
+        )
+        val approved = evaluateMemoryWrite(proposal)
+        if (approved == null) return
+        if (approved !is MemoryWriteProposal.Summary) {
+            emitMemoryWriteEvaluated(proposal, approved = false, reason = "proposal type mismatch")
+            return
+        }
+        turnSummary = approved.text
     }
 }
 ```
 
 The summary agent runs under `summaryMutex` for chronological ordering. If the agent signals `terminatePipeline = true`, the harness records `lastError = P2PRequestInvalid` and skips the update. If the agent signals `passPipeline = true`, the harness skips the update without error.
+
+### Pre-Memory Gate
+
+The proposed summary is presented to the developer's `preMemoryFunction` DITL hook before it lands, as `MemoryWriteProposal.Summary`:
+
+```kotlin
+(suspend (proposal: MemoryWriteProposal, harness: PumpStation) -> MemoryWriteProposal?)?
+```
+
+The hook returns the summary to apply — possibly a rewritten `text` — or `null` to reject it. A rejected summary leaves the previous `turnSummary` in place. A hook that throws is treated as a rejection (fail-closed). The hook fires inside the background memory-update job, under `summaryMutex`, on the station-scoped `asyncScope` — not on the foreground harness loop.
 
 
 ## Path Descriptor Contract (Inbound)
@@ -410,6 +452,96 @@ The list is rebuilt per turn so changes to `taskState`, `pathCallCounts`, and `e
 ### Dispatch Hint
 
 `PathObject.dispatchHint: String` is a soft advisory injected as `"Hint: <text>"` into the path's description when surfaced to the dispatch agent. It does not affect execution — only the LLM-facing description. Useful for nudging the model toward a path when the situation is ambiguous.
+
+
+## Gateway Contract (Inbound Verdict)
+
+The gateway's output contract. A gateway agent answers a single question — "is this step done?" — with a typed verdict. The harness parses it, injects the instruction on failure, and uses it to gate a stage advance.
+
+### Default Prompt
+
+`DEFAULT_GATEWAY_PROMPT` lives in `Pipeline/PumpStationDefaults.kt`. It is always present: it carries the verdict shape the harness parses.
+
+```text
+You are the gateway in an agentic harness. Your job is to decide whether one
+specific step of the task has been completed. You judge only the step you were
+given; you do not carry out the work yourself and you do not decide that the
+whole task is done.
+
+The criteria for the step are supplied with this prompt. The conversation
+history shows the work that has been carried out so far.
+
+Respond with a GatewayVerdict JSON object containing:
+  - complete: boolean
+  - reason: string
+  - instruction: string
+
+complete: true only when the step is verifiably finished according to the criteria.
+reason: a brief explanation of the verdict.
+instruction: when complete is false, what the agent must do next. When complete is
+true, this may be empty.
+```
+
+A developer's saved criteria string is **appended** to this prompt under a `=== GATEWAY CRITERIA (<name>) ===` header. It is never substituted for the contract, so a gateway can never lose its output contract.
+
+### Required JSON
+
+```json
+{
+  "complete": false,
+  "reason": "The unit test file exists but the test suite was not run.",
+  "instruction": "Run the test suite and paste the result into the report."
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `complete` | yes | `true` only when the step is verifiably finished against the criteria. |
+| `reason` | no | A brief explanation of the verdict. Defaults to the empty string. |
+| `instruction` | no | When `complete` is false, what the agent must do next. Defaults to the empty string. |
+
+### Data Class
+
+```kotlin
+@kotlinx.serialization.Serializable
+data class PumpStationGatewayVerdict(
+    val complete: Boolean = false,
+    val reason: String = "",
+    val instruction: String = ""
+)
+```
+
+### Parser
+
+`parseGatewayVerdictDetailed` in `Pipeline/PumpStationGatewayLoop.kt` returns both the verdict and whether it was understood:
+
+```kotlin
+internal data class GatewayVerdictParse(
+    val verdict: PumpStationGatewayVerdict,
+    val parsed: Boolean
+)
+```
+
+The parse is tolerant, in three steps:
+
+1. **Typed JSON** — `deserialize<PumpStationGatewayVerdict>(content.text)`. The repository's deserialize helper repairs common AI JSON defects (see [Repair on Parse Failure](#repair-on-parse-failure)).
+2. **Flag fallback** — if the typed contract cannot be read, the standard loop-control flags are consulted via `checkMultimodalFlags(content, "Gateway")`. `passPipeline` reads as "complete"; `terminatePipeline` reads as "not complete".
+3. **Fail closed** — if neither works, the verdict is the default (`complete = false`) and `parsed` is `false`. The `GatewayEvaluated` event carries `parseFailed = true`.
+
+### Resulting Harness Behavior
+
+| Verdict | Effect |
+|---|---|
+| `complete = true` | The gating stage advances. The next stage's `onEnter` actions are applied. |
+| `complete = false` | The verdict's `instruction` is appended to `turnHistory` as a `ConverseRole.harness` entry. The stage stays locked. The turn continues normally. |
+
+A "not complete" verdict never ends the turn. The remaining phases — safe-prune, foreground agents, background agents, memory update and compaction — still run, so the memory and compaction managers are not starved on the turns where the gate failed.
+
+### Where the Verdict Is Read
+
+`runGatewayPhase` in `Pipeline/PumpStationGatewayLoop.kt`, between the safe-prune phase and the foreground-agents phase of `runTurn`. The phase drains the pending-request registry first, so each request produces at most one evaluation per turn.
+
+See [PumpStation Gateway](pumpstation-gateway.md) for the full concept: the triggers, the stage model and the reconfiguration actions.
 
 
 ## Flag-Based Contracts (Outbound)
@@ -460,6 +592,54 @@ data class FlagCheckResult(
     val haltReason: String? = null
 )
 ```
+
+## Force Flag Contract (Developer-Triggered)
+
+Not an LLM contract — a developer-control contract, like the Wait / Join contract below. It has **no prompt and no JSON shape**: it is an imperative API over a one-shot registry. It lets developer code activate a harness subsystem whose interval / threshold gate would otherwise skip it on this turn.
+
+### API
+
+```kotlin
+station.force(PumpStationForceTarget.Compaction)        // arm a one-shot force
+station.isForceArmed(PumpStationForceTarget.Compaction) // inspect the registry
+station.clearForces()                                   // disarm every target
+```
+
+The same request can travel on a `MultimodalContent`, which is how a path's execution function asks for a subsystem it cannot reach directly:
+
+```kotlin
+content.force(PumpStationForceTarget.Lorebook)
+```
+
+### Semantics
+
+| Property | Value |
+|----------|-------|
+| Lifetime | One-shot. The force fires at the next gate evaluation, then disarms. Repeated arms queue: N arms produce N future firings. |
+| Scope | The registry lives on the station, outside the serialized task state, so it survives `P2PInit` and is not part of a snapshot or resume. A nested station keeps its own registry. |
+| Overrides | The interval / fill-ratio / size gate of the target only. |
+| Never conjures | A force never enables an unconfigured subsystem. The force is consumed and `ForceSkipped` is emitted instead. |
+| Awaited | A forced memory agent or async harness slot is awaited (bounded by `memoryUpdateTimeoutMs`) so the forced run is deterministic. Unforced background work stays fire-and-forget. |
+| Developer-only | Only developer code can arm a force. The content carrier is a developer channel, exactly like `interuptPipeline` — the LLM cannot set it. |
+
+### Target Matrix
+
+| Target | Gate it overrides | Fires |
+|--------|-------------------|-------|
+| `Judge` | The `FlagTriggered` skip and the first-turn skip | Next turn — the judge phase runs before path execution |
+| `HealthCheck` | `healthAgentTurnInterval`, `healthAgentErrorRatioThreshold` | Next turn — the health phase runs before path execution |
+| `Lorebook` | The shared memory-update interval and context pressure | Same turn — the phase runs after path execution |
+| `Summary` | The shared memory-update interval and context pressure | Same turn — the phase runs after path execution |
+| `Compaction` | The context fill-ratio threshold | Same turn — the phase runs after path execution |
+| `ForegroundAgents` | `foregroundTurnInterval` | Same turn — the phase runs after path execution |
+| `BackgroundAgents` | `backgroundTurnInterval` | Same turn — the phase runs after path execution |
+| `SafePrune` | The history size threshold | Same turn — the phase runs after path execution |
+
+A force armed before the run starts is always live for the first turn; the distinction above only matters for a force armed mid-turn, for example from a path's execution function.
+
+### Where the Flag Is Read
+
+The programmatic API arms the registry directly. The content carrier is read in `PumpStation.invokePath`, right after the path result is produced and before `PathCompleted` is emitted — the single point every path result flows through, so it covers single-path dispatch, MultiPath fan-out, and SuperPath routing alike.
 
 ## Wait / Join Contract (Outbound)
 
@@ -526,11 +706,11 @@ Not an LLM contract — a **routing contract**. It lets a `SuperPath` (a bundle 
 
 | op | Resolves to | Reply |
 |----|-------------|-------|
-| `list` | — | names + descriptions of all contained paths (or the developer `listingMessage`) |
+| `list` | — | names + descriptions of currently visible contained paths (or `listingMessage` when all are visible) |
 | `describe` | a contained path by name | that path's `PathDescriptionData` (the record the agent would see in its own system prompt) |
 | `invoke` | a contained path by name | the contained path's **normal execution result**, with loop-control flags carried through |
 
-An unknown `pathName` produces a correction reply listing the valid names (teaches the LLM via history, harness-notice style). When the input has **no valid `op`**, the `SuperPath` **sniffs** the JSON against each contained path's required top-level keys: a unique match is invoked, multiple matches yield a disambiguation reply, zero matches fall back to the listing. A developer `customRouter` overrides both.
+An unknown `pathName` produces a correction reply listing the valid visible names (teaches the LLM via history, harness-notice style). Hidden contained paths are excluded from `list` and sniffing, and return a denial reply on `describe`/`invoke`/`customRouter` (or the unknown-target reply when `stealthHiddenPaths = true`). When dynamic visibility is configured, `resolveProtocolSchema()` omits the static path-name list and directs the dispatch agent to `op=list`. When the input has **no valid `op`**, the `SuperPath` **sniffs** the JSON against each visible contained path's required top-level keys: a unique match is invoked, multiple matches yield a disambiguation reply, zero matches check for a unique hidden match (denying unless `stealthHiddenPaths = true`) before falling back to the listing. A developer `customRouter` overrides both (still subject to visibility checks).
 
 ### Why (the cache economics)
 
@@ -538,7 +718,7 @@ The whole point is prompt-cache stability. A `SuperPath` keeps exactly **one sta
 
 ### Events
 
-`SuperPathRouted(superPathName, op, targetPathName, success)` is emitted on every resolution branch (`list`, `describe`, `invoke`, `sniff`, `customRouter`, `disambiguate`, `unknown`). Trace type `PUMP_STATION_SUPERPATH_ROUTED` (icon `🔀`). Because contained paths are never in the station's `pathList`, this event (and the `routedVia` metadata on routed results) is the only way to follow sub-agent traffic that is invisible to the dispatch menu.
+`SuperPathRouted(superPathName, op, targetPathName, success)` is emitted on every resolution branch (`list`, `describe`, `invoke`, `sniff`, `customRouter`, `disambiguate`, `unknown`, `denied`). Trace type `PUMP_STATION_SUPERPATH_ROUTED` (icon `🔀`). When `notifyOnVisibilityChange = true`, `SuperPathVisibilityChanged` (`PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED`, icon `👁`) is emitted before dispatch whenever the visible inner path set changes. Because contained paths are never in the station's `pathList`, these events (and the `routedVia` metadata on routed results) are the only way to follow sub-agent traffic that is invisible to the dispatch menu.
 
 
 ## Strict vs Lenient Parsing

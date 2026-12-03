@@ -81,23 +81,23 @@ class WireFormatBackcompatTest
     }
 
     @Test
-    fun nativeOutputRemainsInProcessOnly()
+    fun nativeOutputIsTransientAndDoesNotChangeWireFormat()
     {
-        val original = PcpRequestResult(
+        val result = PcpRequestResult(
             success = true,
-            output = "native-result",
-            executionTimeMs = 42L,
-            transport = Transport.Tpipe
+            output = "serialized output",
+            executionTimeMs = 1L,
+            transport = Transport.Tpipe,
         ).apply {
-            nativeOutput = mapOf("key" to "value")
+            nativeOutput = Any()
         }
 
-        val json = com.TTT.Util.serialize(original)
-        val deserialized = com.TTT.Util.deserialize<PcpRequestResult>(json)!!
+        val encoded = com.TTT.Util.serialize(result)
+        val decoded = com.TTT.Util.deserialize<PcpRequestResult>(encoded)!!
 
-        assertFalse(json.contains("nativeOutput"))
-        assertEquals("native-result", deserialized.output)
-        assertEquals(Transport.Tpipe, deserialized.transport)
-        assertNull(deserialized.nativeOutput)
+        assertFalse(encoded.contains("nativeOutput"))
+        assertEquals("serialized output", decoded.output)
+        assertEquals(Transport.Tpipe, decoded.transport)
+        assertNull(decoded.nativeOutput)
     }
 }

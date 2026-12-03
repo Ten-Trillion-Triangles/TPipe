@@ -530,4 +530,28 @@ class P2PRegistryRequirementsTest {
         assertEquals(P2PError.auth, rejection2?.errorType)
         assertTrue(authCalled, "Auth mechanism should have been called")
     }
+
+    @Test
+    fun testP2PRequirementsSerializationOmitsTransientAuthMechanism()
+    {
+        val requirements = P2PRequirements(
+            allowExternalConnections = true,
+            maxTokens = 12345,
+            authMechanism = { true },
+        )
+        val encoded = com.TTT.Util.serialize(requirements, encodedefault = true)
+        assertTrue(encoded.isNotBlank(), "P2PRequirements with authMechanism must serialize cleanly")
+        assertFalse(encoded.contains("authMechanism"), "Transient authMechanism must not be serialized: $encoded")
+
+        val decoded = com.TTT.Util.deserialize<P2PRequirements>(encoded)
+        assertNotNull(decoded)
+        assertEquals(12345, decoded.maxTokens)
+        assertNull(decoded.authMechanism)
+
+        val schema = com.TTT.Util.schemaFor(P2PRequirements.serializer())
+        assertFalse(
+            schema.toString().contains("authMechanism"),
+            "Schema for P2PRequirements must not expose transient authMechanism: $schema",
+        )
+    }
 }

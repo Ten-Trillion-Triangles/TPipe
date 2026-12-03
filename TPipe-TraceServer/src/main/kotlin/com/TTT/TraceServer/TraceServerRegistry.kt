@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.serialization.Serializable
+import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.Collections
 import java.util.UUID
@@ -227,11 +228,115 @@ object TraceServerRegistry {
      * Pluggable persistence layer. Initialized to a [FileBackedTraceStore]
      * under `~/.TPipe-Debug/trace-server/` by default. Integrators may swap
      * this before [startTraceServer] is called to inject a custom store.
+     *
+     * The default store is resolved on first access rather than while this
+     * object's static initializer runs. Opening the file-backed store touches
+     * the filesystem, and an initializer that threw left the singleton class
+     * permanently erroneous: every later access failed with a
+     * `NoClassDefFoundError` that named no cause. Deferring the constructor
+     * keeps a filesystem or permission failure inside the single call that
+     * needs the store, where it degrades to an [InMemoryTraceStore] and is
+     * reported through [storeInitializationFailure].
      */
-    var store: TraceStore = FileBackedTraceStore(
-        Paths.get(System.getProperty("user.home"), ".TPipe-Debug", "trace-server")
+    var store: TraceStore
+        get() = resolveStore()
+        private set(newStore)
+        {
+            storeResolution = StoreResolution(newStore, null)
+        }
+
+    /**
+     * Describes why the file-backed store could not be opened, or `null` when
+     * the last store resolution succeeded. The message keeps the original
+     * failure's type and detail so a caller (including the native ABI, which
+     * forwards it through the thread-local error channel) sees the real cause
+     * instead of an opaque linkage error.
+     */
+    val storeInitializationFailure: String?
+        get() = storeResolution?.initializationFailure
+
+    /** Atomic pair of the active [TraceStore] and its initialization diagnostic. */
+    private data class StoreResolution(
+        val store: TraceStore,
+        val initializationFailure: String? = null
     )
-        private set
+
+    /** Backing state for [store] and [storeInitializationFailure]; `null` until resolved. */
+    @Volatile
+    private var storeResolution: StoreResolution? = null
+
+    /**
+     * Returns the active [store], opening the default [FileBackedTraceStore] on
+     * first use and degrading to an [InMemoryTraceStore] when it cannot be
+     * opened. Resolution is double-checked under this object's monitor so
+     * concurrent first access opens the directory exactly once.
+     */
+    private fun resolveStore(): TraceStore
+    {
+        val resolved = storeResolution?.store
+        if(resolved != null) return resolved
+        synchronized(this)
+        {
+            val current = storeResolution?.store
+            if(current != null) return current
+            val directory = defaultStoreDirectory()
+            val opened = if(directory == null)
+            {
+                val description =
+                    "TraceServerRegistry found no usable user home for its default trace store; " +
+                        "using an in-memory store"
+                logStoreInitializationFailure(description)
+                StoreResolution(InMemoryTraceStore(), description)
+            }
+
+            else
+            {
+                openFileBackedStore(directory)
+            }
+
+            storeResolution = opened
+            return opened.store
+        }
+    }
+
+    /**
+     * Computes the default trace-store directory, or `null` when the JVM
+     * exposes no usable `user.home` property.
+     */
+    private fun defaultStoreDirectory(): Path?
+    {
+        val userHome = System.getProperty("user.home")
+        if(userHome.isNullOrBlank()) return null
+        return Paths.get(userHome, ".TPipe-Debug", "trace-server")
+    }
+
+    /**
+     * Opens a [FileBackedTraceStore] rooted at [directory]. On failure the
+     * real cause is logged and returned alongside a degraded [InMemoryTraceStore]
+     * so the registry stays usable without mutating shared state mid-construction.
+     */
+    private fun openFileBackedStore(directory: Path): StoreResolution
+    {
+        return try
+        {
+            StoreResolution(FileBackedTraceStore(directory), null)
+        }
+
+        catch(failure: Exception)
+        {
+            val description =
+                "FileBackedTraceStore could not be opened at $directory: " +
+                    "${failure::class.java.name}: ${failure.message}"
+            logStoreInitializationFailure(description)
+            StoreResolution(InMemoryTraceStore(), description)
+        }
+    }
+
+    /** Logs the human-readable cause of a degraded store resolution. */
+    private fun logStoreInitializationFailure(description: String)
+    {
+        System.err.println("[TraceServerRegistry] $description")
+    }
 
     /**
      * Active WebSocket connections, partitioned by tenant. The inner set's key
@@ -288,15 +393,47 @@ object TraceServerRegistry {
     }
 
     /**
+     * Opens a [FileBackedTraceStore] at [directory] and installs it as the
+     * active [store], degrading to an [InMemoryTraceStore] when the directory
+     * cannot be used. Returns whichever store is now active, so callers can
+     * detect the degradation instead of discovering it on a later write.
+     *
+     * This resolves the candidate store directly. Unlike [configureStore] it
+     * neither opens the default store nor re-enters the lazy resolution of
+     * [store], and it still closes the store it replaces.
+     */
+    fun initializeStoreFromDirectory(directory: Path): TraceStore
+    {
+        var previous: TraceStore?
+        val opened = synchronized(this) {
+            val next = openFileBackedStore(directory)
+            previous = storeResolution?.store
+            storeResolution = next
+            next.store
+        }
+
+        if(previous !== null && previous !== opened)
+        {
+            runCatching { previous?.close() }
+        }
+
+        return opened
+    }
+
+    /**
      * Configures the persistence backend. Call this before [startTraceServer]
      * to swap in a different store. Subsequent calls close the previous store
      * so the underlying file handles are released.
      */
     fun configureStore(newStore: TraceStore)
     {
-        val previous = store
-        store = newStore
-        if(previous !== newStore)
+        val previous = synchronized(this) {
+            val prev = storeResolution?.store
+            store = newStore
+            prev
+        }
+
+        if(previous !== null && previous !== newStore)
         {
             runCatching { previous.close() }
         }
@@ -365,19 +502,104 @@ object TraceServerRegistry {
             override fun containsValue(value: Long): Boolean = backing.values.any { it.expiresAt == value }
             override fun get(key: String): Long? = backing[key]?.expiresAt
             override val entries: MutableSet<MutableMap.MutableEntry<String, Long>>
-                get() = backing.entries.map { (k, v) ->
-                    object : MutableMap.MutableEntry<String, Long> {
-                        override val key: String = k
-                        override val value: Long = v.expiresAt
-                        override fun setValue(newValue: Long): Long {
-                            val previous = backing.put(k, ClientSession(tenant, newValue, ClientSession.Kind.ACCESS))
-                            return previous?.expiresAt ?: newValue
+                get() = object : AbstractMutableSet<MutableMap.MutableEntry<String, Long>>() {
+                    override val size: Int get() = backing.size
+                    override fun iterator(): MutableIterator<MutableMap.MutableEntry<String, Long>>
+                    {
+                        val iterator = backing.entries.iterator()
+                        return object : MutableIterator<MutableMap.MutableEntry<String, Long>> {
+                            override fun hasNext(): Boolean = iterator.hasNext()
+                            override fun next(): MutableMap.MutableEntry<String, Long>
+                            {
+                                val entry = iterator.next()
+                                return object : MutableMap.MutableEntry<String, Long> {
+                                    override val key: String get() = entry.key
+                                    override var value: Long
+                                        get() = entry.value.expiresAt
+                                        set(newValue) {
+                                            entry.setValue(
+                                                ClientSession(tenant, newValue, ClientSession.Kind.ACCESS),
+                                            )
+                                        }
+
+                                    override fun setValue(newValue: Long): Long
+                                    {
+                                        val previous = value
+                                        value = newValue
+                                        return previous
+                                    }
+
+                                    override fun equals(other: Any?): Boolean =
+                                        other is MutableMap.MutableEntry<*, *> &&
+                                            key == other.key && value == other.value
+
+                                    override fun hashCode(): Int =
+                                        key.hashCode() xor value.hashCode()
+                                }
+                            }
+
+                            override fun remove() { iterator.remove() }
                         }
                     }
-                }.toMutableSet()
+                    override fun add(element: MutableMap.MutableEntry<String, Long>): Boolean
+                    {
+                        throw UnsupportedOperationException("Map entries cannot be added without a key/value mapping")
+                    }
+
+                    override fun contains(element: MutableMap.MutableEntry<String, Long>): Boolean
+                    {
+                        val key = element.key
+                        val value = element.value
+                        return backing[key]?.expiresAt == value
+                    }
+
+                    override fun remove(element: MutableMap.MutableEntry<String, Long>): Boolean
+                    {
+                        val current = backing[element.key] ?: return false
+                        return current.expiresAt == element.value && backing.remove(element.key, current)
+                    }
+
+                    override fun clear() { backing.clear() }
+                }
+
             override val keys: MutableSet<String> get() = backing.keys
-            override val values: MutableCollection<Long> get() =
-                backing.values.map { it.expiresAt }.toMutableList()
+            override val values: MutableCollection<Long>
+                get() = object : AbstractMutableCollection<Long>() {
+                    override val size: Int get() = backing.size
+                    override fun add(element: Long): Boolean
+                    {
+                        throw UnsupportedOperationException("Map values cannot be added without a key")
+                    }
+
+                    override fun iterator(): MutableIterator<Long>
+                    {
+                        val iterator = backing.entries.iterator()
+                        return object : MutableIterator<Long> {
+                            override fun hasNext(): Boolean = iterator.hasNext()
+                            override fun next(): Long = iterator.next().value.expiresAt
+                            override fun remove() { iterator.remove() }
+                        }
+                    }
+
+                    override fun contains(element: Long): Boolean = backing.values.any { it.expiresAt == element }
+                    override fun remove(element: Long): Boolean
+                    {
+                        val iterator = backing.entries.iterator()
+                        while(iterator.hasNext())
+                        {
+                            if(iterator.next().value.expiresAt == element)
+                            {
+                                iterator.remove()
+                                return true
+                            }
+                        }
+
+                        return false
+                    }
+
+                    override fun clear() { backing.clear() }
+                }
+
             override fun clear() { backing.clear() }
             override fun put(key: String, value: Long): Long? {
                 val previous = backing.put(key, ClientSession(tenant, value, ClientSession.Kind.ACCESS))
