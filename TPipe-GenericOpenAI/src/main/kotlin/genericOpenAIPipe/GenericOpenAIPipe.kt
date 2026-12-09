@@ -1640,6 +1640,14 @@ class GenericOpenAIPipe : Pipe()
                 val inputTokens = usage?.promptTokens ?: 0
                 val outputTokens = usage?.completionTokens ?: 0
                 val totalTokens = usage?.totalTokens ?: 0
+                val cacheReadTokens = usage?.promptTokensDetails?.cachedTokens ?: 0
+                val cacheCreationTokens = usage?.promptTokensDetails?.cacheCreationTokens ?: 0
+                if(comprehensiveTokenTracking && (cacheReadTokens > 0 || cacheCreationTokens > 0))
+                {
+                    pipeTokenUsage.cacheReadInputTokens = cacheReadTokens
+                    pipeTokenUsage.cacheCreationInputTokens = cacheCreationTokens
+                    pipeTokenUsage.recalculateTotals()
+                }
 
                 val reasoningContent = response.reasoningContent ?: ""
                 val result = com.TTT.Pipe.MultimodalContent(
@@ -1674,6 +1682,14 @@ class GenericOpenAIPipe : Pipe()
                 {
                     successMetadata["reasoningLength"] = reasoningContent.length
                     successMetadata["reasoningSupported"] = true
+                }
+                if(cacheReadTokens > 0)
+                {
+                    successMetadata["cacheReadTokens"] = cacheReadTokens
+                }
+                if(cacheCreationTokens > 0)
+                {
+                    successMetadata["cacheCreationTokens"] = cacheCreationTokens
                 }
                 if(response.usage?.completionTokensDetails?.reasoningTokens != null)
                 {
@@ -2363,6 +2379,12 @@ class GenericOpenAIPipe : Pipe()
         if(totalCacheCreationTokens > 0)
         {
             streamingMetadata["cacheCreationTokens"] = totalCacheCreationTokens
+        }
+        if(comprehensiveTokenTracking && (totalCacheReadTokens > 0 || totalCacheCreationTokens > 0))
+        {
+            pipeTokenUsage.cacheReadInputTokens = totalCacheReadTokens
+            pipeTokenUsage.cacheCreationInputTokens = totalCacheCreationTokens
+            pipeTokenUsage.recalculateTotals()
         }
         // Surface the captured terminal reason when the chat-completions
         // API emitted one. This is the most operationally relevant

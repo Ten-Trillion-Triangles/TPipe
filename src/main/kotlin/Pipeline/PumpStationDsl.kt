@@ -659,6 +659,14 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var maxConsecutiveUnknownPaths: Int? = null
 
     /**
+     * Loop guard: maximum consecutive turns where dispatch fails before halting
+     * with [PumpStationExitReason.Error] and
+     * [PumpStationError.DispatchJsonRepairFailed]. Null (the default)
+     * preserves existing unbounded behavior.
+     */
+    var maxConsecutiveDispatchFailures: Int? = null
+
+    /**
      * Policy for how the harness responds when [maxTotalPathCallsPerPath] is exceeded.
      */
     var pathLimitExceededPolicy: PathLimitExceededPolicy = PathLimitExceededPolicy.Skip
@@ -1331,6 +1339,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         maxConsecutiveSamePath = source.maxConsecutiveSamePath
         maxTotalPathCallsPerPath = source.maxTotalPathCallsPerPath
         maxConsecutiveUnknownPaths = source.maxConsecutiveUnknownPaths
+        maxConsecutiveDispatchFailures = source.maxConsecutiveDispatchFailures
         pathLimitExceededPolicy = source.pathLimitExceededPolicy
         pathLimitExceededFunction = source.pathLimitExceededFunction
         judgeJsonContractEnabled = source.judgeJsonContractEnabled
@@ -1580,6 +1589,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setMaxConsecutiveSamePath(maxConsecutiveSamePath)
             .setMaxTotalPathCallsPerPath(maxTotalPathCallsPerPath)
             .setMaxConsecutiveUnknownPaths(maxConsecutiveUnknownPaths)
+            .setMaxConsecutiveDispatchFailures(maxConsecutiveDispatchFailures)
             .setPathLimitExceededFunction(pathLimitExceededFunction)
 
         // pathLimitExceededPolicy is a public var on PumpStation

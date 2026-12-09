@@ -479,7 +479,11 @@ data class TokenUsage(
     var outputTokens: Int = 0,
     var childPipeTokens: MutableMap<String, TokenUsage> = mutableMapOf(),
     var totalInputTokens: Int = 0,
-    var totalOutputTokens: Int = 0
+    var totalOutputTokens: Int = 0,
+    var cacheReadInputTokens: Int = 0,
+    var cacheCreationInputTokens: Int = 0,
+    var totalCacheReadInputTokens: Int = 0,
+    var totalCacheCreationInputTokens: Int = 0
 ) {
     /**
      * Adds or updates a child pipe entry and recalculates aggregate totals.
@@ -510,6 +514,9 @@ data class TokenUsage(
         
         //Calculate total output tokens from this pipe plus all child pipe totals.
         totalOutputTokens = outputTokens + childPipeTokens.values.sumOf { it.totalOutputTokens }
+
+        totalCacheReadInputTokens = cacheReadInputTokens + childPipeTokens.values.sumOf { it.totalCacheReadInputTokens }
+        totalCacheCreationInputTokens = cacheCreationInputTokens + childPipeTokens.values.sumOf { it.totalCacheCreationInputTokens }
     }
 
     /**
@@ -3810,7 +3817,8 @@ abstract class Pipe : P2PInterface, ProviderInterface
      * @param content The multimodal content to be used as input.
      * @return This Pipe object for method chaining.
      */
-    fun setMultimodalInput(content: MultimodalContent): Pipe {
+    fun setMultimodalInput(content: MultimodalContent): Pipe 
+    {
         this.multimodalInput = content
         return this
     }

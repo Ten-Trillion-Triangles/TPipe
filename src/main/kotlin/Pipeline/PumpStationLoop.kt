@@ -142,12 +142,24 @@ internal fun PumpStation.refreshPipelinesPrompts()
     val judgePrompt = customJudgeSystemPrompt ?: buildJudgeSystemPrompt()
     val dispatchPrompt = customDispatchSystemPrompt ?: buildDispatchSystemPrompt()
     val goalPrompt = customGoalSystemPrompt ?: buildGoalSystemPrompt()
+    val healthPrompt = customHealthSystemPrompt ?: buildHealthSystemPrompt()
+    val lorebookPrompt = customLorebookSystemPrompt ?: buildLorebookSystemPrompt()
 
     applyPromptsToPipeline(judgeAgent, judgePrompt, buildJudgeFooter())
     applyPromptsToPipeline(dispatchAgent, dispatchPrompt, buildDispatchFooter())
     if(goalAgent is Pipeline)
     {
         applyPromptsToPipeline(goalAgent as Pipeline, goalPrompt, null)
+    }
+
+    if(healthAgentInternal is Pipeline)
+    {
+        applyPromptsToPipeline(healthAgentInternal as Pipeline, healthPrompt, null)
+    }
+
+    if(lorebookAgentInternal is Pipeline)
+    {
+        applyPromptsToPipeline(lorebookAgentInternal as Pipeline, lorebookPrompt, null)
     }
 }
 
@@ -187,6 +199,8 @@ internal fun PumpStation.defaultPromptFor(agent: P2PInterface): String
         judgeAgent -> DEFAULT_JUDGE_PROMPT
         dispatchAgent -> DEFAULT_DISPATCH_PROMPT
         goalAgent -> DEFAULT_GOAL_PROMPT
+        healthAgentInternal -> DEFAULT_HEALTH_PROMPT
+        lorebookAgentInternal -> DEFAULT_LOREBOOK_PROMPT
         else -> "You are an agent in an agentic harness."
     }
 }
@@ -558,6 +572,7 @@ internal suspend fun PumpStation.runJudgePhase(): JudgeVerdict
     // Judge LLM call
     val result = runAgent(judgeAgent, input)
     val judgeUsage = agentTokenUsage(judgeAgent)
+    val judgeCache = agentCacheUsage(judgeAgent)
 
     // Post-judge hook
     val postResult = postJudgeFunctionInternal?.invoke(result, this) ?: result
@@ -581,7 +596,9 @@ internal suspend fun PumpStation.runJudgePhase(): JudgeVerdict
         result = postResult,
         inputTokens = judgeUsage?.first,
         outputTokens = judgeUsage?.second?.first,
-        totalTokens = judgeUsage?.second?.second
+        totalTokens = judgeUsage?.second?.second,
+        cacheReadInputTokens = judgeCache?.first,
+        cacheCreationInputTokens = judgeCache?.second
     ))
     recordAndCheckKillSwitch(judgeAgent)
     return verdict
@@ -612,6 +629,7 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
     if (dispatchFlags.shouldHalt)
 {
         taskState.lastError = PumpStationError.P2PRequestInvalid
+        taskState.exitReason = PumpStationExitReason.Error
         return null
     }
 
@@ -634,6 +652,7 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         if (flags.shouldHalt)
 {
             taskState.lastError = PumpStationError.P2PRequestInvalid
+            taskState.exitReason = PumpStationExitReason.Error
             return null
         }
         val pathRequest = parseDispatchOutput(result)
@@ -668,32 +687,41 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
                     errorMessage = "Dispatch returned a valid PathRequest with empty pathName. " +
                         "Hint appended to turn history."
                 ))
-                if (failurePolicy.stopHarnessOnInvalidPathRequest)
+                consecutiveDispatchFailureCount += 1
+                val limit = maxConsecutiveDispatchFailuresInternal
+                if (failurePolicy.stopHarnessOnInvalidPathRequest || (limit != null && consecutiveDispatchFailureCount >= limit))
 {
                     taskState.lastError = PumpStationError.DispatchJsonRepairFailed
+                    taskState.exitReason = PumpStationExitReason.Error
+                    consecutiveDispatchFailureCount = 0
                 }
-                emitEventInternal(DispatchCompleted(
-                    runId = taskState.runId,
-                    turnIndex = taskState.turnIndex,
-                    selectedPathName = null,
-                    pathRequest = pathRequest,
-                    result = result,
-                    inputTokens = dispatchUsage?.first,
-                    outputTokens = dispatchUsage?.second?.first,
-                    totalTokens = dispatchUsage?.second?.second
-                ))
-                return null
-            }
             emitEventInternal(DispatchCompleted(
                 runId = taskState.runId,
                 turnIndex = taskState.turnIndex,
-                selectedPathName = pathRequest.pathName,
+                selectedPathName = null,
                 pathRequest = pathRequest,
                 result = result,
                 inputTokens = dispatchUsage?.first,
                 outputTokens = dispatchUsage?.second?.first,
-                totalTokens = dispatchUsage?.second?.second
+                totalTokens = dispatchUsage?.second?.second,
+                cacheReadInputTokens = agentCacheUsage(dispatchAgent)?.first,
+                cacheCreationInputTokens = agentCacheUsage(dispatchAgent)?.second
             ))
+            return null
+        }
+        consecutiveDispatchFailureCount = 0
+        emitEventInternal(DispatchCompleted(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            selectedPathName = pathRequest.pathName,
+            pathRequest = pathRequest,
+            result = result,
+            inputTokens = dispatchUsage?.first,
+            outputTokens = dispatchUsage?.second?.first,
+            totalTokens = dispatchUsage?.second?.second,
+            cacheReadInputTokens = agentCacheUsage(dispatchAgent)?.first,
+            cacheCreationInputTokens = agentCacheUsage(dispatchAgent)?.second
+        ))
             // Soft-nudge: if the policy requires a rationale and the dispatch LLM
             // emitted null/blank rationale, append a Hint to turn history so the
             // next dispatch LLM sees the field it forgot.
@@ -720,7 +748,9 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         result = result,
         inputTokens = dispatchUsage?.first,
         outputTokens = dispatchUsage?.second?.first,
-        totalTokens = dispatchUsage?.second?.second
+        totalTokens = dispatchUsage?.second?.second,
+        cacheReadInputTokens = agentCacheUsage(dispatchAgent)?.first,
+        cacheCreationInputTokens = agentCacheUsage(dispatchAgent)?.second
     ))
     emitEventInternal(PathFailed(
         runId = taskState.runId,
@@ -730,9 +760,13 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         error = PumpStationError.DispatchJsonRepairFailed,
         errorMessage = "Repair exhausted after $repairAttempts attempts"
     ))
-    if (failurePolicy.stopHarnessOnInvalidPathRequest)
+    consecutiveDispatchFailureCount += 1
+    val limit = maxConsecutiveDispatchFailuresInternal
+    if (failurePolicy.stopHarnessOnInvalidPathRequest || (limit != null && consecutiveDispatchFailureCount >= limit))
 {
         taskState.lastError = PumpStationError.DispatchJsonRepairFailed
+        taskState.exitReason = PumpStationExitReason.Error
+        consecutiveDispatchFailureCount = 0
     }
     return null
 }
@@ -768,6 +802,7 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
     if (dispatchFlags.shouldHalt)
 {
         taskState.lastError = PumpStationError.P2PRequestInvalid
+        taskState.exitReason = PumpStationExitReason.Error
         return null
     }
 
@@ -785,6 +820,7 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
         if (flags.shouldHalt)
 {
             taskState.lastError = PumpStationError.P2PRequestInvalid
+            taskState.exitReason = PumpStationExitReason.Error
             return null
         }
         val pathRequestList = parseDispatchOutputMulti(result)
@@ -793,6 +829,7 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
         }
         if (pathRequestList != null && pathRequestList.paths.isNotEmpty())
 {
+            consecutiveDispatchFailureCount = 0
             emitEventInternal(PathBatchStarted(
                 runId = taskState.runId,
                 turnIndex = taskState.turnIndex,
@@ -858,7 +895,9 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
                 result = result,
                 inputTokens = dispatchUsage?.first,
                 outputTokens = dispatchUsage?.second?.first,
-                totalTokens = dispatchUsage?.second?.second
+                totalTokens = dispatchUsage?.second?.second,
+                cacheReadInputTokens = agentCacheUsage(dispatchAgent)?.first,
+                cacheCreationInputTokens = agentCacheUsage(dispatchAgent)?.second
             ))
 
             // Wait / join (Group W): when the developer opted into the
@@ -895,9 +934,13 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
         errorMessage = "Multi-path repair exhausted after $repairAttempts attempts",
         repairAttempts = repairAttempts
     ))
-    if (failurePolicy.stopHarnessOnInvalidPathRequest)
+    consecutiveDispatchFailureCount += 1
+    val limit = maxConsecutiveDispatchFailuresInternal
+    if (failurePolicy.stopHarnessOnInvalidPathRequest || (limit != null && consecutiveDispatchFailureCount >= limit))
 {
         taskState.lastError = PumpStationError.DispatchJsonRepairFailed
+        taskState.exitReason = PumpStationExitReason.Error
+        consecutiveDispatchFailureCount = 0
     }
     return null
 }
@@ -1060,7 +1103,7 @@ internal suspend fun PumpStation.runPathFlow(request: PathRequest): MultimodalCo
  * caught and reported as [PathFailed] events so they don't escape into the
  * harness's exception boundary.
  */
-private fun PumpStation.launchAsyncPath(
+private suspend fun PumpStation.launchAsyncPath(
     path: PathObject,
     input: MultimodalContent,
     deferParentPublication: Boolean = true
@@ -1084,7 +1127,8 @@ private fun PumpStation.launchAsyncPath(
     bumpInFlightPath(+1)
 
     val accessScope = ContextAccess.currentScope()
-    launchOn.launch {
+    val inheritedContext = capturedCallerCoroutineContext(kotlin.coroutines.coroutineContext)
+    launchOn.launch(inheritedContext) {
         try
         {
             val result = withCapturedContextAccessScope(accessScope) {
@@ -2930,13 +2974,47 @@ internal fun PumpStation.parseHealthReport(content: MultimodalContent): HealthRe
 {
     return try
     {
-        deserialize<HealthReport>(content.text) ?: HealthReport()
+        val stripped = stripHealthMarkdownFences(content.text)
+        val jsonStart = stripped.indexOf('{')
+        val jsonEnd = stripped.lastIndexOf('}')
+        val candidate = if(jsonStart >= 0 && jsonEnd > jsonStart)
+        {
+            stripped.substring(jsonStart, jsonEnd + 1)
+        }
+
+        else stripped
+        val normalized = normalizeHealthStatusCase(candidate)
+        deserialize<HealthReport>(normalized) ?: HealthReport()
     }
     catch (e: Exception)
     {
         HealthReport()
     }
 }
+
+private fun stripHealthMarkdownFences(raw: String): String
+{
+    val trimmed = raw.trim()
+    if(!trimmed.startsWith("```")) return trimmed
+    val firstNewline = trimmed.indexOf('\n')
+    if(firstNewline < 0) return trimmed
+    val withoutOpening = trimmed.substring(firstNewline + 1)
+    val closingFence = withoutOpening.lastIndexOf("```")
+    return if(closingFence >= 0) withoutOpening.substring(0, closingFence).trim() else withoutOpening.trim()
+}
+
+private fun normalizeHealthStatusCase(jsonText: String): String =
+    jsonText.replace(Regex(""""status"\s*:\s*"([a-zA-Z]+)"""" )) { match ->
+        val mapped = when(match.groupValues[1].lowercase())
+        {
+            "healthy" -> "Healthy"
+            "degraded" -> "Degraded"
+            "critical", "unhealthy" -> "Critical"
+            "unknown" -> "Unknown"
+            else -> match.groupValues[1]
+        }
+        """"status": "$mapped""""
+    }
 
 //=========================================Group J: Foreground/Background Agents====================================
 
@@ -2995,19 +3073,33 @@ internal suspend fun PumpStation.runForegroundAgentsPhase()
  * preserves the historical fire-and-forget semantics.
  */
 /**
+ * Extracts caller [kotlin.coroutines.CoroutineContext] elements that should propagate onto detached
+ * station coroutines without replacing the target scope's [Job] or [kotlin.coroutines.ContinuationInterceptor].
+ *
+ * @param callerContext The coroutine context active at the suspending launch site.
+ * @return A [kotlin.coroutines.CoroutineContext] retaining non-Job, non-dispatcher elements.
+ */
+private fun capturedCallerCoroutineContext(
+    callerContext: kotlin.coroutines.CoroutineContext
+): kotlin.coroutines.CoroutineContext =
+    callerContext.minusKey(Job).minusKey(kotlin.coroutines.ContinuationInterceptor)
+
+
+/**
  * Launch an async memory-update job (lorebook or summary) on the station-scoped
  * [asyncScope] so [cancelAsyncJobs] can guarantee no async coroutine outlives
  * [executeLocal]. When the station is configured with
  * [PumpStation.setAsyncJobsScopedToStation] = false, falls back to
  * [GlobalScope] (the pre-substrate behavior).
  */
-private fun PumpStation.launchAsyncJob(block: suspend () -> Unit): kotlinx.coroutines.Job
+private suspend fun PumpStation.launchAsyncJob(block: suspend () -> Unit): kotlinx.coroutines.Job
 {
     val launchOn: kotlinx.coroutines.CoroutineScope =
         if (asyncJobsScopedToStationInternal) asyncScope
         else kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.GlobalScope.coroutineContext)
     val accessScope = ContextAccess.currentScope()
-    return launchOn.launch { withCapturedContextAccessScope(accessScope, block) }
+    val inheritedContext = capturedCallerCoroutineContext(kotlin.coroutines.coroutineContext)
+    return launchOn.launch(inheritedContext) { withCapturedContextAccessScope(accessScope, block) }
 }
 
 /**
@@ -3047,6 +3139,7 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
     )
     val dispatcher = asyncScope
     val accessScope = ContextAccess.currentScope()
+    val inheritedContext = capturedCallerCoroutineContext(kotlin.coroutines.coroutineContext)
 
     for (slot in additionalHarnessAgentSlotsInternal)
 {
@@ -3062,7 +3155,7 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
             else kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.GlobalScope.coroutineContext)
 
         val slotJob = backgroundMutex.withLock {
-            val launched = launchOn.launch {
+            val launched = launchOn.launch(inheritedContext) {
                 try
                 {
                     withCapturedContextAccessScope(accessScope)
@@ -3431,6 +3524,7 @@ internal suspend fun PumpStation.runPreInitPhase(content: MultimodalContent)
         taskState.exitReason = null
         taskState.requestJudgeNextTurn = false
         taskState.currentPathName = null
+        consecutiveDispatchFailureCount = 0
         turnHistory.add(ConverseRole.user, content)
         rawTurnHistory.add(ConverseRole.user, content)
     }
@@ -3639,7 +3733,11 @@ internal suspend fun PumpStation.runTurn(): TurnResult
     {
         PathExecutionShape.SinglePath -> runDispatchPhase()
         PathExecutionShape.MultiPath -> runDispatchPhaseMulti()
-    } ?: return TurnResult.Continue
+    }
+    if (pathRequest == null)
+    {
+        return taskState.exitReason?.let { TurnResult.Halt(it) } ?: TurnResult.Continue
+    }
     // Phase boundary: AfterDispatch.
     injectInterruptForPhase(PumpStationPausePhase.AfterDispatch, turnSnapshot)
     injectSteeringForPhase(PumpStationPausePhase.AfterDispatch)
@@ -3807,6 +3905,7 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent
         PumpStationError.KillSwitchTripped,
         PumpStationError.P2PRequestInvalid,
         PumpStationError.InitNotCalled,
+        PumpStationError.DispatchJsonRepairFailed,
         // v3: CompactionInflated is set by handOffToTruncation when the retry budget is exhausted.
         // Treat it as a failure so callers see status=Failed (not Completed) when a mid-loop
         // compaction blowout happened.
@@ -3879,6 +3978,16 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent
  * Used by Judge/Dispatch/Foreground agent emission sites to record per-agent token usage
  * without forcing every harness agent to be a Pipeline.
  */
+internal fun agentCacheUsage(agent: P2PInterface?): Pair<Int, Int>?
+{
+    val pipeline = agent as? Pipeline ?: return null
+    val usage = pipeline.getTokenUsage()
+    val read = usage.totalCacheReadInputTokens
+    val create = usage.totalCacheCreationInputTokens
+    if(read <= 0 && create <= 0) return null
+    return read to create
+}
+
 internal fun agentTokenUsage(agent: P2PInterface?): Pair<Int, Pair<Int, Int>>?
 {
     val pipeline = agent as? Pipeline ?: return null

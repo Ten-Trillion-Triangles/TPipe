@@ -2698,6 +2698,14 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     private var maxConsecutiveUnknownPaths: Int? = null
 
+    /**
+     * Loop guard: maximum consecutive turns where dispatch fails (exhausts
+     * JSON repair or receives an empty/invalid result) before halting with
+     * [PumpStationExitReason.Error] and [PumpStationError.DispatchJsonRepairFailed].
+     * Null (the default) preserves existing unbounded retry behavior.
+     */
+    private var maxConsecutiveDispatchFailures: Int? = null
+
 //=====================================Group Q: SafePrune (optional deterministic cleanup)==========================
 
     /**
@@ -2792,6 +2800,13 @@ private fun pathKey(name: String): String = name.lowercase()
      * the public API for the guard is the DSL `maxConsecutiveUnknownPaths` field.
      */
     internal var consecutiveUnknownPathCount: Int = 0
+
+    /**
+     * Counts consecutive dispatch failures (exhausted repair or empty/invalid
+     * dispatch output) for [maxConsecutiveDispatchFailures] enforcement.
+     * Reset to 0 on any valid dispatch or guard trip.
+     */
+    internal var consecutiveDispatchFailureCount: Int = 0
 
     /**
      * Name of the last selected path, used to detect same-path repetition.
@@ -3758,6 +3773,8 @@ private fun pathKey(name: String): String = name.lowercase()
     internal val lastSelectedPathNameInternal get() = lastSelectedPathName
     internal val maxConsecutiveUnknownPathsInternal: Int?
         get() = maxConsecutiveUnknownPaths
+    internal val maxConsecutiveDispatchFailuresInternal: Int?
+        get() = maxConsecutiveDispatchFailures
 
     //=====================================Tracing Accessors================================================
     // Internal accessors so PumpStationHelpers.kt and PumpStationLoop.kt extension functions can read
@@ -4708,7 +4725,8 @@ private fun pathKey(name: String): String = name.lowercase()
             runId = taskState.runId,
             turnIndex = taskState.turnIndex,
             pathName = pathName,
-            riskLevel = riskLevel
+            riskLevel = riskLevel,
+            inputPreview = input.text.take(400).ifBlank { null }
         ))
 
         // --- Execute the path ---
@@ -4731,6 +4749,11 @@ private fun pathKey(name: String): String = name.lowercase()
             // Timeouts are path-level, not harness-level, failures: skip
             // lastError so the loop continues instead of breaking into
             // runFinalizationPhase on the first transport timeout.
+            val structuredError = extractStructuredPathError(e)
+            val cleanErrorMessage = structuredError?.message?.takeIf { it.isNotBlank() }
+                ?: e.message?.takeIf { it.isNotBlank() }
+                ?: e::class.simpleName
+                ?: "Path execution failed"
             val errorCode = classifyPathException(e)
             emitEventInternal(PathFailed(
                 runId = taskState.runId,
@@ -4738,14 +4761,31 @@ private fun pathKey(name: String): String = name.lowercase()
                 pathName = pathName,
                 riskLevel = riskLevel,
                 error = errorCode,
-                errorMessage = e.message
+                errorMessage = cleanErrorMessage
             ))
             if (errorCode != PumpStationError.PathTimeout)
             {
                 taskState.lastError = PumpStationError.PathExecutionException
             }
             taskState.currentPathName = priorPathName
-            return input
+            val failureText = if(structuredError != null && structuredError.message.isNotBlank())
+            {
+                formatStructuredPathError(pathName, structuredError)
+            }
+
+            else
+            {
+                buildLlmErrorMessage(
+                    errorCode,
+                    mapOf(
+                        "pathName" to pathName,
+                        "input" to input.text.take(400),
+                        "exceptionMessage" to cleanErrorMessage
+                    )
+                )
+            }
+
+            return MultimodalContent(text = failureText)
         }
         finally
         {
@@ -5951,6 +5991,22 @@ private fun pathKey(name: String): String = name.lowercase()
     fun setMaxConsecutiveUnknownPaths(max: Int?): PumpStation
     {
         this.maxConsecutiveUnknownPaths = max
+        return this
+    }
+
+    /**
+     * Sets the maximum number of consecutive turns where dispatch fails
+     * (exhausts repair or returns an empty/unparseable result) before the
+     * harness halts with [PumpStationExitReason.Error] and
+     * [PumpStationError.DispatchJsonRepairFailed].
+     *
+     * @param max The maximum consecutive failed dispatch turns, or null to
+     *   disable the guard.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setMaxConsecutiveDispatchFailures(max: Int?): PumpStation
+    {
+        this.maxConsecutiveDispatchFailures = max
         return this
     }
 

@@ -253,6 +253,8 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
+            event.cacheReadInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheReadTokens"] = it }
+            event.cacheCreationInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheCreationTokens"] = it }
         }
         is DispatchStarted -> eventType = TraceEventType.PUMP_STATION_DISPATCH_STARTED
         is DispatchCompleted ->
@@ -278,6 +280,8 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
+            event.cacheReadInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheReadTokens"] = it }
+            event.cacheCreationInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheCreationTokens"] = it }
         }
         is PathSelected ->
         {
@@ -980,6 +984,24 @@ internal fun PumpStation.buildGoalSystemPrompt(): String
         .replace("{entryUserPrompt}", entryUserPrompt)
 }
 
+/**
+ * Build the system prompt for the health monitor agent.
+ */
+internal fun PumpStation.buildHealthSystemPrompt(): String
+{
+    return DEFAULT_HEALTH_PROMPT
+        .replace("{entryUserPrompt}", entryUserPrompt)
+}
+
+/**
+ * Build the system prompt for the lorebook curator agent.
+ */
+internal fun PumpStation.buildLorebookSystemPrompt(): String
+{
+    return DEFAULT_LOREBOOK_PROMPT
+        .replace("{entryUserPrompt}", entryUserPrompt)
+}
+
 internal fun PumpStation.buildJudgeFooter(): String = DEFAULT_JUDGE_FOOTER
 internal fun PumpStation.buildDispatchFooter(): String = DEFAULT_DISPATCH_FOOTER
 
@@ -1316,5 +1338,52 @@ What to do instead: You can:
 1. Retry with corrected input (if the exception suggests an input error)
 2. Call a different path
 3. Return {"pathName": "", "inputData": {}} to end your turn
+""".trimIndent()
+}
+
+internal fun extractStructuredPathError(throwable: Throwable): PathStructuredError?
+{
+    var current: Throwable? = throwable
+    var depth = 0
+    while(current != null && depth < 16)
+    {
+        if(current is PathExecutionStructuredException)
+        {
+            return current.structuredError
+        }
+
+        current = current.cause
+        depth++
+    }
+
+    return null
+}
+
+internal fun formatStructuredPathError(
+    pathName: String,
+    error: PathStructuredError
+): String
+{
+    val resolvedPath = error.pathName?.takeIf { it.isNotBlank() } ?: pathName
+    val guidance = if(error.retryable)
+    {
+        "You can retry with corrected input, call a different path, or adjust your approach."
+    }
+
+    else
+    {
+        "Do not retry this exact action. Use a different approach or proceed without it."
+    }
+
+    val detailsLine = if(error.details.isNotEmpty())
+    {
+        "\nDetails: ${error.details.entries.joinToString(", ") { (k, v) -> "$k=$v" }}"
+    }
+
+    else ""
+
+    return """
+[Harness Notice] Path "$resolvedPath" failed (${error.code}): ${error.message}$detailsLine
+$guidance
 """.trimIndent()
 }

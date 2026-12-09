@@ -310,6 +310,29 @@ data class HealthReport(
 )
 
 /**
+ * Structured error payload thrown by a path (via [PathExecutionStructuredException])
+ * so [PumpStation] can preserve clean error codes, retryability, and messages
+ * when appending failure notices to `turnHistory`.
+ */
+@kotlinx.serialization.Serializable
+data class PathStructuredError(
+    val code: String,
+    val message: String,
+    val pathName: String? = null,
+    val retryable: Boolean = true,
+    val details: Map<String, String> = emptyMap()
+)
+
+/**
+ * Exception carrying a [PathStructuredError] from a path implementation into
+ * [PumpStation.invokePathInternal].
+ */
+class PathExecutionStructuredException(
+    val structuredError: PathStructuredError,
+    cause: Throwable? = null
+) : RuntimeException(structuredError.message, cause)
+
+/**
  * Result returned by pathLimitExceededFunction when maxTotalPathCallsPerPath is exceeded.
  * Allows dynamic runtime policy instead of static PathLimitExceededPolicy.
  */
@@ -442,7 +465,9 @@ data class JudgeCompleted(
     val result: MultimodalContent? = null,
     val inputTokens: Int? = null,
     val outputTokens: Int? = null,
-    val totalTokens: Int? = null
+    val totalTokens: Int? = null,
+    val cacheReadInputTokens: Int? = null,
+    val cacheCreationInputTokens: Int? = null
 ) : PumpStationEvent
 
 /**
@@ -513,7 +538,9 @@ data class DispatchCompleted(
     val result: MultimodalContent? = null,
     val inputTokens: Int? = null,
     val outputTokens: Int? = null,
-    val totalTokens: Int? = null
+    val totalTokens: Int? = null,
+    val cacheReadInputTokens: Int? = null,
+    val cacheCreationInputTokens: Int? = null
 ) : PumpStationEvent
 
 /**
@@ -567,7 +594,8 @@ data class PathStarted(
     override val timestamp: Long = System.currentTimeMillis(),
     override val phase: PumpStationPhase = PumpStationPhase.PathExecution,
     val pathName: String,
-    val riskLevel: PathRiskLevel
+    val riskLevel: PathRiskLevel,
+    val inputPreview: String? = null
 ) : PumpStationEvent
 
 /**

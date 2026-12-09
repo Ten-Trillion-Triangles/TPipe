@@ -209,10 +209,13 @@ harness's current health and report any issues.
 The harness's current state, recent event log, and token usage are provided
 in the conversation history below.
 
-Respond with a HealthReport JSON object containing:
-  - status: "healthy" | "degraded" | "unhealthy"
-  - issues: list of detected issues (empty if healthy)
-  - recommendations: list of suggested fixes (empty if healthy)
+Respond with ONLY a raw HealthReport JSON object (no markdown fences) containing:
+  - status: "Healthy" | "Degraded" | "Critical" | "Unknown"
+  - warnings: list of detected warning strings (empty if Healthy)
+  - suggestions: list of suggested remediation strings (empty if Healthy)
+  - metrics: optional map of numeric metric names to numbers
+  - suggestedNextPath: optional path name string or null
+  - terminateHarness: boolean (false unless critical failure requires stopping)
 """
 
 /**

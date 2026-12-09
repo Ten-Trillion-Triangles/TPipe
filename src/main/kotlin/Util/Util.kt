@@ -1157,8 +1157,9 @@ fun deepCopyInternal(
     return try {
         val result = when
         {
-        // Primitive types, strings, and enum singletons are immutable
-        obj is String || obj is Number || obj is Boolean || obj is Char || obj is Enum<*> -> obj
+        // Primitive types, strings, enum singletons, and immutable kotlinx.serialization JsonElements
+        obj is String || obj is Number || obj is Boolean || obj is Char || obj is Enum<*> ||
+            obj is kotlinx.serialization.json.JsonElement -> obj
 
         // Handle collections (register the fresh container BEFORE populating it so a
         // self-referencing collection terminates).
