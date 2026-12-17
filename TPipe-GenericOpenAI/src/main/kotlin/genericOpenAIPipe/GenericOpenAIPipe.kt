@@ -9,6 +9,7 @@ import com.TTT.Pipe.Pipe
 import com.TTT.Pipe.MultimodalContent
 import com.TTT.Pipe.StreamingCallbackBuilder
 import com.TTT.Pipe.TruncationSettings
+import com.TTT.Context.ConverseHistoryMessageBuilder
 import com.TTT.Context.Dictionary.BinaryEstimationMode
 import com.TTT.Util.deserialize
 import genericOpenAIPipe.env.*
@@ -1271,71 +1272,132 @@ class GenericOpenAIPipe : Pipe()
      */
     override suspend fun generateContent(content: MultimodalContent): MultimodalContent
     {
-        if(!content.hasBinaryContent())
+        if(!content.hasBinaryContent() && !ConverseHistoryMessageBuilder.hasStructuredHistory(content))
         {
-            // Plain-text shortcut: route through the MultimodalContent-returning
-            // helper so any `modelReasoning` extracted from the wire response
-            // survives the public boundary. The previous shortcut wrapped the
-            // String-returning `generateText` in a fresh
-            // `MultimodalContent(text = ...)`, which discarded `modelReasoning`
-            // even though the wire response carries it.
             return generateTextMultimodal(content.text)
         }
 
-        val blocks = mutableListOf<ContentBlock>()
+        val messages = buildMessagesForContent(content)
+        return executeMessages(messages, content.text.length)
+    }
 
-        if(content.text.isNotEmpty())
+    /**
+     * Builds the ordered [ChatMessage] list for [content], emitting multi-turn messages
+     * when [content.context.converseHistory] is populated and attaching any binary blocks
+     * to the final `"user"` message.
+     */
+    fun buildMessagesForContent(content: MultimodalContent): List<ChatMessage>
+    {
+        val messages = mutableListOf<ChatMessage>()
+        if(systemPrompt.isNotEmpty())
         {
-            blocks.add(ContentBlock.TextBlock(content.text))
+            messages.add(ChatMessage(role = "system", content = MessageContent.TextContent(systemPrompt)))
         }
 
+        val binaryBlocks = mutableListOf<ContentBlock>()
         for(binary in content.binaryContent)
         {
             when(binary)
             {
                 is com.TTT.Pipe.BinaryContent.Base64String ->
                 {
-                    val mimeType = binary.mimeType
-                    blocks.add(ContentBlock.ImageUrlBlock(
-                        url = "data:$mimeType;base64,${binary.data}",
+                    binaryBlocks.add(ContentBlock.ImageUrlBlock(
+                        url = "data:${binary.mimeType};base64,${binary.data}",
                         detail = "auto"
                     ))
                 }
                 is com.TTT.Pipe.BinaryContent.Bytes ->
                 {
                     val base64 = java.util.Base64.getEncoder().encodeToString(binary.data)
-                    val mimeType = binary.mimeType
-                    blocks.add(ContentBlock.ImageUrlBlock(
-                        url = "data:$mimeType;base64,$base64",
+                    binaryBlocks.add(ContentBlock.ImageUrlBlock(
+                        url = "data:${binary.mimeType};base64,$base64",
                         detail = "auto"
                     ))
                 }
                 is com.TTT.Pipe.BinaryContent.CloudReference ->
                 {
-                    blocks.add(ContentBlock.ImageUrlBlock(
+                    binaryBlocks.add(ContentBlock.ImageUrlBlock(
                         url = binary.uri,
                         detail = "auto"
                     ))
                 }
                 is com.TTT.Pipe.BinaryContent.TextDocument ->
                 {
-                    blocks.add(ContentBlock.TextBlock(binary.content))
+                    binaryBlocks.add(ContentBlock.TextBlock(binary.content))
                 }
             }
         }
 
-        val messages = mutableListOf<ChatMessage>()
-
-        if(systemPrompt.isNotEmpty())
+        if(ConverseHistoryMessageBuilder.hasStructuredHistory(content))
         {
-            messages.add(ChatMessage(role = "system", content = MessageContent.TextContent(systemPrompt)))
+            val turns = ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+                history = content.context.converseHistory,
+                currentUserPrompt = content.text,
+                strictAlternation = true
+            )
+            turns.forEachIndexed { idx, turn ->
+                val isLastUser = idx == turns.lastIndex && turn.role == "user" && binaryBlocks.isNotEmpty()
+                val msgContent: MessageContent = if(isLastUser)
+                {
+                    val combined = mutableListOf<ContentBlock>()
+                    if(turn.text.isNotEmpty()) combined.add(ContentBlock.TextBlock(turn.text))
+                    combined.addAll(binaryBlocks)
+                    MessageContent.MultimodalContent(combined)
+                }
+
+                else
+                {
+                    MessageContent.TextContent(turn.text)
+                }
+                messages.add(ChatMessage(role = turn.role, content = msgContent))
+            }
         }
 
-        messages.add(ChatMessage(role = "user", content = MessageContent.MultimodalContent(blocks)))
+        else if(binaryBlocks.isNotEmpty())
+        {
+            val blocks = mutableListOf<ContentBlock>()
+            if(content.text.isNotEmpty()) blocks.add(ContentBlock.TextBlock(content.text))
+            blocks.addAll(binaryBlocks)
+            messages.add(ChatMessage(role = "user", content = MessageContent.MultimodalContent(blocks)))
+        }
 
-        val wireStreaming = wireStreamingEnabled()
-        val request = buildGenericRequest(messages, wireStreaming)
-        return executeSerializedRequest(serializeRequest(request), wireStreaming).content
+        else
+        {
+            messages.add(ChatMessage(role = "user", content = MessageContent.TextContent(content.text)))
+        }
+
+        return messages
+    }
+
+    /**
+     * Standardizes total input tokens across providers: Anthropic reports uncached `input_tokens`
+     * separately from `cache_read_input_tokens` and `cache_creation_input_tokens`, whereas OpenAI
+     * and Responses APIs report total `prompt_tokens` inclusive of cached tokens.
+     */
+    internal fun computeStandardizedInputTokens(rawInput: Int, cacheRead: Int, cacheCreate: Int): Int
+    {
+        return when(apiMode)
+        {
+            is ApiMode.Anthropic ->
+                if(rawInput > 0 || cacheRead > 0 || cacheCreate > 0) rawInput + cacheRead + cacheCreate else 0
+            is ApiMode.OpenAI,
+            is ApiMode.OpenAIResponses ->
+                maxOf(rawInput, cacheRead + cacheCreate)
+        }
+    }
+
+    private fun syncStandardizedTokenUsage(rawInput: Int, rawOutput: Int, cacheRead: Int, cacheCreate: Int): Int
+    {
+        val totalInput = computeStandardizedInputTokens(rawInput, cacheRead, cacheCreate)
+        if(comprehensiveTokenTracking)
+        {
+            if(totalInput > 0) pipeTokenUsage.inputTokens = totalInput
+            if(rawOutput > 0) pipeTokenUsage.outputTokens = rawOutput
+            pipeTokenUsage.cacheReadInputTokens = cacheRead
+            pipeTokenUsage.cacheCreationInputTokens = cacheCreate
+            pipeTokenUsage.recalculateTotals()
+        }
+        return totalInput
     }
 
     /**
@@ -1548,6 +1610,17 @@ class GenericOpenAIPipe : Pipe()
      */
     protected suspend fun generateTextMultimodal(promptInjector: String): com.TTT.Pipe.MultimodalContent
     {
+        val messages = mutableListOf<ChatMessage>()
+        if(systemPrompt.isNotEmpty())
+        {
+            messages.add(ChatMessage(role = "system", content = MessageContent.TextContent(systemPrompt)))
+        }
+        messages.add(ChatMessage(role = "user", content = MessageContent.TextContent(promptInjector)))
+        return executeMessages(messages, promptInjector.length)
+    }
+
+    private suspend fun executeMessages(messages: List<ChatMessage>, promptLength: Int): com.TTT.Pipe.MultimodalContent
+    {
         val client = httpClient ?: throw IllegalStateException("GenericOpenAIPipe not initialized. Call init() first.")
         val wireStreaming = wireStreamingEnabled()
 
@@ -1557,7 +1630,8 @@ class GenericOpenAIPipe : Pipe()
             put("provider", "GenericOpenAI")
             put("model", model)
             put("baseUrl", baseUrl)
-            put("promptLength", promptInjector.length)
+            put("promptLength", promptLength)
+            put("messageCount", messages.size)
             put("streamingRequested", streamingEnabled)
             put("wireStreaming", wireStreaming)
             put("apiType", when(apiMode)
@@ -1572,15 +1646,6 @@ class GenericOpenAIPipe : Pipe()
 
         return try
         {
-            val messages = mutableListOf<ChatMessage>()
-
-            if(systemPrompt.isNotEmpty())
-            {
-                messages.add(ChatMessage(role = "system", content = MessageContent.TextContent(systemPrompt)))
-            }
-
-            messages.add(ChatMessage(role = "user", content = MessageContent.TextContent(promptInjector)))
-
             val request = buildGenericRequest(messages, wireStreaming)
             val jsonRequest = serializeRequest(request)
 
@@ -1637,17 +1702,12 @@ class GenericOpenAIPipe : Pipe()
                 }
 
                 val usage = response.usage
-                val inputTokens = usage?.promptTokens ?: 0
+                val rawInputTokens = usage?.promptTokens ?: 0
                 val outputTokens = usage?.completionTokens ?: 0
-                val totalTokens = usage?.totalTokens ?: 0
                 val cacheReadTokens = usage?.promptTokensDetails?.cachedTokens ?: 0
                 val cacheCreationTokens = usage?.promptTokensDetails?.cacheCreationTokens ?: 0
-                if(comprehensiveTokenTracking && (cacheReadTokens > 0 || cacheCreationTokens > 0))
-                {
-                    pipeTokenUsage.cacheReadInputTokens = cacheReadTokens
-                    pipeTokenUsage.cacheCreationInputTokens = cacheCreationTokens
-                    pipeTokenUsage.recalculateTotals()
-                }
+                val inputTokens = syncStandardizedTokenUsage(rawInputTokens, outputTokens, cacheReadTokens, cacheCreationTokens)
+                val totalTokens = maxOf(usage?.totalTokens ?: 0, inputTokens + outputTokens)
 
                 val reasoningContent = response.reasoningContent ?: ""
                 val result = com.TTT.Pipe.MultimodalContent(
@@ -2335,7 +2395,7 @@ class GenericOpenAIPipe : Pipe()
             // so forward the captured text uniformly.
             else -> streamingReasoning
         }
-        val streamingInputTok = when(apiMode)
+        val rawStreamingInputTok = when(apiMode)
         {
             is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingInputTokens
             else -> 0
@@ -2345,6 +2405,12 @@ class GenericOpenAIPipe : Pipe()
             is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingOutputTokens
             else -> 0
         }
+        val streamingInputTok = syncStandardizedTokenUsage(
+            rawInput = rawStreamingInputTok,
+            rawOutput = streamingOutputTok,
+            cacheRead = totalCacheReadTokens,
+            cacheCreate = totalCacheCreationTokens
+        )
         val streamingReasonTok = when(apiMode)
         {
             is ApiMode.OpenAIResponses -> streamingReasoningTokens
@@ -2379,12 +2445,6 @@ class GenericOpenAIPipe : Pipe()
         if(totalCacheCreationTokens > 0)
         {
             streamingMetadata["cacheCreationTokens"] = totalCacheCreationTokens
-        }
-        if(comprehensiveTokenTracking && (totalCacheReadTokens > 0 || totalCacheCreationTokens > 0))
-        {
-            pipeTokenUsage.cacheReadInputTokens = totalCacheReadTokens
-            pipeTokenUsage.cacheCreationInputTokens = totalCacheCreationTokens
-            pipeTokenUsage.recalculateTotals()
         }
         // Surface the captured terminal reason when the chat-completions
         // API emitted one. This is the most operationally relevant

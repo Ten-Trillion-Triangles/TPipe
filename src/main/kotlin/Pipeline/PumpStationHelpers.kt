@@ -1021,7 +1021,38 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalC
 {
     val transportedHistory = when(historyTransportInternal)
     {
-        com.TTT.Enums.PumpStationHistoryTransport.ContextOnly,
+        com.TTT.Enums.PumpStationHistoryTransport.ContextOnly ->
+        {
+            val structured = ConverseHistory()
+            val orig = taskState.originalInput
+            val origText = orig?.text.orEmpty()
+            val firstMatchesOriginal = history.history.firstOrNull()?.let {
+                it.role == com.TTT.Context.ConverseRole.user && it.content.text == origText
+            } == true
+            if(orig != null && origText.isNotBlank() && !firstMatchesOriginal)
+            {
+                structured.history.add(
+                    com.TTT.Context.ConverseData(
+                        role = com.TTT.Context.ConverseRole.user,
+                        content = orig
+                    )
+                )
+            }
+
+            if(turnSummary.isNotBlank())
+            {
+                structured.history.add(
+                    com.TTT.Context.ConverseData(
+                        role = com.TTT.Context.ConverseRole.harness,
+                        content = MultimodalContent(text = "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]")
+                    )
+                )
+            }
+
+            structured.history.addAll(history.history)
+            structured
+        }
+
         com.TTT.Enums.PumpStationHistoryTransport.TextAndContext -> history
         com.TTT.Enums.PumpStationHistoryTransport.TextOnly -> ConverseHistory()
     }
@@ -1142,8 +1173,19 @@ internal fun PumpStation.buildUserMessageForTurn(): String = buildUserMessageFor
 
 internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory): String
 {
-    val originalInputPrefix = taskState.originalInput?.text.orEmpty().let { if(it.isNotBlank()) "$it\n\n" else "" }
-    val summaryPrefix = if(turnSummary.isNotBlank()) "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n" else ""
+    val isContextOnly = historyTransportInternal == com.TTT.Enums.PumpStationHistoryTransport.ContextOnly
+    val originalInputPrefix = if(!isContextOnly)
+    {
+        taskState.originalInput?.text.orEmpty().let { if(it.isNotBlank()) "$it\n\n" else "" }
+    }
+
+    else ""
+    val summaryPrefix = if(!isContextOnly && turnSummary.isNotBlank())
+    {
+        "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n"
+    }
+
+    else ""
     val phaseQuestion = when(taskState.phase)
     {
         PumpStationPhase.Judge -> "Is the task complete? Decide based on the conversation history."
@@ -1151,22 +1193,14 @@ internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory): Stri
         PumpStationPhase.GoalValidation -> "Verify the work was done."
         else -> ""
     }
-    // Embed the conversation history into the user message text so downstream
-    // pipes (which read only content.text) actually receive it. Without this,
-    // [com.TTT.Pipe.Pipe.generateContent]'s default implementation drops
-    // [MultimodalContent.context.converseHistory] on the floor — the system
-    // prompt claims "The conversation history below shows every turn" but the
-    // turn history never reaches the LLM.
-    //
-    // The serialized form matches [com.TTT.Pipe.Pipe.serializeConverseHistory]
-    // which the rest of the codebase uses for embedded-history payloads (see
-    // Pipe.kt:2091, 5479, 5726). Empty history is skipped to keep the
-    // no-history case identical to the previous behavior.
-    val historyBlock = if(historyTransportInternal != com.TTT.Enums.PumpStationHistoryTransport.ContextOnly &&
-        history.history.isNotEmpty())
+    // Embed the conversation history into the user message text when not using
+    // ContextOnly transport so text-only callers still receive it. Empty history
+    // is skipped to keep the no-history case identical to the previous behavior.
+    val historyBlock = if(!isContextOnly && history.history.isNotEmpty())
     {
         "\n\n[CONVERSATION HISTORY]\n" + serializeConverseHistory(history) + "\n[/CONVERSATION HISTORY]"
     }
+
     else ""
     return originalInputPrefix + summaryPrefix + phaseQuestion + historyBlock
 }

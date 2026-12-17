@@ -9,6 +9,8 @@ import aws.sdk.kotlin.services.bedrockruntime.model.Message
 import aws.sdk.kotlin.services.bedrockruntime.model.ContentBlock
 import aws.sdk.kotlin.services.bedrockruntime.model.SystemContentBlock
 import aws.sdk.kotlin.services.bedrockruntime.model.InferenceConfiguration
+import aws.sdk.kotlin.services.bedrockruntime.model.CachePointBlock
+import aws.sdk.kotlin.services.bedrockruntime.model.CachePointType
 import aws.sdk.kotlin.services.bedrockruntime.model.ConversationRole
 import aws.sdk.kotlin.services.bedrockruntime.model.ResponseStream
 import aws.sdk.kotlin.services.bedrockruntime.model.GuardrailStreamConfiguration
@@ -33,6 +35,7 @@ import com.TTT.Pipe.Pipe
 import com.TTT.Pipe.MultimodalContent
 import com.TTT.Pipe.StreamingCallbackBuilder
 import com.TTT.Pipe.TruncationSettings
+import com.TTT.Context.ConverseHistoryMessageBuilder
 import com.TTT.Context.Dictionary.BinaryEstimationMode
 import env.bedrockEnv
 import kotlinx.coroutines.flow.collect
@@ -1540,11 +1543,22 @@ open class BedrockPipe : Pipe()
                 return MultimodalContent("")
             }
             
-            val fullPrompt = content.text
+            val fullPrompt = if(!useConverseApi &&
+                ConverseHistoryMessageBuilder.hasStructuredHistory(content) &&
+                !content.text.contains("[CONVERSATION HISTORY]"))
+            {
+                val historyBlock = "[CONVERSATION HISTORY]\n${com.TTT.Util.serializeConverseHistory(content.context.converseHistory)}\n[/CONVERSATION HISTORY]"
+                if(content.text.isNotBlank()) "${content.text}\n\n$historyBlock" else historyBlock
+            }
+
+            else
+            {
+                content.text
+            }
             val requestedModelId = getRequestedModelId()
-            
+
             // Use unified implementation
-            val result = executeBedrockApi(client, requestedModelId, fullPrompt)
+            val result = executeBedrockApi(client, requestedModelId, fullPrompt, content)
             
             trace(TraceEventType.API_CALL_SUCCESS, TracePhase.EXECUTION, result,
                   metadata = mapOf(
@@ -1577,7 +1591,8 @@ open class BedrockPipe : Pipe()
     private suspend fun executeBedrockApi(
         client: BedrockRuntimeClient,
         requestedModelId: String,
-        fullPrompt: String
+        fullPrompt: String,
+        structuredContent: MultimodalContent? = null
     ): MultimodalContent
     {
         val targetModelId = model.ifEmpty { requestedModelId }
@@ -1586,7 +1601,7 @@ open class BedrockPipe : Pipe()
         var result = if(useConverseApi)
         {
             // Converse API path — pass requestedModelId for format selection, targetModelId for the API call
-            generateWithConverseApi(client, requestedModelId, targetModelId, fullPrompt)
+            generateWithConverseApi(client, requestedModelId, targetModelId, fullPrompt, structuredContent)
         }
         else
         {
@@ -4691,10 +4706,144 @@ put("system", if(enableCaching && cacheControl != null) {
      * @param prompt The formatted prompt text
      * @return Generated text response
      */
-    private suspend fun generateWithConverseApi(client: BedrockRuntimeClient, modelId: String, resolvedModelId: String, prompt: String): MultimodalContent
+    /**
+     * Builds Bedrock Converse [Message] items from [content.context.converseHistory] plus
+     * [content.text], attaching [binaryBlocks] to the final user turn and placing Bedrock
+     * [ContentBlock.CachePoint] markers on `lastIndex - 1` (and `lastIndex - 3` when `size >= 4`)
+     * when [enableCaching] is active.
+     */
+    fun buildBedrockConverseMessages(
+        content: MultimodalContent,
+        binaryBlocks: List<ContentBlock> = emptyList()
+    ): List<Message>
+    {
+        val turns = ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+            history = content.context.converseHistory,
+            currentUserPrompt = content.text,
+            strictAlternation = true
+        )
+        val built = turns.mapIndexed { idx, turn ->
+            val role = if(turn.role == "assistant") ConversationRole.Assistant else ConversationRole.User
+            val blocks = mutableListOf<ContentBlock>()
+            if(turn.text.isNotEmpty())
+            {
+                blocks.add(ContentBlock.Text(turn.text))
+            }
+
+            if(idx == turns.lastIndex && role == ConversationRole.User && binaryBlocks.isNotEmpty())
+            {
+                blocks.addAll(binaryBlocks)
+            }
+
+            if(blocks.isEmpty())
+            {
+                blocks.add(ContentBlock.Text(""))
+            }
+
+            Message {
+                this.role = role
+                this.content = blocks
+            }
+        }.toMutableList()
+
+        if(enableCaching && built.size >= 2)
+        {
+            val breakpointIndices = buildList {
+                if(built.size >= 4)
+                {
+                    add(built.lastIndex - 3)
+                }
+                add(built.lastIndex - 1)
+            }
+            for(bpIndex in breakpointIndices)
+            {
+                val msg = built[bpIndex]
+                val updated = msg.content.orEmpty().toMutableList().apply {
+                    add(ContentBlock.CachePoint(CachePointBlock { type = CachePointType.Default }))
+                }
+                built[bpIndex] = Message {
+                    this.role = msg.role
+                    this.content = updated
+                }
+            }
+        }
+
+        return built
+    }
+
+    /**
+     * Applies multi-turn [ConverseHistory] messages and cache points to [request] when
+     * [content] carries structured history.
+     */
+    protected fun applyMultiTurnConverseHistory(
+        request: ConverseRequest,
+        content: MultimodalContent?,
+        binaryBlocks: List<ContentBlock> = emptyList()
+    ): ConverseRequest
+    {
+        if(content == null || !ConverseHistoryMessageBuilder.hasStructuredHistory(content))
+        {
+            return request
+        }
+
+        val multiTurnMessages = buildBedrockConverseMessages(content, binaryBlocks)
+        val updatedSystem = if(enableCaching && !request.system.isNullOrEmpty())
+        {
+            val existingSystem = request.system.orEmpty()
+            if(existingSystem.lastOrNull() is SystemContentBlock.CachePoint)
+            {
+                existingSystem
+            }
+
+            else
+            {
+                existingSystem + SystemContentBlock.CachePoint(CachePointBlock { type = CachePointType.Default })
+            }
+        }
+
+        else
+        {
+            request.system
+        }
+
+        return request.copy {
+            messages = multiTurnMessages
+            system = updatedSystem
+        }
+    }
+
+    /**
+     * Standardizes Bedrock [pipeTokenUsage] (`inputTokens` = uncached + cacheRead + cacheWrite).
+     */
+    protected fun syncBedrockTokenUsage(
+        rawInput: Int,
+        rawOutput: Int,
+        cacheRead: Int,
+        cacheWrite: Int
+    ): Int
+    {
+        val totalInput = if(rawInput > 0 || cacheRead > 0 || cacheWrite > 0) rawInput + cacheRead + cacheWrite else 0
+        if(comprehensiveTokenTracking)
+        {
+            if(totalInput > 0) pipeTokenUsage.inputTokens = totalInput
+            if(rawOutput > 0) pipeTokenUsage.outputTokens = rawOutput
+            pipeTokenUsage.cacheReadInputTokens = cacheRead
+            pipeTokenUsage.cacheCreationInputTokens = cacheWrite
+            pipeTokenUsage.recalculateTotals()
+        }
+        return totalInput
+    }
+
+    private suspend fun generateWithConverseApi(
+        client: BedrockRuntimeClient,
+        modelId: String,
+        resolvedModelId: String,
+        prompt: String,
+        structuredContent: MultimodalContent? = null
+    ): MultimodalContent
     {
         return try {
-            val converseRequest = when
+            val baseRequest = when
             {
                 modelId.contains("qwen") -> buildQwenConverseRequest(prompt, resolvedModelId)
                 isGlmModel(modelId) -> buildGlmConverseRequest(prompt, resolvedModelId)
@@ -4711,6 +4860,7 @@ put("system", if(enableCaching && cacheControl != null) {
                 modelId.contains("openai.gpt-oss") -> buildGptOssConverseRequest(resolvedModelId, prompt)
                 else -> buildGenericConverseRequest(prompt, resolvedModelId) // Fallback
             }
+            val converseRequest = applyMultiTurnConverseHistory(baseRequest, structuredContent)
             
             // Check for streaming first
             if(streamingEnabled)
@@ -4761,9 +4911,14 @@ put("system", if(enableCaching && cacheControl != null) {
 
             // Extract token usage if available
             response.usage?.let { usage ->
-                responseMetadata["inputTokens"] = usage.inputTokens
+                val cacheRead = usage.cacheReadInputTokens ?: 0
+                val cacheWrite = usage.cacheWriteInputTokens ?: 0
+                val standardizedInput = syncBedrockTokenUsage(usage.inputTokens, usage.outputTokens, cacheRead, cacheWrite)
+                responseMetadata["inputTokens"] = standardizedInput
                 responseMetadata["outputTokens"] = usage.outputTokens
-                responseMetadata["totalTokens"] = usage.totalTokens
+                responseMetadata["totalTokens"] = standardizedInput + usage.outputTokens
+                if(cacheRead > 0) responseMetadata["cacheReadTokens"] = cacheRead
+                if(cacheWrite > 0) responseMetadata["cacheCreationTokens"] = cacheWrite
             }
 
             // Add reasoning metadata if reasoning content was found
@@ -5201,11 +5356,20 @@ put("system", if(enableCaching && cacheControl != null) {
                     // returns null for `getMetrics()` itself when no metrics block was sent).
                     event.asMetadataOrNull()?.let { metaEvent ->
                         metaEvent.usage?.let { usage ->
-                            usageMetadata["inputTokens"] = usage.inputTokens
+                            val cacheRead = usage.cacheReadInputTokens ?: 0
+                            val cacheWrite = usage.cacheWriteInputTokens ?: 0
+                            val standardizedInput = syncBedrockTokenUsage(usage.inputTokens, usage.outputTokens, cacheRead, cacheWrite)
+                            usageMetadata["inputTokens"] = standardizedInput
                             usageMetadata["outputTokens"] = usage.outputTokens
-                            usageMetadata["totalTokens"] = usage.totalTokens
-                            usage.cacheReadInputTokens?.let { usageMetadata["cacheReadInputTokens"] = it }
-                            usage.cacheWriteInputTokens?.let { usageMetadata["cacheWriteInputTokens"] = it }
+                            usageMetadata["totalTokens"] = standardizedInput + usage.outputTokens
+                            usage.cacheReadInputTokens?.let {
+                                usageMetadata["cacheReadInputTokens"] = it.toLong()
+                                if(it > 0) usageMetadata["cacheReadTokens"] = it
+                            }
+                            usage.cacheWriteInputTokens?.let {
+                                usageMetadata["cacheWriteInputTokens"] = it.toLong()
+                                if(it > 0) usageMetadata["cacheCreationTokens"] = it
+                            }
                         }
                         // Task 8: capture per-call latency from ConverseStreamMetrics.
                         // Bedrock always populates this for streaming Converse (it's the

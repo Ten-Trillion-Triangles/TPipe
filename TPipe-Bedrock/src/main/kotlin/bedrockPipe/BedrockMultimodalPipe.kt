@@ -144,7 +144,8 @@ open class BedrockMultimodalPipe : BedrockPipe()
         // DeepSeek models need special handling - get response and extract reasoning
         if(modelId.contains("deepseek"))
         {
-            val converseRequest = buildDeepSeekConverseRequestObject(modelId, listOf(ContentBlock.Text(content.text)))
+            val baseDeepSeekRequest = buildDeepSeekConverseRequestObject(modelId, listOf(ContentBlock.Text(content.text)))
+            val converseRequest = applyMultiTurnConverseHistory(baseDeepSeekRequest, content)
             
             // Check for streaming first
             if(streamingEnabled)
@@ -195,6 +196,7 @@ open class BedrockMultimodalPipe : BedrockPipe()
         
         // Convert multimodal content to ContentBlocks (STAYS in this class - binary expertise)
         val contentBlocks = mutableListOf<ContentBlock>()
+        val binaryBlocksOnly = mutableListOf<ContentBlock>()
         
         // Add text content
         if(content.text.isNotEmpty())
@@ -219,6 +221,7 @@ open class BedrockMultimodalPipe : BedrockPipe()
             if(contentBlock != null)
             {
                 contentBlocks.add(contentBlock)
+                binaryBlocksOnly.add(contentBlock)
             }
         }
         
@@ -252,7 +255,11 @@ open class BedrockMultimodalPipe : BedrockPipe()
             modelId.contains("openai.gpt-oss") -> buildGptOssConverseRequest(modelId, contentBlocks)
             else -> buildGenericConverseRequest(contentBlocks)
         }))
-        val converseRequest = applyPromptVariables(rawRequest)
+        val converseRequest = applyMultiTurnConverseHistory(
+            applyPromptVariables(rawRequest),
+            content,
+            binaryBlocksOnly
+        )
         
         // Check for streaming first
         if(streamingEnabled)
@@ -465,6 +472,14 @@ open class BedrockMultimodalPipe : BedrockPipe()
         // We leave guardAssessments empty for now; the accumulator exists so a
         // future extractor can read it. The field is still populated (non-null)
         // so the contract "BedrockCallMetadata.guardAssessments is a list" holds.
+        val cacheReadInt = response.usage?.cacheReadInputTokens ?: 0
+        val cacheWriteInt = response.usage?.cacheWriteInputTokens ?: 0
+        syncBedrockTokenUsage(
+            rawInput = response.usage?.inputTokens ?: 0,
+            rawOutput = response.usage?.outputTokens ?: 0,
+            cacheRead = cacheReadInt,
+            cacheWrite = cacheWriteInt
+        )
         updateLastCallMetadata(BedrockCallMetadata(
             toolUse = responseToolUse,
             citations = responseCitations.flatMap { it.citations ?: emptyList() },

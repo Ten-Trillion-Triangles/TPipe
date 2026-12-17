@@ -468,6 +468,7 @@ class PumpStationGatewayTest
     fun `the gateway reads the summarized history by default`() = runBlocking {
         val pipe = GatewayTestPipe(completeVerdict)
         val station = gatewayStation(pipe)
+            .setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
         station.turnHistory.add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "CURATED-MARKER")))
         station.rawTurnHistory.add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "FULL-MARKER")))
 
@@ -487,7 +488,7 @@ class PumpStationGatewayTest
                 name = "todo-check",
                 historySource = PumpStationGatewayHistorySource.Full
             )
-        )
+        ).setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
         station.turnHistory.add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "CURATED-MARKER")))
         station.rawTurnHistory.add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "FULL-MARKER")))
 
@@ -533,7 +534,7 @@ class PumpStationGatewayTest
         val station = gatewayStation(
             pipe,
             config = PumpStationGatewayConfig(name = "todo-check", userPrompt = instruction)
-        )
+        ).setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
 
         station.executeLocal(MultimodalContent(text = "task"))
 
@@ -581,7 +582,7 @@ class PumpStationGatewayTest
                 userPrompt = instruction,
                 userPromptPlacement = PumpStationGatewayPromptPlacement.AfterHistory
             )
-        )
+        ).setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
 
         station.executeLocal(MultimodalContent(text = "task"))
 

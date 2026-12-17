@@ -41,18 +41,27 @@ class AnthropicRequestSerializer : RequestSerializer
         }
         if(cacheControl != null && anthropicMessages.size >= 2)
         {
-            val penultIndex = anthropicMessages.lastIndex - 1
-            val penultMsg = anthropicMessages[penultIndex]
-            if(penultMsg.content.isNotEmpty())
-            {
-                val updatedBlocks = penultMsg.content.toMutableList()
-                val lastBlockIndex = updatedBlocks.lastIndex
-                updatedBlocks[lastBlockIndex] = when(val block = updatedBlocks[lastBlockIndex])
+            val breakpointIndices = buildList {
+                if(anthropicMessages.size >= 4)
                 {
-                    is AnthropicContentBlock.TextBlock -> block.copy(cacheControl = cacheControl)
-                    is AnthropicContentBlock.ImageBlock -> block.copy(cacheControl = cacheControl)
+                    add(anthropicMessages.lastIndex - 3)
                 }
-                anthropicMessages[penultIndex] = penultMsg.copy(content = updatedBlocks)
+                add(anthropicMessages.lastIndex - 1)
+            }
+            for(bpIndex in breakpointIndices)
+            {
+                val msg = anthropicMessages[bpIndex]
+                if(msg.content.isNotEmpty())
+                {
+                    val updatedBlocks = msg.content.toMutableList()
+                    val lastBlockIndex = updatedBlocks.lastIndex
+                    updatedBlocks[lastBlockIndex] = when(val block = updatedBlocks[lastBlockIndex])
+                    {
+                        is AnthropicContentBlock.TextBlock -> block.copy(cacheControl = cacheControl)
+                        is AnthropicContentBlock.ImageBlock -> block.copy(cacheControl = cacheControl)
+                    }
+                    anthropicMessages[bpIndex] = msg.copy(content = updatedBlocks)
+                }
             }
         }
         val reasoning = request.reasoning.toAnthropicReasoning(maxTokens)

@@ -34,6 +34,18 @@ sealed class OpenAIResponsesInputPart
     ) : OpenAIResponsesInputPart()
 
     /**
+     * Assistant-authored text part of a `Message` (`type = "output_text"`), required by
+     * the OpenAI Responses API when passing prior assistant turns in `input`.
+     *
+     * @property text The text content.
+     */
+    @Serializable
+    @SerialName("output_text")
+    data class OutputTextPart(
+        val text: String
+    ) : OpenAIResponsesInputPart()
+
+    /**
      * Image part of a `Message` (URL or `data:` URI).
      *
      * @property imageUrl Either a remote URL or a base64 `data:` URI

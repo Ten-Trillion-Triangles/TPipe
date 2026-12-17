@@ -856,14 +856,37 @@ class OpenRouterPipe : Pipe()
     }
 
     /**
-     * Builds the in-process [OpenRouterChatRequest] from the pipe's configured
-     * parameters. Extracted so the chat-completions path and the responses path
-     * share one request construction (the responses mode converts this object
-     * to the Responses wire spec).
-     * @param promptInjector The user prompt to append as the final message.
-     * @param stream Whether the request is streaming.
-     * @return The constructed request object.
+     * Builds the in-process [OpenRouterChatRequest] for [content], emitting multi-turn
+     * messages when [content.context.converseHistory] is populated.
      */
+    fun buildChatRequestObject(content: MultimodalContent, stream: Boolean): OpenRouterChatRequest
+    {
+        val messages = mutableListOf<ChatMessage>()
+        if(systemPrompt.isNotEmpty())
+        {
+            messages.add(ChatMessage(role = "system", content = systemPrompt))
+        }
+
+        if(com.TTT.Context.ConverseHistoryMessageBuilder.hasStructuredHistory(content))
+        {
+            val turns = com.TTT.Context.ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+                history = content.context.converseHistory,
+                currentUserPrompt = content.text,
+                strictAlternation = true
+            )
+            turns.forEach { turn ->
+                messages.add(ChatMessage(role = turn.role, content = turn.text))
+            }
+        }
+
+        else
+        {
+            messages.add(ChatMessage(role = "user", content = content.text))
+        }
+
+        return buildChatRequestFromMessages(messages)
+    }
+
     private fun buildChatRequestObject(promptInjector: String, stream: Boolean): OpenRouterChatRequest
     {
         val messages = mutableListOf<ChatMessage>()
@@ -875,6 +898,11 @@ class OpenRouterPipe : Pipe()
 
         messages.add(ChatMessage(role = "user", content = promptInjector))
 
+        return buildChatRequestFromMessages(messages)
+    }
+
+    private fun buildChatRequestFromMessages(messages: List<ChatMessage>): OpenRouterChatRequest
+    {
         return OpenRouterChatRequest(
             model = model,
             messages = messages,
@@ -971,11 +999,20 @@ class OpenRouterPipe : Pipe()
         // OR-C: flatten model reasoning from the non-stream message.
         val reasoning = response.choices.firstOrNull()?.message?.let { flattenOpenRouterReasoning(it) } ?: ""
 
-        // Extract token usage for tracing
+        // Extract token usage for tracing and sync standardized pipeTokenUsage
         val usage = response.usage
-        val inputTokens = usage?.promptTokens ?: 0
+        val rawInputTokens = usage?.promptTokens ?: 0
+        val cachedTokens = usage?.promptTokensDetails?.cachedTokens ?: 0
+        val inputTokens = maxOf(rawInputTokens, cachedTokens)
         val outputTokens = usage?.completionTokens ?: 0
-        val totalTokens = usage?.totalTokens ?: 0
+        val totalTokens = maxOf(usage?.totalTokens ?: 0, inputTokens + outputTokens)
+        if(comprehensiveTokenTracking)
+        {
+            if(inputTokens > 0) pipeTokenUsage.inputTokens = inputTokens
+            if(outputTokens > 0) pipeTokenUsage.outputTokens = outputTokens
+            pipeTokenUsage.cacheReadInputTokens = cachedTokens
+            pipeTokenUsage.recalculateTotals()
+        }
 
         trace(TraceEventType.API_CALL_SUCCESS, TracePhase.EXECUTION,
               metadata = mapOf(
@@ -1027,12 +1064,24 @@ class OpenRouterPipe : Pipe()
             return generateResponses(content)
         }
 
+        val jsonRequest = serialize(buildChatRequestObject(content, streamingEnabled), encodedefault = false)
         if(streamingEnabled)
         {
-            val text = generateText(content.text)
-            return MultimodalContent(text = text)
+            val client = httpClient ?: throw IllegalStateException("OpenRouterPipe not initialized. Call init() first.")
+            val response = withContext(Dispatchers.IO)
+            {
+                client.post("$baseUrl/chat/completions")
+                {
+                    contentType(ContentType.Application.Json)
+                    header("Authorization", "Bearer $apiKey")
+                    if(httpReferer.isNotEmpty()) header("HTTP-Referer", httpReferer)
+                    if(openRouterTitle.isNotEmpty()) header("X-OpenRouter-Title", openRouterTitle)
+                    setBody(jsonRequest)
+                }
+            }
+            return MultimodalContent(text = executeStreaming(response))
         }
-        val jsonRequest = buildChatRequestJson(content.text)
+
         val (resultText, reasoning) = executeNonStreamResult(jsonRequest)
         return MultimodalContent(text = resultText, modelReasoning = reasoning)
     }
@@ -1051,7 +1100,7 @@ class OpenRouterPipe : Pipe()
     {
         val client = httpClient ?: throw IllegalStateException("OpenRouterPipe not initialized. Call init() first.")
         val serializer = OpenRouterResponsesRequestSerializer()
-        val jsonRequest = serializer.serialize(buildChatRequestObject(content.text, stream = false), stream = false)
+        val jsonRequest = serializer.serialize(buildChatRequestObject(content, stream = false), stream = false)
 
         val responseText = withContext(Dispatchers.IO)
         {
@@ -1084,11 +1133,22 @@ class OpenRouterPipe : Pipe()
         }
 
         val usage = flattened.usage
+        val respCached = usage?.inputTokensDetails?.cachedTokens ?: 0
+        val respInput = maxOf(usage?.inputTokens ?: 0, respCached)
+        val respOutput = usage?.outputTokens ?: 0
+        if(comprehensiveTokenTracking)
+        {
+            if(respInput > 0) pipeTokenUsage.inputTokens = respInput
+            if(respOutput > 0) pipeTokenUsage.outputTokens = respOutput
+            pipeTokenUsage.cacheReadInputTokens = respCached
+            pipeTokenUsage.recalculateTotals()
+        }
         trace(TraceEventType.API_CALL_SUCCESS, TracePhase.EXECUTION,
               metadata = mapOf(
-                  "inputTokens" to (usage?.inputTokens ?: 0),
-                  "outputTokens" to (usage?.outputTokens ?: 0),
-                  "totalTokens" to (usage?.totalTokens ?: 0),
+                  "inputTokens" to respInput,
+                  "outputTokens" to respOutput,
+                  "totalTokens" to maxOf(usage?.totalTokens ?: 0, respInput + respOutput),
+                  "cacheReadTokens" to respCached,
                   "reasoningLength" to flattened.reasoning.length,
                   "functionCallCount" to flattened.functionCalls.size,
                   "responseLength" to resultText.length,

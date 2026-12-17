@@ -566,7 +566,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var maxRawTurnHistorySize: Int? = null
 
     /** History representation supplied to PumpStation agents. */
-    var historyTransport: PumpStationHistoryTransport = PumpStationHistoryTransport.TextOnly
+    var historyTransport: PumpStationHistoryTransport = PumpStationHistoryTransport.ContextOnly
 
     /** History source supplied to the goal-validation agent. */
     var goalHistorySource: PumpStationGoalHistorySource = PumpStationGoalHistorySource.Curated
@@ -2666,6 +2666,12 @@ class GatewayBlock
     var todoTaskNumber: Int? = null
 
     /**
+     * When true, advertises `gatewayRequest` and this gateway's name in the dispatch LLM's
+     * JSON schema. Defaults to false (programmatic-only via `PumpStation.signalGateway`).
+     */
+    var llmRequestable: Boolean = false
+
+    /**
      * Build the runtime configuration for this gateway.
      *
      * @param name The gateway name.
@@ -2680,7 +2686,8 @@ class GatewayBlock
         userPromptPlacement = userPromptPlacement,
         historySource = historySource,
         todoPageKey = todoPageKey,
-        todoTaskNumber = todoTaskNumber
+        todoTaskNumber = todoTaskNumber,
+        llmRequestable = llmRequestable
     )
 }
 

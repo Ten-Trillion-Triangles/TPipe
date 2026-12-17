@@ -2147,7 +2147,7 @@ private fun pathKey(name: String): String = name.lowercase()
     private var maxTurnHistorySize = 50
 
     /** Controls whether turn history is emitted as text, structured context, or both. */
-    private var historyTransport = PumpStationHistoryTransport.TextOnly
+    private var historyTransport = PumpStationHistoryTransport.ContextOnly
 
     /** Controls which retained history is supplied to goal validation. */
     private var goalHistorySource = PumpStationGoalHistorySource.Curated

@@ -201,7 +201,7 @@ class OpenAIResponsesRequestSerializer : RequestSerializer
      */
     private fun convertMessage(message: ChatMessage, type: String?): OpenAIResponsesMessageItem
     {
-        val parts = convertContent(message.content)
+        val parts = convertContent(message.content, isAssistant = message.role == "assistant")
         return OpenAIResponsesMessageItem(
             type = type,
             role = message.role,
@@ -212,22 +212,32 @@ class OpenAIResponsesRequestSerializer : RequestSerializer
     /**
      * Converts a [MessageContent] payload into a list of typed input parts.
      *
-     *  - [MessageContent.TextContent] -> a single [OpenAIResponsesInputPart.InputTextPart]
-     *  - [MessageContent.PlainContent] -> a single [OpenAIResponsesInputPart.InputTextPart]
+     *  - [MessageContent.TextContent] -> a single [OpenAIResponsesInputPart.InputTextPart] (or [OpenAIResponsesInputPart.OutputTextPart] for assistant role)
+     *  - [MessageContent.PlainContent] -> a single [OpenAIResponsesInputPart.InputTextPart] (or [OpenAIResponsesInputPart.OutputTextPart] for assistant role)
      *  - [MessageContent.MultimodalContent] -> a list of typed parts preserving order,
-     *    with text blocks mapped to [OpenAIResponsesInputPart.InputTextPart] and image
+     *    with text blocks mapped to [OpenAIResponsesInputPart.InputTextPart] / [OpenAIResponsesInputPart.OutputTextPart] and image
      *    blocks mapped to [OpenAIResponsesInputPart.InputImagePart]
      */
-    private fun convertContent(content: MessageContent): List<OpenAIResponsesInputPart>
+    private fun convertContent(content: MessageContent, isAssistant: Boolean = false): List<OpenAIResponsesInputPart>
     {
+        fun textPart(text: String): OpenAIResponsesInputPart = if(isAssistant)
+        {
+            OpenAIResponsesInputPart.OutputTextPart(text)
+        }
+
+        else
+        {
+            OpenAIResponsesInputPart.InputTextPart(text)
+        }
+
         return when(content)
         {
-            is MessageContent.TextContent -> listOf(OpenAIResponsesInputPart.InputTextPart(content.text))
-            is MessageContent.PlainContent -> listOf(OpenAIResponsesInputPart.InputTextPart(content.content))
+            is MessageContent.TextContent -> listOf(textPart(content.text))
+            is MessageContent.PlainContent -> listOf(textPart(content.content))
             is MessageContent.MultimodalContent -> content.blocks.map { block ->
                 when(block)
                 {
-                    is ContentBlock.TextBlock -> OpenAIResponsesInputPart.InputTextPart(block.text)
+                    is ContentBlock.TextBlock -> textPart(block.text)
                     is ContentBlock.ImageUrlBlock -> OpenAIResponsesInputPart.InputImagePart(
                         imageUrl = block.url,
                         detail = block.detail ?: "auto"

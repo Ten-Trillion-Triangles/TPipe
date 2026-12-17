@@ -41,15 +41,15 @@ class PumpStationPromptConfigurationTest
     }
 
     @Test
-    fun defaultTransportUsesOnlyFlattenedHistory()
+    fun defaultTransportUsesContextOnlyMultiTurnHistory()
     {
         val station = PumpStation()
-        addHistory(station, "TextOnlyCanary")
+        addHistory(station, "ContextDefaultCanary")
 
         val content = station.buildTurnContent()
 
-        assertTrue(content.text.contains("TextOnlyCanary"))
-        assertTrue(content.context.converseHistory.history.isEmpty())
+        assertFalse(content.text.contains("ContextDefaultCanary"))
+        assertEquals(station.turnHistory, content.context.converseHistory)
     }
 
     @Test
@@ -91,9 +91,10 @@ class PumpStationPromptConfigurationTest
         }
 
         val content = goalAgent.callLog.single()
-        assertTrue(content.text.contains("CuratedHistoryCanary"))
+        assertFalse(content.text.contains("CuratedHistoryCanary"))
         assertFalse(content.text.contains("RawHistoryCanary"))
-        assertTrue(content.context.converseHistory.history.isEmpty())
+        assertEquals(1, content.context.converseHistory.history.size)
+        assertEquals("CuratedHistoryCanary", content.context.converseHistory.history.single().content.text)
     }
 
     @Test
@@ -111,8 +112,9 @@ class PumpStationPromptConfigurationTest
         }
 
         val content = goalAgent.callLog.single()
-        assertTrue(content.text.contains("FullModeRawCanary"))
-        assertFalse(content.text.contains("FullModeCuratedCanary"))
+        assertFalse(content.text.contains("FullModeRawCanary"))
+        assertEquals(1, content.context.converseHistory.history.size)
+        assertEquals("FullModeRawCanary", content.context.converseHistory.history.single().content.text)
     }
 
     @Test
@@ -146,8 +148,8 @@ class PumpStationPromptConfigurationTest
 
         val content = station.buildTurnContent()
 
-        assertTrue(content.text.contains("RegularTurnCuratedCanary"))
-        assertFalse(content.text.contains("RegularTurnRawCanary"))
+        assertEquals(1, content.context.converseHistory.history.size)
+        assertEquals("RegularTurnCuratedCanary", content.context.converseHistory.history.single().content.text)
     }
 
     @Test
@@ -166,14 +168,15 @@ class PumpStationPromptConfigurationTest
         }
 
         val content = requireNotNull(capturedContent.get())
-        assertTrue(content.text.contains("PostGoalRawCanary"))
-        assertFalse(content.text.contains("PostGoalCuratedCanary"))
+        assertEquals(1, content.context.converseHistory.history.size)
+        assertEquals("PostGoalRawCanary", content.context.converseHistory.history.single().content.text)
     }
 
     @Test
     fun latestContentDefaultsToSuffix()
     {
         val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.TextOnly)
         addHistory(station, "HistoryBoundary")
         station.taskState.latestContent = MultimodalContent(text = "LatestSuffixCanary")
 
@@ -196,6 +199,7 @@ class PumpStationPromptConfigurationTest
         for(position in positions)
         {
             val station = PumpStation()
+                .setHistoryTransport(PumpStationHistoryTransport.TextOnly)
                 .setLatestContentPosition(position)
             addHistory(station, "HISTORY_$position")
             station.taskState.latestContent = MultimodalContent(text = "LATEST_$position")
@@ -211,6 +215,7 @@ class PumpStationPromptConfigurationTest
     fun latestContentDeduplicatesAgainstHistoryByDefault()
     {
         val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.TextOnly)
         addHistory(station, "DuplicateCanary")
         station.taskState.latestContent = MultimodalContent(text = "DuplicateCanary")
 
@@ -223,6 +228,7 @@ class PumpStationPromptConfigurationTest
     fun latestContentDeduplicationCanBeDisabled()
     {
         val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.TextOnly)
             .setDeduplicateLatestContentAgainstHistory(false)
         addHistory(station, "DuplicateDisabledCanary")
         station.taskState.latestContent = MultimodalContent(text = "DuplicateDisabledCanary")

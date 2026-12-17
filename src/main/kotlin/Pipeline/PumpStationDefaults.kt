@@ -112,7 +112,7 @@ Your response MUST be a JSON object matching the PathRequestList schema:
   "paths": [
     {
       "pathName": "<exact name of a path from the visible list below>",
-      "pathSchema": "<path-specific input fields per the path's inputSchema>",
+      "inputData": { ... path-specific input fields per the path's inputSchema ... },
       "pathSelectionRationale": "<why this path was chosen>"
     }
   ],
@@ -125,11 +125,12 @@ Rules (all strictly enforced):
 2. Every pathName MUST be the exact string from the visible paths list — not
    invented, not paraphrased, not empty. Empty pathName is a harness error.
 3. The "paths" array MUST contain at least one entry. Empty array is invalid.
-4. Each entry's pathSchema MUST conform to that path's inputSchema (shown in
+4. Each entry's inputData MUST conform to that path's inputSchema (shown in
    the visible paths list).
 5. batchRationale MUST be a non-empty string explaining the fan-out decision.
-6. To signal "task is complete", include a path that sets passPipeline=true on
-   its result in the batch. There is no other "I'm done" output.
+6. To signal task completion, invoke the designated completion/response path
+   from the visible list (do not invent a passPipeline field inside your JSON).
+   There is no other "I'm done" output.
 7. Prefer fan-out when paths are independent and parallelizable. Pick a single
    path when the next step depends on the result of another path that has not
    yet executed this turn.

@@ -34,6 +34,7 @@ class BuildContentTest
     fun testBuildUserMessageForTurn_embedsOriginalInputOnTurnZero()
     {
         val station = PumpStation()
+            .setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
         station.taskState.originalInput = MultimodalContent(text = researchTopic)
         station.taskState.phase = PumpStationPhase.Dispatch
 
@@ -48,6 +49,7 @@ class BuildContentTest
     fun testBuildUserMessageForTurn_keepsOriginalInputAlongsideSummary()
     {
         val station = PumpStation()
+            .setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
         station.taskState.originalInput = MultimodalContent(text = researchTopic)
         station.taskState.phase = PumpStationPhase.Dispatch
         station.turnSummary = "Prior summary must not erase the original task."

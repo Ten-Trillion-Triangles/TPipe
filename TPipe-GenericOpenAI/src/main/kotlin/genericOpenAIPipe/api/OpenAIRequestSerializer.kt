@@ -112,6 +112,35 @@ fun fromGenericOpenAI(request: GenericOpenAIChatRequest): AnthropicMessagesReque
             "assistant" -> AnthropicMessage(role = "assistant", content = listOf(AnthropicContentBlock.TextBlock(text = textContent)))
             else -> null
         }
+    }.toMutableList()
+
+    val msgCacheControl = request.cacheControl?.let {
+        AnthropicCacheControl(type = it.type, ttl = it.ttl)
+    }
+    if(msgCacheControl != null && anthropicMessages.size >= 2)
+    {
+        val breakpointIndices = buildList {
+            if(anthropicMessages.size >= 4)
+            {
+                add(anthropicMessages.lastIndex - 3)
+            }
+            add(anthropicMessages.lastIndex - 1)
+        }
+        for(bpIndex in breakpointIndices)
+        {
+            val msg = anthropicMessages[bpIndex]
+            if(msg.content.isNotEmpty())
+            {
+                val updatedBlocks = msg.content.toMutableList()
+                val lastBlockIndex = updatedBlocks.lastIndex
+                updatedBlocks[lastBlockIndex] = when(val block = updatedBlocks[lastBlockIndex])
+                {
+                    is AnthropicContentBlock.TextBlock -> block.copy(cacheControl = msgCacheControl)
+                    is AnthropicContentBlock.ImageBlock -> block.copy(cacheControl = msgCacheControl)
+                }
+                anthropicMessages[bpIndex] = msg.copy(content = updatedBlocks)
+            }
+        }
     }
 
     // Apply cache control to the last system block when present.

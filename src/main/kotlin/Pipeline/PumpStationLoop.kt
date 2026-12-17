@@ -4,6 +4,7 @@ import com.TTT.Context.ContextAccessDeniedException
 import com.TTT.Context.ContextAccess
 import com.TTT.Context.ContextAccessScope
 import com.TTT.Context.ConverseData
+import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ConverseRole
 import com.TTT.Context.LoreBook
 import com.TTT.Enums.MemoryWriteKind
@@ -620,7 +621,8 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
     val input = preValidationDispatchFunctionInternal?.invoke(baseInput, contextWindow, miniBank, this)
         ?.let { baseInput.copy(miniBankContext = it) } ?: baseInput
 
-    var result = runAgent(dispatchAgent, input)
+    var currentDispatchInput = input
+    var result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
 
     // Flag check at the DITL hook point: the universal loop-control contract.
     // If the dispatch agent signaled halt on its response, we don't fire the
@@ -643,7 +645,7 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
     }
 
     var repairAttempts = 0
-    val dispatchUsage = agentTokenUsage(dispatchAgent)
+    var dispatchUsage = agentTokenUsage(dispatchAgent)
     recordAndCheckKillSwitch(dispatchAgent)
 
     while (repairAttempts <= failurePolicy.maxDispatchRepairAttempts)
@@ -735,8 +737,10 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         if (repairAttempts >= failurePolicy.maxDispatchRepairAttempts) break
         repairAttempts++
 
-        val repairPrompt = buildRepairPrompt(result)
-        result = runAgent(dispatchAgent, repairPrompt)
+        currentDispatchInput = buildPrefixPreservingRepairContent(currentDispatchInput, result, multiPath = false)
+        result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
+        dispatchUsage = agentTokenUsage(dispatchAgent)
+        recordAndCheckKillSwitch(dispatchAgent)
     }
 
     // Repair exhausted
@@ -784,7 +788,7 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
  * Phase 2 will replace this null-return pattern with structured concurrency
  * (coroutineScope / async / awaitAll) and proper halt-flag aggregation.
  */
-internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
+internal suspend fun PumpStation.runDispatchPhaseMulti(): Boolean
 {
     taskState.phase = PumpStationPhase.Dispatch
     emitEventInternal(DispatchStarted(
@@ -796,14 +800,15 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
     val input = preValidationDispatchFunctionInternal?.invoke(baseInput, contextWindow, miniBank, this)
         ?.let { baseInput.copy(miniBankContext = it) } ?: baseInput
 
-    var result = runAgent(dispatchAgent, input)
+    var currentDispatchInput = input
+    var result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
 
     val dispatchFlags = checkMultimodalFlags(result, "Dispatch")
     if (dispatchFlags.shouldHalt)
 {
         taskState.lastError = PumpStationError.P2PRequestInvalid
         taskState.exitReason = PumpStationExitReason.Error
-        return null
+        return false
     }
 
     postGenerateFunctionInternal?.invoke(result, this)?.let { returnedAgent ->
@@ -811,7 +816,7 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
     }
 
     var repairAttempts = 0
-    val dispatchUsage = agentTokenUsage(dispatchAgent)
+    var dispatchUsage = agentTokenUsage(dispatchAgent)
     recordAndCheckKillSwitch(dispatchAgent)
 
     while (repairAttempts <= failurePolicy.maxDispatchRepairAttempts)
@@ -821,7 +826,7 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
 {
             taskState.lastError = PumpStationError.P2PRequestInvalid
             taskState.exitReason = PumpStationExitReason.Error
-            return null
+            return false
         }
         val pathRequestList = parseDispatchOutputMulti(result)
         pathRequestList?.paths?.forEach { request ->
@@ -917,15 +922,17 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
                 )
             }
 
-            return null
+            return true
         }
 
         if (!failurePolicy.repairInvalidDispatchJson) break
         if (repairAttempts >= failurePolicy.maxDispatchRepairAttempts) break
         repairAttempts++
 
-        val repairPrompt = buildMultiPathRepairPrompt(result)
-        result = runAgent(dispatchAgent, repairPrompt)
+        currentDispatchInput = buildPrefixPreservingRepairContent(currentDispatchInput, result, multiPath = true)
+        result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
+        dispatchUsage = agentTokenUsage(dispatchAgent)
+        recordAndCheckKillSwitch(dispatchAgent)
     }
 
     emitEventInternal(PathBatchFailed(
@@ -942,7 +949,7 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
         taskState.exitReason = PumpStationExitReason.Error
         consecutiveDispatchFailureCount = 0
     }
-    return null
+    return false
 }
 
 /**
@@ -992,12 +999,120 @@ $previousOutput
 Please retry with a valid PathRequestList JSON object. The schema is:
 {
   "paths": [
-    {"pathName": "...", "pathSchema": "...", "pathSelectionRationale": "..."}
+    {"pathName": "...", "inputData": { ... path-specific input fields ... }, "pathSelectionRationale": "..."}
   ],
   "batchRationale": "..."
 }
 """.trimIndent()
     return MultimodalContent(text = repairText)
+}
+
+/**
+ * Returns an isolated shallow-to-history copy of [content] so a dispatch agent that
+ * mutates its input's `context` or `text` cannot corrupt `currentDispatchInput` across
+ * repair retries.
+ */
+private fun cloneDispatchInput(content: MultimodalContent): MultimodalContent
+{
+    val copiedHistory = ConverseHistory().apply {
+        history.addAll(content.context.converseHistory.history)
+    }
+    val copiedContext = content.context.copy().apply {
+        loreBookKeys = content.context.loreBookKeys.toMutableMap()
+        contextElements = content.context.contextElements.toMutableList()
+        converseHistory = copiedHistory
+    }
+    return content.copy(context = copiedContext)
+}
+
+/**
+ * Build a dispatch repair input that preserves the KV-cache prefix of [baseInput].
+ *
+ * In [PumpStationHistoryTransport.ContextOnly] mode, the existing
+ * `baseInput.context.converseHistory.history` is kept verbatim as the prefix and the
+ * failed turn + rejected assistant output are appended strictly at the tail, with the
+ * repair notice placed in `text`. In text-transport modes, the repair notice is
+ * appended as a suffix to `baseInput.text` so the entire prior prompt remains intact.
+ *
+ * @param baseInput The dispatch input whose output failed to parse.
+ * @param badOutput The unparseable output returned by the dispatch agent.
+ * @param multiPath True when repairing a [PathRequestList] dispatch.
+ * @return A [MultimodalContent] preserving the cached prefix for the retry call.
+ */
+internal fun PumpStation.buildPrefixPreservingRepairContent(
+    baseInput: MultimodalContent,
+    badOutput: MultimodalContent,
+    multiPath: Boolean
+): MultimodalContent
+{
+    val repairNoticeText = if(multiPath)
+    {
+        buildMultiPathRepairPrompt(badOutput).text
+    }
+
+    else
+    {
+        buildRepairPrompt(badOutput).text
+    }
+
+    val copiedHistory = ConverseHistory().apply {
+        history.addAll(baseInput.context.converseHistory.history)
+    }
+    val copiedContext = baseInput.context.copy().apply {
+        loreBookKeys = baseInput.context.loreBookKeys.toMutableMap()
+        contextElements = baseInput.context.contextElements.toMutableList()
+        converseHistory = copiedHistory
+    }
+
+    if(historyTransportInternal == com.TTT.Enums.PumpStationHistoryTransport.ContextOnly)
+    {
+        if(baseInput.text.isNotBlank())
+        {
+            copiedHistory.history.add(
+                ConverseData(
+                    role = ConverseRole.user,
+                    content = MultimodalContent(text = baseInput.text)
+                )
+            )
+        }
+
+        val rejectedAssistantText = if(failurePolicy.includeRejectedDispatchOutputInRepairPrompt)
+        {
+            badOutput.text.take(maxRepairPromptTokensInternal).ifBlank { "(empty output)" }
+        }
+
+        else
+        {
+            "(unparseable dispatch output omitted by policy)"
+        }
+
+        copiedHistory.history.add(
+            ConverseData(
+                role = ConverseRole.assistant,
+                content = MultimodalContent(text = rejectedAssistantText)
+            )
+        )
+
+        return baseInput.copy(
+            text = repairNoticeText,
+            context = copiedContext
+        )
+    }
+
+    val combinedText = if(baseInput.text.isBlank())
+    {
+        repairNoticeText
+    }
+
+    else
+    {
+        "${baseInput.text}\n\n$repairNoticeText"
+    }
+
+    return baseInput.copy(
+        text = combinedText,
+        context = copiedContext
+    )
 }
 
 /**
@@ -3729,54 +3844,62 @@ internal suspend fun PumpStation.runTurn(): TurnResult
     injectInterruptForPhase(PumpStationPausePhase.BeforeDispatch, turnSnapshot)
     injectSteeringForPhase(PumpStationPausePhase.BeforeDispatch)
     syncSuperPathVisibilityNotices()
-    val pathRequest = when (pathExecutionShapeInternal)
+    if (pathExecutionShapeInternal == PathExecutionShape.MultiPath)
     {
-        PathExecutionShape.SinglePath -> runDispatchPhase()
-        PathExecutionShape.MultiPath -> runDispatchPhaseMulti()
-    }
-    if (pathRequest == null)
-    {
-        return taskState.exitReason?.let { TurnResult.Halt(it) } ?: TurnResult.Continue
-    }
-    // Phase boundary: AfterDispatch.
-    injectInterruptForPhase(PumpStationPausePhase.AfterDispatch, turnSnapshot)
-    injectSteeringForPhase(PumpStationPausePhase.AfterDispatch)
-    detectAndHandleContextBlowout(PumpStationPhase.Dispatch)
-
-    if (!checkPauseGuards(PumpStationPausePhase.BeforePathExecution))
-{
-        return TurnResult.Halt(PumpStationExitReason.KillSwitchTripped)
-    }
-    // Phase boundary: BeforePathExecution — sequenced after the pause guard
-    // so a suspended harness does not accumulate one-shot interrupt entries
-    // on every resume cycle.
-    injectInterruptForPhase(PumpStationPausePhase.BeforePathExecution, turnSnapshot)
-    injectSteeringForPhase(PumpStationPausePhase.BeforePathExecution)
-    val pathResult = runPathFlow(pathRequest)
-    // Phase boundary: AfterPathExecution.
-    injectInterruptForPhase(PumpStationPausePhase.AfterPathExecution, turnSnapshot)
-    injectSteeringForPhase(PumpStationPausePhase.AfterPathExecution)
-    if (pathResult != null)
-    {
-        taskState.latestContent = pathResult
-    }
-    detectAndHandleContextBlowout(PumpStationPhase.PathExecution)
-    if (pathResult != null)
-    {
-        if (pathResult.passPipeline)
+        val dispatched = runDispatchPhaseMulti()
+        if (!dispatched)
         {
-            return if (goalAgent == null)
-            {
-                TurnResult.Halt(PumpStationExitReason.PassSignal)
-            }
-            else
-            {
-                runExitFlow(turnSnapshot)
-            }
+            return taskState.exitReason?.let { TurnResult.Halt(it) } ?: TurnResult.Continue
         }
-        if (pathResult.terminatePipeline)
+        detectAndHandleContextBlowout(PumpStationPhase.PathExecution)
+    }
+    else
+    {
+        val pathRequest = runDispatchPhase()
+        if (pathRequest == null)
         {
-            return TurnResult.Halt(PumpStationExitReason.TerminateSignal)
+            return taskState.exitReason?.let { TurnResult.Halt(it) } ?: TurnResult.Continue
+        }
+        // Phase boundary: AfterDispatch.
+        injectInterruptForPhase(PumpStationPausePhase.AfterDispatch, turnSnapshot)
+        injectSteeringForPhase(PumpStationPausePhase.AfterDispatch)
+        detectAndHandleContextBlowout(PumpStationPhase.Dispatch)
+
+        if (!checkPauseGuards(PumpStationPausePhase.BeforePathExecution))
+        {
+            return TurnResult.Halt(PumpStationExitReason.KillSwitchTripped)
+        }
+        // Phase boundary: BeforePathExecution — sequenced after the pause guard
+        // so a suspended harness does not accumulate one-shot interrupt entries
+        // on every resume cycle.
+        injectInterruptForPhase(PumpStationPausePhase.BeforePathExecution, turnSnapshot)
+        injectSteeringForPhase(PumpStationPausePhase.BeforePathExecution)
+        val pathResult = runPathFlow(pathRequest)
+        // Phase boundary: AfterPathExecution.
+        injectInterruptForPhase(PumpStationPausePhase.AfterPathExecution, turnSnapshot)
+        injectSteeringForPhase(PumpStationPausePhase.AfterPathExecution)
+        if (pathResult != null)
+        {
+            taskState.latestContent = pathResult
+        }
+        detectAndHandleContextBlowout(PumpStationPhase.PathExecution)
+        if (pathResult != null)
+        {
+            if (pathResult.passPipeline)
+            {
+                return if (goalAgent == null)
+                {
+                    TurnResult.Halt(PumpStationExitReason.PassSignal)
+                }
+                else
+                {
+                    runExitFlow(turnSnapshot)
+                }
+            }
+            if (pathResult.terminatePipeline)
+            {
+                return TurnResult.Halt(PumpStationExitReason.TerminateSignal)
+            }
         }
     }
     pruneTurnHistory()
