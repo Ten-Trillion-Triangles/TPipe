@@ -186,6 +186,14 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
     private val _availabilityPredicates = mutableMapOf<String, SuperPathAvailabilityPredicate>()
 
     /**
+     * Normalized lowercase alias -> normalized lowercase canonical contained-path name.
+     * Consulted by [findByName] as a fallback after exact contained-path matching so `describe`,
+     * `invoke`, and visibility controls accept alternate names without duplicating entries in
+     * [resolveProtocolSchema] or `op=list`.
+     */
+    private val _pathAliases = mutableMapOf<String, String>()
+
+    /**
      * Normalized lowercase names of visible contained paths at the last proactive notice check.
      */
     private var lastNotifiedVisibleNames: Set<String>? = null
@@ -281,6 +289,73 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         return this
     }
 
+    /**
+     * Registers an alternate lookup [alias] for a contained path named [targetPathName].
+     * Aliases are resolved case-insensitively by `describe`, `invoke`, and visibility controls,
+     * but are omitted from [resolveProtocolSchema] (`One of: ...`) and `op=list`.
+     * Blank inputs, self-aliases, and aliases that match an existing canonical contained path
+     * are ignored so an alias never shadows a canonical path.
+     *
+     * @param alias Alternate name that should resolve to [targetPathName].
+     * @param targetPathName Canonical [PathObject.pathName] of the target contained path.
+     * @return This [SuperPath] for chaining.
+     */
+    fun registerAlias(alias: String, targetPathName: String): SuperPath
+    {
+        val aliasKey = normalizeKey(alias)
+        val targetKey = normalizeKey(targetPathName)
+        if (aliasKey.isEmpty() || targetKey.isEmpty() || aliasKey == targetKey)
+        {
+            return this
+        }
+
+        if (_containedPaths.any { normalizeKey(it.pathName) == aliasKey })
+        {
+            return this
+        }
+
+        _pathAliases[aliasKey] = targetKey
+        return this
+    }
+
+    /**
+     * Registers a collection of lookup [aliases] for a contained path named [targetPathName].
+     *
+     * @param targetPathName Canonical [PathObject.pathName] of the target contained path.
+     * @param aliases Alternate names that should resolve to [targetPathName].
+     * @return This [SuperPath] for chaining.
+     */
+    fun registerAliases(targetPathName: String, aliases: Collection<String>): SuperPath
+    {
+        for (alias in aliases)
+        {
+            registerAlias(alias, targetPathName)
+        }
+
+        return this
+    }
+
+    /**
+     * Returns all normalized lowercase aliases currently registered for [targetPathName].
+     *
+     * @param targetPathName Canonical [PathObject.pathName] (or alias) to inspect.
+     * @return Immutable set of normalized aliases targeting the resolved canonical path.
+     */
+    fun getAliasesFor(targetPathName: String): Set<String>
+    {
+        val canonicalName = findByName(targetPathName)?.pathName ?: targetPathName
+        val targetKey = normalizeKey(canonicalName)
+        if (targetKey.isEmpty())
+        {
+            return emptySet()
+        }
+
+        return _pathAliases.entries
+            .filter { it.value == targetKey }
+            .map { it.key }
+            .toSet()
+    }
+
     //================================================= Visibility Controls ===============================================================
 
     /**
@@ -354,7 +429,9 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
      */
     fun setVisiblePaths(names: Collection<String>, hiddenReason: String? = null): SuperPath
     {
-        val wanted = names.map { normalizeKey(it) }.toSet()
+        val wanted = names.map { name ->
+            normalizeKey(findByName(name)?.pathName ?: name)
+        }.toSet()
         for (p in _containedPaths)
         {
             if (normalizeKey(p.pathName) in wanted)
@@ -379,7 +456,8 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         predicate: SuperPathAvailabilityPredicate?
     ): SuperPath
     {
-        val key = normalizeKey(name)
+        val canonicalName = findByName(name)?.pathName ?: name
+        val key = normalizeKey(canonicalName)
         if (predicate == null)
         {
             _availabilityPredicates.remove(key)
@@ -390,7 +468,7 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         }
         if (reasonWhenHidden != null)
         {
-            setPathHiddenReason(name, reasonWhenHidden)
+            setPathHiddenReason(canonicalName, reasonWhenHidden)
         }
         return this
     }
@@ -401,7 +479,7 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
      */
     fun setPathHiddenReason(name: String, reason: String?): SuperPath
     {
-        val key = normalizeKey(name)
+        val key = normalizeKey(findByName(name)?.pathName ?: name)
         if (reason.isNullOrBlank())
         {
             _defaultHiddenReasons.remove(key)
@@ -986,15 +1064,23 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
     }
 
     /**
-     * Case-insensitive lookup of a contained path by name.
+     * Case-insensitive lookup of a contained path by canonical name or registered alias.
      *
-     * @param name The (possibly null or blank) name to look up.
+     * @param name The (possibly null or blank) name or alias to look up.
      * @return The matching contained [PathObject], or null if none matches.
      */
     private fun findByName(name: String?): PathObject?
     {
         if (name.isNullOrBlank()) return null
-        return _containedPaths.firstOrNull { it.pathName.equals(name.trim(), ignoreCase = true) }
+        val trimmed = name.trim()
+        val exact = _containedPaths.firstOrNull { it.pathName.equals(trimmed, ignoreCase = true) }
+        if (exact != null)
+        {
+            return exact
+        }
+
+        val canonicalKey = _pathAliases[normalizeKey(trimmed)] ?: return null
+        return _containedPaths.firstOrNull { normalizeKey(it.pathName) == canonicalKey }
     }
 
     /**

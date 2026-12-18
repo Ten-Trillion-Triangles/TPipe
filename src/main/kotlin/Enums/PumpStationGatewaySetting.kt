@@ -10,6 +10,8 @@ enum class PumpStationGatewaySetting
 {
     ForegroundTurnInterval,
     BackgroundTurnInterval,
+    LorebookTurnInterval,
+    SummaryTurnInterval,
     MaxConcurrentForegroundAgents,
     MaxConcurrentBackgroundAgents,
     CompactionThreshold,

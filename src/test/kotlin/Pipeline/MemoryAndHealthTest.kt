@@ -1,9 +1,14 @@
 package com.TTT.Pipeline
 
 import com.TTT.Pipe.MultimodalContent
+import com.TTT.Pipe.Pipe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class MemoryAndHealthTest
@@ -97,6 +102,173 @@ class MemoryAndHealthTest
         runBlocking { station.runCompactionPhase() }
 
         assertTrue(events.any { it is CompactionHandedOffToTruncation }, "expected CompactionHandedOffToTruncation event")
+    }
+
+    @Test
+    fun testRollingErrorRatioStaysAccuratePastFourCallsAndRecovers()
+    {
+        val station = PumpStation().setDispatchAgent(Pipeline())
+        // 10 successes followed by 3 failures -> 3 / 10 = 0.30 (exceeds 0.25 even past turn 4)
+        repeat(10) { idx ->
+            station.emitEventInternal(
+                PathCompleted(
+                    runId = "r-roll",
+                    turnIndex = idx,
+                    pathName = "shell_exec",
+                    riskLevel = PathRiskLevel.Low,
+                    result = MultimodalContent(text = "ok")
+                )
+            )
+        }
+        repeat(3) { idx ->
+            station.emitEventInternal(
+                PathFailed(
+                    runId = "r-roll",
+                    turnIndex = 10 + idx,
+                    pathName = "shell_exec",
+                    riskLevel = PathRiskLevel.Low,
+                    error = PumpStationError.PathExecutionException,
+                    errorMessage = "Missing manifest"
+                )
+            )
+        }
+
+        assertEquals(0.3, station.computeErrorRatio(), 0.001)
+
+        // 10 new successes flush the 3 failures out of the 10-call sliding window.
+        repeat(10) { idx ->
+            station.emitEventInternal(
+                PathCompleted(
+                    runId = "r-roll",
+                    turnIndex = 13 + idx,
+                    pathName = "shell_exec",
+                    riskLevel = PathRiskLevel.Low,
+                    result = MultimodalContent(text = "ok")
+                )
+            )
+        }
+
+        assertEquals(0.0, station.computeErrorRatio(), 0.001)
+    }
+
+    @Test
+    fun testHealthTriggerPreAndPostHooksEnrichContextEnqueueSteeringAndClearTerminate()
+    {
+        val station = PumpStation().setDispatchAgent(Pipeline())
+        var capturedContextJson: String? = null
+        val responder = object : Pipe()
+        {
+            override suspend fun generateText(promptInjector: String): String = ""
+            override fun truncateModuleContext(): Pipe = this
+            override suspend fun executeLocal(content: MultimodalContent): MultimodalContent
+            {
+                capturedContextJson = content.text
+                return MultimodalContent(
+                    text = """
+                        {
+                          "status": "Degraded",
+                          "warnings": ["Repeated missing manifest error"],
+                          "suggestions": ["Inspect checkpoint state"],
+                          "terminateHarness": true
+                        }
+                    """.trimIndent()
+                )
+            }
+        }
+        var triggerAnswer: String? = null
+        station.setHealthAgent(responder)
+        station.setHealthTriggerFunction { triggerAnswer }
+        station.setPreHealthContextFunction { ctx, _ ->
+            ctx.copy(recentErrors = ctx.recentErrors + "injected-diagnostic")
+        }
+        station.setPostHealthCheckFunction { report, st ->
+            st.steeringService.enqueueOneShot(
+                PumpStationPausePhase.BeforeDispatch,
+                MultimodalContent(text = "[HARNESS HEALTH ADVISORY] ${report.warnings.firstOrNull()}")
+            )
+            report.copy(terminateHarness = false)
+        }
+
+        val events = mutableListOf<PumpStationEvent>()
+        station.setEventObserver(events::add)
+
+        runBlocking {
+            station.taskState.turnIndex = 3
+            station.runHealthCheckPhase()
+            assertTrue(events.isEmpty(), "health check must stay dormant when healthTriggerFunction returns null")
+
+            triggerAnswer = "repeated_error_fingerprint"
+            station.runHealthCheckPhase()
+            val drained = station.drainSteeringForBoundary(PumpStationPausePhase.BeforeDispatch)
+            assertEquals(1, drained.size)
+            assertTrue(drained.first().text.contains("Repeated missing manifest error"))
+        }
+
+        val completed = events.filterIsInstance<HealthCheckCompleted>().single()
+        assertEquals(HealthStatus.Degraded, completed.status)
+        assertEquals(1, completed.warnings)
+        assertEquals(listOf("Repeated missing manifest error"), completed.warningMessages)
+        assertEquals(listOf("Inspect checkpoint state"), completed.suggestions)
+        assertFalse(completed.terminateHarness, "postHealthCheckFunction override should keep terminateHarness=false")
+        assertFalse(station.pendingHealthTerminationInternal.get())
+        assertNotNull(capturedContextJson)
+        assertTrue(capturedContextJson!!.contains("repeated_error_fingerprint"))
+        assertTrue(capturedContextJson!!.contains("injected-diagnostic"))
+    }
+
+    @Test
+    fun testAsyncHealthCheckDoesNotBlockForegroundTurnAndDeduplicatesOverlap()
+    {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var invocations = 0
+
+        val station = PumpStation().setDispatchAgent(Pipeline())
+        station.setHealthAgentBuilderFunction {
+            invocations++
+            object : Pipe()
+            {
+                override suspend fun generateText(promptInjector: String): String = ""
+                override fun truncateModuleContext(): Pipe = this
+                override suspend fun executeLocal(content: MultimodalContent): MultimodalContent
+                {
+                    started.complete(Unit)
+                    release.await()
+                    return MultimodalContent(text = """{"status":"Healthy","warnings":[],"suggestions":[],"terminateHarness":false}""")
+                }
+            }
+        }
+        station.setHealthAgentConcurrencyMode(PumpStationConcurrencyMode.Async)
+        station.setHealthTriggerFunction { "anomaly" }
+
+        val events = mutableListOf<PumpStationEvent>()
+        station.setEventObserver(events::add)
+
+        runBlocking {
+            station.taskState.turnIndex = 5
+            // Must return immediately without waiting for `release`.
+            station.runHealthCheckPhase()
+            started.await()
+            assertEquals(1, invocations)
+
+            // Second trigger while first is in-flight must be skipped.
+            station.taskState.turnIndex = 6
+            station.runHealthCheckPhase()
+            assertEquals(1, invocations)
+
+            release.complete(Unit)
+            var waited = 0
+            while(events.none { it is HealthCheckCompleted } && waited < 50)
+            {
+                delay(20)
+                waited++
+            }
+        }
+
+        val completed = events.filterIsInstance<HealthCheckCompleted>()
+        assertEquals(1, completed.size, "Async health check should complete once in background")
+        assertEquals(HealthStatus.Healthy, completed.single().status)
+        assertFalse(station.healthCheckInFlightInternal.get())
     }
 }
 

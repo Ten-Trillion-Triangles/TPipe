@@ -285,6 +285,24 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var healthAgentConcurrencyMode: PumpStationConcurrencyMode? = null
 
     /**
+     * Optional generic trigger predicate for [healthAgent]. Returning a non-null
+     * trigger reason wakes the health agent; null leaves it dormant unless another
+     * built-in trigger fires.
+     */
+    var healthTriggerFunction: (suspend (PumpStation) -> String?)? = null
+
+    /**
+     * Optional hook invoked before serializing [HealthContext] for [healthAgent].
+     */
+    var preHealthContextFunction: (suspend (HealthContext, PumpStation) -> HealthContext)? = null
+
+    /**
+     * Optional hook invoked after parsing [HealthReport] and before emitting
+     * [HealthCheckCompleted] or acting on `terminateHarness`.
+     */
+    var postHealthCheckFunction: (suspend (HealthReport, PumpStation) -> HealthReport)? = null
+
+    /**
      * Harness agent slots. The DSL `harnessAgent { }` and `harnessAgentBuilder { }`
      * blocks append to this list. Captured here, applied to the station in [build].
      */
@@ -420,6 +438,18 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      * Allows customizing frequency of background agents.
      */
     var backgroundTurnInterval: Int = 5
+
+    /**
+     * Optional turn interval for [lorebookAgent]. When null, falls back to
+     * [backgroundTurnInterval]. Values `<= 0` disable periodic runs.
+     */
+    var lorebookTurnInterval: Int? = null
+
+    /**
+     * Optional turn interval for [summaryAgent]. When null, falls back to
+     * [backgroundTurnInterval]. Values `<= 0` disable periodic runs.
+     */
+    var summaryTurnInterval: Int? = null
 
     /**
      * Default memory management mode. Defaults to Compaction.
@@ -1304,6 +1334,9 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         healthAgentTurnInterval = source.healthAgentTurnInterval
         healthAgentErrorRatioThreshold = source.healthAgentErrorRatioThreshold
         healthAgentConcurrencyMode = source.healthAgentConcurrencyMode
+        healthTriggerFunction = source.healthTriggerFunction
+        preHealthContextFunction = source.preHealthContextFunction
+        postHealthCheckFunction = source.postHealthCheckFunction
         harnessAgentSlots.addAll(source.harnessAgentSlots)
         personality = source.personality
         systemTask = source.systemTask
@@ -1315,6 +1348,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         maxConcurrentForegroundAgents = source.maxConcurrentForegroundAgents
         foregroundTurnInterval = source.foregroundTurnInterval
         backgroundTurnInterval = source.backgroundTurnInterval
+        lorebookTurnInterval = source.lorebookTurnInterval
+        summaryTurnInterval = source.summaryTurnInterval
         memoryManagementMode = source.memoryManagementMode
         compactionThreshold = source.compactionThreshold
         compactionStrategy = source.compactionStrategy
@@ -1465,6 +1500,9 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setHealthAgentTurnInterval(healthAgentTurnInterval)
             .setHealthAgentErrorRatioThreshold(healthAgentErrorRatioThreshold)
             .setHealthAgentConcurrencyMode(healthAgentConcurrencyMode)
+            .setHealthTriggerFunction(healthTriggerFunction)
+            .setPreHealthContextFunction(preHealthContextFunction)
+            .setPostHealthCheckFunction(postHealthCheckFunction)
             .setLorebookAgent(lorebookAgent)
             .setSummaryAgent(summaryAgent)
             .setGoalAgent(goalAgent)
@@ -1546,6 +1584,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setAsyncJobsScopedToStation(asyncJobsScopedToStation)
             .setForegroundTurnInterval(foregroundTurnInterval)
             .setBackgroundTurnInterval(backgroundTurnInterval)
+            .setLorebookTurnInterval(lorebookTurnInterval)
+            .setSummaryTurnInterval(summaryTurnInterval)
             .setMemoryManagementMode(memoryManagementMode)
             .setCompactionThreshold(compactionThreshold)
             .setCompactionStrategy(compactionStrategy)
@@ -1733,6 +1773,16 @@ class MemoryBlock(private val builder: PumpStationBuilder<*>)
     var strategy: PumpStationCompactionStrategy
         get() = builder.compactionStrategy
         set(value) { builder.compactionStrategy = value }
+
+    /** Optional turn interval override for [PumpStationBuilder.lorebookAgent]. */
+    var lorebookTurnInterval: Int?
+        get() = builder.lorebookTurnInterval
+        set(value) { builder.lorebookTurnInterval = value }
+
+    /** Optional turn interval override for [PumpStationBuilder.summaryAgent]. */
+    var summaryTurnInterval: Int?
+        get() = builder.summaryTurnInterval
+        set(value) { builder.summaryTurnInterval = value }
 
     /**
      * Configure the optional SafePrune phase. Off by default; call inside the block
@@ -2347,6 +2397,11 @@ class SuperPathBlock(private val pathName: String, private val builder: PumpStat
         val cpb = ContainedPathBlock(containedName)
         cpb.block()
         superPath.addPath(cpb.pathObject)
+        if (cpb.aliases.isNotEmpty())
+        {
+            superPath.registerAliases(containedName, cpb.aliases)
+        }
+
         if (!cpb.hiddenReason.isNullOrBlank())
         {
             superPath.setPathHiddenReason(containedName, cpb.hiddenReason)
@@ -2453,6 +2508,51 @@ class ContainedPathBlock(private val pathName: String)
     var hiddenReason: String? = null
 
     internal var availabilityPredicate: SuperPathAvailabilityPredicate? = null
+
+    private val _aliases = linkedSetOf<String>()
+
+    internal val aliases: Set<String>
+        get() = _aliases
+
+    /**
+     * Registers an alternate lookup [name] that resolves to this contained path for
+     * `describe`, `invoke`, and visibility controls without appearing in `One of: ...` or `op=list`.
+     *
+     * @param name Alias string to register.
+     */
+    fun alias(name: String)
+    {
+        if (name.isNotBlank())
+        {
+            _aliases.add(name.trim())
+        }
+    }
+
+    /**
+     * Registers alternate lookup [names] for this contained path.
+     *
+     * @param names Alias strings to register.
+     */
+    fun aliases(vararg names: String)
+    {
+        for (name in names)
+        {
+            alias(name)
+        }
+    }
+
+    /**
+     * Registers a collection of alternate lookup [names] for this contained path.
+     *
+     * @param names Alias strings to register.
+     */
+    fun aliases(names: Collection<String>)
+    {
+        for (name in names)
+        {
+            alias(name)
+        }
+    }
 
     /**
      * Registers a non-sticky dynamic availability predicate for this contained path.

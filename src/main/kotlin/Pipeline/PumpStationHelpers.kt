@@ -219,6 +219,11 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             baseMetadata["status"] = event.status.name
             baseMetadata["warnings"] = event.warnings
             baseMetadata["terminateHarness"] = event.terminateHarness
+            if(event.warningMessages.isNotEmpty()) baseMetadata["warningMessages"] = event.warningMessages
+            if(event.suggestions.isNotEmpty()) baseMetadata["suggestions"] = event.suggestions
+            event.inputTokens?.let { baseMetadata["inputTokens"] = it }
+            event.outputTokens?.let { baseMetadata["outputTokens"] = it }
+            event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is JudgeStarted ->
         {
@@ -934,6 +939,12 @@ internal fun MultimodalContent.approximateContextSize(): Long
  */
 internal fun PumpStation.computeErrorRatio(): Double
 {
+    val windowOutcomes = snapshotRecentPathOutcomes()
+    if(windowOutcomes.isNotEmpty())
+    {
+        return windowOutcomes.count { !it }.toDouble() / windowOutcomes.size
+    }
+
     val total = pathCallCounts.values.sum()
     if (total == 0) return 0.0
     val failed = taskState.lastError?.let { 1 } ?: 0

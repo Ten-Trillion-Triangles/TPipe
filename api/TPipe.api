@@ -629,6 +629,14 @@ public final class com/TTT/Context/ConverseHistory$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class com/TTT/Context/ConverseHistoryMessageBuilder {
+	public static final field INSTANCE Lcom/TTT/Context/ConverseHistoryMessageBuilder;
+	public final fun buildMultiTurnMessages (Lcom/TTT/Context/ConverseHistory;Ljava/lang/String;Z)Ljava/util/List;
+	public static synthetic fun buildMultiTurnMessages$default (Lcom/TTT/Context/ConverseHistoryMessageBuilder;Lcom/TTT/Context/ConverseHistory;Ljava/lang/String;ZILjava/lang/Object;)Ljava/util/List;
+	public final fun hasStructuredHistory (Lcom/TTT/Pipe/MultimodalContent;)Z
+	public final fun mapRoleToWire (Lcom/TTT/Context/ConverseRole;)Ljava/lang/String;
+}
+
 public final class com/TTT/Context/ConverseRole : java/lang/Enum {
 	public static final field agent Lcom/TTT/Context/ConverseRole;
 	public static final field assistant Lcom/TTT/Context/ConverseRole;
@@ -1580,6 +1588,19 @@ public final class com/TTT/Context/TodoTaskArray$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class com/TTT/Context/WireChatMessage {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/TTT/Context/WireChatMessage;
+	public static synthetic fun copy$default (Lcom/TTT/Context/WireChatMessage;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/TTT/Context/WireChatMessage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRole ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/TTT/Debug/EventPriorityMapper {
 	public static final field INSTANCE Lcom/TTT/Debug/EventPriorityMapper;
 	public final fun getPriority (Lcom/TTT/Debug/TraceEventType;)Lcom/TTT/Debug/TraceEventPriority;
@@ -2199,10 +2220,12 @@ public final class com/TTT/Enums/PumpStationGatewaySetting : java/lang/Enum {
 	public static final field BackgroundTurnInterval Lcom/TTT/Enums/PumpStationGatewaySetting;
 	public static final field CompactionThreshold Lcom/TTT/Enums/PumpStationGatewaySetting;
 	public static final field ForegroundTurnInterval Lcom/TTT/Enums/PumpStationGatewaySetting;
+	public static final field LorebookTurnInterval Lcom/TTT/Enums/PumpStationGatewaySetting;
 	public static final field MaxConcurrentBackgroundAgents Lcom/TTT/Enums/PumpStationGatewaySetting;
 	public static final field MaxConcurrentForegroundAgents Lcom/TTT/Enums/PumpStationGatewaySetting;
 	public static final field MaxTurnHistorySize Lcom/TTT/Enums/PumpStationGatewaySetting;
 	public static final field MaxTurns Lcom/TTT/Enums/PumpStationGatewaySetting;
+	public static final field SummaryTurnInterval Lcom/TTT/Enums/PumpStationGatewaySetting;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/TTT/Enums/PumpStationGatewaySetting;
 	public static fun values ()[Lcom/TTT/Enums/PumpStationGatewaySetting;
@@ -5712,28 +5735,40 @@ public final class com/TTT/Pipe/TokenBudgetSettings$Companion {
 public final class com/TTT/Pipe/TokenUsage {
 	public static final field Companion Lcom/TTT/Pipe/TokenUsage$Companion;
 	public fun <init> ()V
-	public fun <init> (IILjava/util/Map;II)V
-	public synthetic fun <init> (IILjava/util/Map;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IILjava/util/Map;IIIIII)V
+	public synthetic fun <init> (IILjava/util/Map;IIIIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun addChildUsage (Ljava/lang/String;Lcom/TTT/Pipe/TokenUsage;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
 	public final fun component3 ()Ljava/util/Map;
 	public final fun component4 ()I
 	public final fun component5 ()I
-	public final fun copy (IILjava/util/Map;II)Lcom/TTT/Pipe/TokenUsage;
-	public static synthetic fun copy$default (Lcom/TTT/Pipe/TokenUsage;IILjava/util/Map;IIILjava/lang/Object;)Lcom/TTT/Pipe/TokenUsage;
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun component9 ()I
+	public final fun copy (IILjava/util/Map;IIIIII)Lcom/TTT/Pipe/TokenUsage;
+	public static synthetic fun copy$default (Lcom/TTT/Pipe/TokenUsage;IILjava/util/Map;IIIIIIILjava/lang/Object;)Lcom/TTT/Pipe/TokenUsage;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCacheCreationInputTokens ()I
+	public final fun getCacheReadInputTokens ()I
 	public final fun getChildPipeTokens ()Ljava/util/Map;
 	public final fun getInputTokens ()I
 	public final fun getOutputTokens ()I
+	public final fun getTotalCacheCreationInputTokens ()I
+	public final fun getTotalCacheReadInputTokens ()I
 	public final fun getTotalInputTokens ()I
 	public final fun getTotalOutputTokens ()I
 	public final fun getUsageBreakdown ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun recalculateTotals ()V
+	public final fun setCacheCreationInputTokens (I)V
+	public final fun setCacheReadInputTokens (I)V
 	public final fun setChildPipeTokens (Ljava/util/Map;)V
 	public final fun setInputTokens (I)V
 	public final fun setOutputTokens (I)V
+	public final fun setTotalCacheCreationInputTokens (I)V
+	public final fun setTotalCacheReadInputTokens (I)V
 	public final fun setTotalInputTokens (I)V
 	public final fun setTotalOutputTokens (I)V
 	public fun toString ()Ljava/lang/String;
@@ -8635,10 +8670,12 @@ public final class com/TTT/Pipeline/DiscussionStrategy$Companion {
 
 public final class com/TTT/Pipeline/DispatchCompleted : com/TTT/Pipeline/PumpStationEvent {
 	public static final field Companion Lcom/TTT/Pipeline/DispatchCompleted$Companion;
-	public fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRequest;Lcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRequest;Lcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRequest;Lcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRequest;Lcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/Integer;
+	public final fun component11 ()Ljava/lang/Integer;
+	public final fun component12 ()Ljava/lang/Integer;
 	public final fun component2 ()I
 	public final fun component3 ()J
 	public final fun component4 ()Lcom/TTT/Pipeline/PumpStationPhase;
@@ -8647,9 +8684,11 @@ public final class com/TTT/Pipeline/DispatchCompleted : com/TTT/Pipeline/PumpSta
 	public final fun component7 ()Lcom/TTT/Pipe/MultimodalContent;
 	public final fun component8 ()Ljava/lang/Integer;
 	public final fun component9 ()Ljava/lang/Integer;
-	public final fun copy (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRequest;Lcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/TTT/Pipeline/DispatchCompleted;
-	public static synthetic fun copy$default (Lcom/TTT/Pipeline/DispatchCompleted;Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRequest;Lcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/TTT/Pipeline/DispatchCompleted;
+	public final fun copy (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRequest;Lcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/TTT/Pipeline/DispatchCompleted;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/DispatchCompleted;Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRequest;Lcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/TTT/Pipeline/DispatchCompleted;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCacheCreationInputTokens ()Ljava/lang/Integer;
+	public final fun getCacheReadInputTokens ()Ljava/lang/Integer;
 	public final fun getInputTokens ()Ljava/lang/Integer;
 	public final fun getOutputTokens ()Ljava/lang/Integer;
 	public final fun getPathRequest ()Lcom/TTT/Pipeline/PathRequest;
@@ -10902,6 +10941,7 @@ public final class com/TTT/Pipeline/GatewayBlock {
 	public final fun getAgent ()Lcom/TTT/Pipeline/Pipeline;
 	public final fun getBuilderFunction ()Lkotlin/jvm/functions/Function2;
 	public final fun getHistorySource ()Lcom/TTT/Enums/PumpStationGatewayHistorySource;
+	public final fun getLlmRequestable ()Z
 	public final fun getSystemPrompt ()Ljava/lang/String;
 	public final fun getTodoPageKey ()Ljava/lang/String;
 	public final fun getTodoTaskNumber ()Ljava/lang/Integer;
@@ -10910,6 +10950,7 @@ public final class com/TTT/Pipeline/GatewayBlock {
 	public final fun setAgent (Lcom/TTT/Pipeline/Pipeline;)V
 	public final fun setBuilderFunction (Lkotlin/jvm/functions/Function2;)V
 	public final fun setHistorySource (Lcom/TTT/Enums/PumpStationGatewayHistorySource;)V
+	public final fun setLlmRequestable (Z)V
 	public final fun setSystemPrompt (Ljava/lang/String;)V
 	public final fun setTodoPageKey (Ljava/lang/String;)V
 	public final fun setTodoTaskNumber (Ljava/lang/Integer;)V
@@ -11824,10 +11865,12 @@ public final class com/TTT/Pipeline/InterventionStarted$Companion {
 
 public final class com/TTT/Pipeline/JudgeCompleted : com/TTT/Pipeline/PumpStationEvent {
 	public static final field Companion Lcom/TTT/Pipeline/JudgeCompleted$Companion;
-	public fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;ZZLcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;ZZLcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;ZZLcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;ZZLcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/Integer;
+	public final fun component11 ()Ljava/lang/Integer;
+	public final fun component12 ()Ljava/lang/Integer;
 	public final fun component2 ()I
 	public final fun component3 ()J
 	public final fun component4 ()Lcom/TTT/Pipeline/PumpStationPhase;
@@ -11836,9 +11879,11 @@ public final class com/TTT/Pipeline/JudgeCompleted : com/TTT/Pipeline/PumpStatio
 	public final fun component7 ()Lcom/TTT/Pipe/MultimodalContent;
 	public final fun component8 ()Ljava/lang/Integer;
 	public final fun component9 ()Ljava/lang/Integer;
-	public final fun copy (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;ZZLcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/TTT/Pipeline/JudgeCompleted;
-	public static synthetic fun copy$default (Lcom/TTT/Pipeline/JudgeCompleted;Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;ZZLcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/TTT/Pipeline/JudgeCompleted;
+	public final fun copy (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;ZZLcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/TTT/Pipeline/JudgeCompleted;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/JudgeCompleted;Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;ZZLcom/TTT/Pipe/MultimodalContent;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/TTT/Pipeline/JudgeCompleted;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCacheCreationInputTokens ()Ljava/lang/Integer;
+	public final fun getCacheReadInputTokens ()Ljava/lang/Integer;
 	public final fun getInputTokens ()Ljava/lang/Integer;
 	public final fun getOutputTokens ()Ljava/lang/Integer;
 	public fun getPhase ()Lcom/TTT/Pipeline/PumpStationPhase;
@@ -13127,12 +13172,16 @@ public final class com/TTT/Pipeline/MemoryActionResult {
 public final class com/TTT/Pipeline/MemoryBlock {
 	public fun <init> (Lcom/TTT/Pipeline/PumpStationBuilder;)V
 	public final fun getCompactionThreshold ()D
+	public final fun getLorebookTurnInterval ()Ljava/lang/Integer;
 	public final fun getMode ()Lcom/TTT/Pipeline/PumpStationMemoryManagementMode;
 	public final fun getStrategy ()Lcom/TTT/Pipeline/PumpStationCompactionStrategy;
+	public final fun getSummaryTurnInterval ()Ljava/lang/Integer;
 	public final fun safePrune (Lkotlin/jvm/functions/Function1;)V
 	public final fun setCompactionThreshold (D)V
+	public final fun setLorebookTurnInterval (Ljava/lang/Integer;)V
 	public final fun setMode (Lcom/TTT/Pipeline/PumpStationMemoryManagementMode;)V
 	public final fun setStrategy (Lcom/TTT/Pipeline/PumpStationCompactionStrategy;)V
+	public final fun setSummaryTurnInterval (Ljava/lang/Integer;)V
 }
 
 public final class com/TTT/Pipeline/MemorySnapshot {
@@ -13922,6 +13971,12 @@ public final class com/TTT/Pipeline/PathExecutionShape : java/lang/Enum {
 	public static fun values ()[Lcom/TTT/Pipeline/PathExecutionShape;
 }
 
+public final class com/TTT/Pipeline/PathExecutionStructuredException : java/lang/RuntimeException {
+	public fun <init> (Lcom/TTT/Pipeline/PathStructuredError;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Lcom/TTT/Pipeline/PathStructuredError;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getStructuredError ()Lcom/TTT/Pipeline/PathStructuredError;
+}
+
 public final class com/TTT/Pipeline/PathFailed : com/TTT/Pipeline/PumpStationEvent {
 	public static final field Companion Lcom/TTT/Pipeline/PathFailed$Companion;
 	public fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRiskLevel;Lcom/TTT/Pipeline/PumpStationError;Ljava/lang/String;)V
@@ -14318,17 +14373,19 @@ public final class com/TTT/Pipeline/PathSelected$Companion {
 
 public final class com/TTT/Pipeline/PathStarted : com/TTT/Pipeline/PumpStationEvent {
 	public static final field Companion Lcom/TTT/Pipeline/PathStarted$Companion;
-	public fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRiskLevel;)V
-	public synthetic fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRiskLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRiskLevel;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRiskLevel;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()I
 	public final fun component3 ()J
 	public final fun component4 ()Lcom/TTT/Pipeline/PumpStationPhase;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Lcom/TTT/Pipeline/PathRiskLevel;
-	public final fun copy (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRiskLevel;)Lcom/TTT/Pipeline/PathStarted;
-	public static synthetic fun copy$default (Lcom/TTT/Pipeline/PathStarted;Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRiskLevel;ILjava/lang/Object;)Lcom/TTT/Pipeline/PathStarted;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRiskLevel;Ljava/lang/String;)Lcom/TTT/Pipeline/PathStarted;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/PathStarted;Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Lcom/TTT/Pipeline/PathRiskLevel;Ljava/lang/String;ILjava/lang/Object;)Lcom/TTT/Pipeline/PathStarted;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInputPreview ()Ljava/lang/String;
 	public final fun getPathName ()Ljava/lang/String;
 	public fun getPhase ()Lcom/TTT/Pipeline/PumpStationPhase;
 	public final fun getRiskLevel ()Lcom/TTT/Pipeline/PathRiskLevel;
@@ -14351,6 +14408,42 @@ public final synthetic class com/TTT/Pipeline/PathStarted$$serializer : kotlinx/
 }
 
 public final class com/TTT/Pipeline/PathStarted$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/TTT/Pipeline/PathStructuredError {
+	public static final field Companion Lcom/TTT/Pipeline/PathStructuredError$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)Lcom/TTT/Pipeline/PathStructuredError;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/PathStructuredError;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILjava/lang/Object;)Lcom/TTT/Pipeline/PathStructuredError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getDetails ()Ljava/util/Map;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getPathName ()Ljava/lang/String;
+	public final fun getRetryable ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/TTT/Pipeline/PathStructuredError$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/TTT/Pipeline/PathStructuredError$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/TTT/Pipeline/PathStructuredError;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/TTT/Pipeline/PathStructuredError;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/TTT/Pipeline/PathStructuredError$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -14730,6 +14823,7 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun getJudgeRunMode ()Lcom/TTT/Pipeline/PumpStationJudgeRunMode;
 	public fun getKillSwitch ()Lcom/TTT/P2P/KillSwitch;
 	public final fun getLorebookMutex ()Lkotlinx/coroutines/sync/Mutex;
+	public final fun getLorebookTurnInterval ()Ljava/lang/Integer;
 	public final fun getMaxBlowoutRecoveries ()I
 	public final fun getMaxGoalFailAttempts ()I
 	public final fun getMaxHarnessTurns ()I
@@ -14760,6 +14854,7 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun getSteeringService ()Lcom/TTT/Pipeline/PumpStationSteeringService;
 	public final fun getSteeringTargetMode ()Lcom/TTT/Pipeline/PumpStationControlTargetMode;
 	public final fun getSummaryMutex ()Lkotlinx/coroutines/sync/Mutex;
+	public final fun getSummaryTurnInterval ()Ljava/lang/Integer;
 	public final fun getSuperPath (Ljava/lang/String;)Lcom/TTT/Pipeline/SuperPath;
 	public final fun getTaskState ()Lcom/TTT/Pipeline/PumpStationTaskState;
 	public fun getTokenBudgetSettings ()Lcom/TTT/Pipe/TokenBudgetSettings;
@@ -14856,12 +14951,14 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun setLorebookAgent (Lcom/TTT/P2P/P2PInterface;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setLorebookAgentBuilderFunction (Lkotlin/jvm/functions/Function2;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setLorebookSystemPrompt (Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStation;
+	public final fun setLorebookTurnInterval (Ljava/lang/Integer;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setMaxBlowoutRecoveries (I)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setMaxChunks (I)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setMaxCompactionAttempts (I)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setMaxCompactionBackups (I)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setMaxConcurrentBackgroundAgents (I)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setMaxConcurrentForegroundAgents (I)Lcom/TTT/Pipeline/PumpStation;
+	public final fun setMaxConsecutiveDispatchFailures (Ljava/lang/Integer;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setMaxConsecutiveSamePath (Ljava/lang/Integer;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setMaxConsecutiveUnknownPaths (Ljava/lang/Integer;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setMaxGoalFailAttempts (I)Lcom/TTT/Pipeline/PumpStation;
@@ -14926,6 +15023,7 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun setSummaryAgent (Lcom/TTT/P2P/P2PInterface;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setSummaryAgentBuilderFunction (Lkotlin/jvm/functions/Function2;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setSummaryTodoListInstructions (Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStation;
+	public final fun setSummaryTurnInterval (Ljava/lang/Integer;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setSystemTask (Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setTodoInjectionPoint (Lcom/TTT/Enums/TodoInjectionPoint;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setTodoListInstructions (Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStation;
@@ -15006,9 +15104,11 @@ public final class com/TTT/Pipeline/PumpStationBuilder {
 	public final fun getLorebookAgent ()Lcom/TTT/P2P/P2PInterface;
 	public final fun getLorebookAgentBuilderFunction ()Lkotlin/jvm/functions/Function2;
 	public final fun getLorebookSystemPrompt ()Ljava/lang/String;
+	public final fun getLorebookTurnInterval ()Ljava/lang/Integer;
 	public final fun getMaxBlowoutRecoveries ()I
 	public final fun getMaxConcurrentBackgroundAgents ()I
 	public final fun getMaxConcurrentForegroundAgents ()I
+	public final fun getMaxConsecutiveDispatchFailures ()Ljava/lang/Integer;
 	public final fun getMaxConsecutiveSamePath ()Ljava/lang/Integer;
 	public final fun getMaxConsecutiveUnknownPaths ()Ljava/lang/Integer;
 	public final fun getMaxGoalFailAttempts ()I
@@ -15060,6 +15160,7 @@ public final class com/TTT/Pipeline/PumpStationBuilder {
 	public final fun getStopHarnessOnInvalidPathRequest ()Z
 	public final fun getSummaryAgent ()Lcom/TTT/P2P/P2PInterface;
 	public final fun getSummaryAgentBuilderFunction ()Lkotlin/jvm/functions/Function2;
+	public final fun getSummaryTurnInterval ()Ljava/lang/Integer;
 	public final fun getSystemTask ()Ljava/lang/String;
 	public final fun getTodoInjectionPoint ()Lcom/TTT/Enums/TodoInjectionPoint;
 	public final fun getTodoListInstructions ()Ljava/lang/String;
@@ -15128,9 +15229,11 @@ public final class com/TTT/Pipeline/PumpStationBuilder {
 	public final fun setLorebookAgent (Lcom/TTT/P2P/P2PInterface;)V
 	public final fun setLorebookAgentBuilderFunction (Lkotlin/jvm/functions/Function2;)V
 	public final fun setLorebookSystemPrompt (Ljava/lang/String;)V
+	public final fun setLorebookTurnInterval (Ljava/lang/Integer;)V
 	public final fun setMaxBlowoutRecoveries (I)V
 	public final fun setMaxConcurrentBackgroundAgents (I)V
 	public final fun setMaxConcurrentForegroundAgents (I)V
+	public final fun setMaxConsecutiveDispatchFailures (Ljava/lang/Integer;)V
 	public final fun setMaxConsecutiveSamePath (Ljava/lang/Integer;)V
 	public final fun setMaxConsecutiveUnknownPaths (Ljava/lang/Integer;)V
 	public final fun setMaxGoalFailAttempts (I)V
@@ -15184,6 +15287,7 @@ public final class com/TTT/Pipeline/PumpStationBuilder {
 	public final fun setStopHarnessOnInvalidPathRequest (Z)V
 	public final fun setSummaryAgent (Lcom/TTT/P2P/P2PInterface;)V
 	public final fun setSummaryAgentBuilderFunction (Lkotlin/jvm/functions/Function2;)V
+	public final fun setSummaryTurnInterval (Ljava/lang/Integer;)V
 	public final fun setSystemTask (Ljava/lang/String;)V
 	public final fun setTodoInjectionPoint (Lcom/TTT/Enums/TodoInjectionPoint;)V
 	public final fun setTodoListInstructions (Ljava/lang/String;)V
@@ -15393,9 +15497,10 @@ public final class com/TTT/Pipeline/PumpStationForceService {
 }
 
 public final class com/TTT/Pipeline/PumpStationGatewayConfig {
-	public fun <init> (Ljava/lang/String;Lcom/TTT/Pipeline/Pipeline;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/Enums/PumpStationGatewayPromptPlacement;Lcom/TTT/Enums/PumpStationGatewayHistorySource;Ljava/lang/String;Ljava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/String;Lcom/TTT/Pipeline/Pipeline;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/Enums/PumpStationGatewayPromptPlacement;Lcom/TTT/Enums/PumpStationGatewayHistorySource;Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lcom/TTT/Pipeline/Pipeline;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/Enums/PumpStationGatewayPromptPlacement;Lcom/TTT/Enums/PumpStationGatewayHistorySource;Ljava/lang/String;Ljava/lang/Integer;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/TTT/Pipeline/Pipeline;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/Enums/PumpStationGatewayPromptPlacement;Lcom/TTT/Enums/PumpStationGatewayHistorySource;Ljava/lang/String;Ljava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Z
 	public final fun component2 ()Lcom/TTT/Pipeline/Pipeline;
 	public final fun component3 ()Lkotlin/jvm/functions/Function2;
 	public final fun component4 ()Ljava/lang/String;
@@ -15404,12 +15509,13 @@ public final class com/TTT/Pipeline/PumpStationGatewayConfig {
 	public final fun component7 ()Lcom/TTT/Enums/PumpStationGatewayHistorySource;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/lang/Integer;
-	public final fun copy (Ljava/lang/String;Lcom/TTT/Pipeline/Pipeline;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/Enums/PumpStationGatewayPromptPlacement;Lcom/TTT/Enums/PumpStationGatewayHistorySource;Ljava/lang/String;Ljava/lang/Integer;)Lcom/TTT/Pipeline/PumpStationGatewayConfig;
-	public static synthetic fun copy$default (Lcom/TTT/Pipeline/PumpStationGatewayConfig;Ljava/lang/String;Lcom/TTT/Pipeline/Pipeline;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/Enums/PumpStationGatewayPromptPlacement;Lcom/TTT/Enums/PumpStationGatewayHistorySource;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/TTT/Pipeline/PumpStationGatewayConfig;
+	public final fun copy (Ljava/lang/String;Lcom/TTT/Pipeline/Pipeline;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/Enums/PumpStationGatewayPromptPlacement;Lcom/TTT/Enums/PumpStationGatewayHistorySource;Ljava/lang/String;Ljava/lang/Integer;Z)Lcom/TTT/Pipeline/PumpStationGatewayConfig;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/PumpStationGatewayConfig;Ljava/lang/String;Lcom/TTT/Pipeline/Pipeline;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/Enums/PumpStationGatewayPromptPlacement;Lcom/TTT/Enums/PumpStationGatewayHistorySource;Ljava/lang/String;Ljava/lang/Integer;ZILjava/lang/Object;)Lcom/TTT/Pipeline/PumpStationGatewayConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAgent ()Lcom/TTT/Pipeline/Pipeline;
 	public final fun getBuilderFunction ()Lkotlin/jvm/functions/Function2;
 	public final fun getHistorySource ()Lcom/TTT/Enums/PumpStationGatewayHistorySource;
+	public final fun getLlmRequestable ()Z
 	public final fun getName ()Ljava/lang/String;
 	public final fun getSystemPrompt ()Ljava/lang/String;
 	public final fun getTodoPageKey ()Ljava/lang/String;

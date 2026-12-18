@@ -66,6 +66,9 @@ class PumpStationDslParityTest
                 healthAgentTurnInterval = 7
                 healthAgentErrorRatioThreshold = 0.25
                 healthAgentConcurrencyMode = PumpStationConcurrencyMode.Async
+                healthTriggerFunction = { "custom-trigger" }
+                preHealthContextFunction = { ctx, _ -> ctx.copy(triggerReason = "pre-enriched") }
+                postHealthCheckFunction = { report, _ -> report.copy(terminateHarness = false) }
 
                 harnessAgent(SgTestAgent(agentTag = "harness-direct"), concurrency = PumpStationConcurrencyMode.Blocking) {}
                 harnessAgentBuilder(harnessBuilder, concurrency = PumpStationConcurrencyMode.Async) {}
@@ -81,6 +84,8 @@ class PumpStationDslParityTest
                 maxConcurrentForegroundAgents = 4
                 foregroundTurnInterval = 1
                 backgroundTurnInterval = 2
+                lorebookTurnInterval = 20
+                summaryTurnInterval = 0
                 memoryManagementMode = PumpStationMemoryManagementMode.Hybrid
                 compactionThreshold = 0.55
                 compactionStrategy = PumpStationCompactionStrategy.Chunked
@@ -255,6 +260,8 @@ class PumpStationDslParityTest
             assertEquals(800, station.getMaxRepairPromptTokens())
             assertEquals(5, station.getMaxGoalFailAttempts())
             assertEquals(300, station.getMaxRawTurnHistorySize())
+            assertEquals(20, station.getLorebookTurnInterval())
+            assertEquals(0, station.getSummaryTurnInterval())
 
             // Failure policy carried over
             assertEquals(false, station.failurePolicy.repairInvalidDispatchJson)
@@ -283,10 +290,35 @@ class PumpStationDslParityTest
             // and the PromptCompositionTest which exercises buildJudgeSystemPrompt.
             assertEquals("a friendly, focused assistant", station.getPersonality(),
                 "personality should round-trip on the station")
+            assertNotNull(station.getHealthTriggerFunction(), "healthTriggerFunction should round-trip")
+            assertNotNull(station.getPreHealthContextFunction(), "preHealthContextFunction should round-trip")
+            assertNotNull(station.getPostHealthCheckFunction(), "postHealthCheckFunction should round-trip")
 
             // Message hooks round-trip through station and PathBlock
             assertEquals("echo:ping", station.sendMessage("ping"))
             assertEquals("path:ping", alpha.sendMessage("ping"))
+        }
+    }
+
+    @Test
+    fun testMemoryBlockIntervalsRoundTrip()
+    {
+        runBlocking {
+            val station = pumpStation("memory-block-intervals") {
+                dispatchAgent = Pipeline()
+                memory {
+                    mode = PumpStationMemoryManagementMode.Hybrid
+                    lorebookTurnInterval = 17
+                    summaryTurnInterval = 0
+                }
+                path("alpha") {
+                    description = "alpha path"
+                    setInternalAgent(SgTestAgent(agentTag = "alpha-agent"))
+                }
+            }
+
+            assertEquals(17, station.getLorebookTurnInterval())
+            assertEquals(0, station.getSummaryTurnInterval())
         }
     }
 }

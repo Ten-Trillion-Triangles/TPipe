@@ -101,7 +101,10 @@ fun PathObject.getStashContent(stashId: String, station: PumpStation?): Converse
 | `addPath(path: PathObject): SuperPath` | Adds one contained path. |
 | `addPaths(paths: List<PathObject>): SuperPath` | Adds multiple contained paths. |
 | `setContainedPaths(paths: List<PathObject>): SuperPath` | Replaces the contained path list. |
-| `hidePath(name: String, reason: String? = null): Boolean` | Hides a contained path by name (case-insensitive) with an optional denial reason. |
+| `registerAlias(alias: String, targetPathName: String): SuperPath` | Registers a case-insensitive lookup alias for `describe`, `invoke`, and visibility controls without adding it to `resolveProtocolSchema()` or `list` (never shadows canonical names). |
+| `registerAliases(targetPathName: String, aliases: Collection<String>): SuperPath` | Registers multiple lookup aliases for a contained path. |
+| `getAliasesFor(targetPathName: String): Set<String>` | Returns all normalized lowercase aliases registered for a contained path. |
+| `hidePath(name: String, reason: String? = null): Boolean` | Hides a contained path by name or alias (case-insensitive) with an optional denial reason. |
 | `showPath(name: String): Boolean` | Restores an imperatively hidden contained path. |
 | `hidePaths(names: Collection<String>, reason: String? = null): SuperPath` | Hides multiple contained paths. |
 | `showPaths(names: Collection<String>): SuperPath` | Restores multiple contained paths. |
@@ -166,6 +169,9 @@ pumpStation("name") {
     dispatchAgent = pipeline()
     interventionAgent = pipeline()
     healthAgent = pipeline()
+    healthTriggerFunction = { station -> null }
+    preHealthContextFunction = { ctx, station -> ctx }
+    postHealthCheckFunction = { report, station -> report }
     lorebookAgent = pipeline()
     summaryAgent = pipeline()
     goalAgent = pipeline()
@@ -202,7 +208,13 @@ pumpStation("name") {
     }
 
     // Memory and concurrency
-    memory { mode = PumpStationMemoryManagementMode.Hybrid }
+    memory {
+        mode = PumpStationMemoryManagementMode.Hybrid
+        lorebookTurnInterval = 20
+        summaryTurnInterval = 0
+    }
+    setLorebookTurnInterval(20) // null = inherit backgroundTurnInterval; <= 0 disables periodic runs
+    setSummaryTurnInterval(0)   // null = inherit backgroundTurnInterval; <= 0 disables periodic runs
     setConcurrencyMode(PumpStationConcurrencyMode.Async)
     setMemoryManagementMode(PumpStationMemoryManagementMode.Compaction)
     setCompactionStrategy(PumpStationCompactionStrategy.Whole)
@@ -225,7 +237,7 @@ pumpStation("name") {
     setMaxConsecutiveSamePath(3)
     setMaxTotalPathCallsPerPath(10)
     setPathLimitExceededPolicy(PathLimitExceededPolicy.Skip)
-    setMaxRawTurnHistorySize(1000)
+    setMaxRawTurnHistorySize(1000) // null or <= 0 = unlimited
     promptConfiguration {
         historyTransport = PumpStationHistoryTransport.TextOnly
         goalHistorySource = PumpStationGoalHistorySource.Curated
@@ -238,7 +250,7 @@ pumpStation("name") {
     setMaxBlowoutRecoveries(3)
     setMaxRepairPromptTokens(500)
     setStopHarnessOnInvalidPathRequest(false)
-    setMaxTurnHistorySize(50)
+    setMaxTurnHistorySize(50) // <= 0 = unlimited
     setJudgeJsonContractEnabled(true)
     setPathSafetyJsonContractEnabled(true)
     setRequirePathSelectionRationale(true)
@@ -450,7 +462,7 @@ The enums referenced by the API are documented in full in **[PumpStation Models 
 - `LorebookOperation` — Merge, Replace
 - `PumpStationGatewayHistorySource` — Summarized, Full
 - `PumpStationGatewayPromptPlacement` — SystemPrompt, BeforeHistory, AfterHistory, Suffix
-- `PumpStationGatewaySetting` — ForegroundTurnInterval, BackgroundTurnInterval, MaxConcurrentForegroundAgents, MaxConcurrentBackgroundAgents, CompactionThreshold, MaxTurnHistorySize, MaxTurns
+- `PumpStationGatewaySetting` — ForegroundTurnInterval, BackgroundTurnInterval, LorebookTurnInterval, SummaryTurnInterval, MaxConcurrentForegroundAgents, MaxConcurrentBackgroundAgents, CompactionThreshold, MaxTurnHistorySize, MaxTurns
 
 Default prompts are documented in **[PumpStation Magic Contracts](../core-concepts/pumpstation-magic-contracts.md)**.
 

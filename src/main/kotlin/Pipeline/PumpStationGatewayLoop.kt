@@ -585,6 +585,18 @@ private fun PumpStation.applyStageSetting(
             setBackgroundTurnInterval(v)
         }
 
+        PumpStationGatewaySetting.LorebookTurnInterval ->
+        {
+            val v = intValue() ?: return "set $setting: an integer value is required"
+            setLorebookTurnInterval(v)
+        }
+
+        PumpStationGatewaySetting.SummaryTurnInterval ->
+        {
+            val v = intValue() ?: return "set $setting: an integer value is required"
+            setSummaryTurnInterval(v)
+        }
+
         PumpStationGatewaySetting.MaxConcurrentForegroundAgents ->
         {
             val v = intValue() ?: return "set $setting: an integer value is required"

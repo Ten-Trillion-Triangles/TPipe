@@ -153,7 +153,7 @@ internal fun PumpStation.refreshPipelinesPrompts()
         applyPromptsToPipeline(goalAgent as Pipeline, goalPrompt, null)
     }
 
-    if(healthAgentInternal is Pipeline)
+    if(healthAgentInternal is Pipeline && !healthCheckInFlightInternal.get())
     {
         applyPromptsToPipeline(healthAgentInternal as Pipeline, healthPrompt, null)
     }
@@ -2266,41 +2266,143 @@ internal fun PumpStation.applyCompactionResult(
  */
 internal suspend fun PumpStation.runHealthCheckPhase()
 {
-    // A forced health check bypasses the interval and error-ratio gates.
+    // A forced health check bypasses the interval, error-ratio, and custom trigger gates.
     val forced = consumeForce(PumpStationForceTarget.HealthCheck)
-    if (healthAgentInternal == null)
+    if(healthAgentInternal == null && healthAgentBuilderFunctionInternal == null)
     {
-        if (forced) emitForceSkipped(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "no health agent configured")
+        if(forced) emitForceSkipped(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "no health agent configured")
         return
     }
+
     val turnsSinceLast = taskState.turnIndex - lastHealthCheckTurnInternal
     val errorRatio = computeErrorRatio()
-    val shouldFire = forced ||
-                     (healthAgentTurnIntervalInternal != null && turnsSinceLast >= healthAgentTurnIntervalInternal!!) ||
-                     (healthAgentErrorRatioThresholdInternal != null && errorRatio >= healthAgentErrorRatioThresholdInternal!!)
-    if (!shouldFire) return
-    if (forced) emitForceApplied(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "health-check")
+    val triggerReason: String? = when
+    {
+        forced -> "forced"
+        healthAgentTurnIntervalInternal != null && turnsSinceLast >= healthAgentTurnIntervalInternal!! -> "turn_interval"
+        healthAgentErrorRatioThresholdInternal != null && errorRatio >= healthAgentErrorRatioThresholdInternal!! -> "error_ratio"
+        else -> healthTriggerFunctionInternal?.invoke(this)
+    }
+    if(triggerReason == null) return
 
-    val agent = healthAgentBuilderFunctionInternal?.invoke(this) ?: healthAgentInternal!!
-    emitEventInternal(HealthCheckStarted(
-        runId = taskState.runId,
-        turnIndex = taskState.turnIndex
-    ))
-    val healthContext = buildHealthContext()
-    val result = agent.executeLocal(healthContext)
-    val report = parseHealthReport(result)
-    if (report.terminateHarness)
+    // Deduplicate overlapping non-forced checks while an async health check is already running.
+    val acquiredFlag = healthCheckInFlightInternal.compareAndSet(false, true)
+    if(!forced && !acquiredFlag) return
+
+    try
+    {
+        if(forced) emitForceApplied(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "health-check")
+
+        val agent = healthAgentBuilderFunctionInternal?.invoke(this) ?: healthAgentInternal!!
+        if(healthAgentBuilderFunctionInternal != null)
+        {
+            agent.setParentInterface(this)
+            agent.P2PInit()
+            if(agent is Pipeline)
+            {
+                val healthPrompt = customHealthSystemPrompt ?: buildHealthSystemPrompt()
+                applyPromptsToPipeline(agent, healthPrompt, null)
+            }
+        }
+
+        val turnIndexSnapshot = taskState.turnIndex
+        lastHealthCheckTurnInternal = turnIndexSnapshot
+
+        val baseContext = buildHealthContextData(triggerReason)
+        val finalContext = preHealthContextFunctionInternal?.invoke(baseContext, this) ?: baseContext
+        val healthContextContent = MultimodalContent(text = serialize(finalContext, false))
+
+        if(healthAgentConcurrencyModeInternal == PumpStationConcurrencyMode.Async && !forced)
+        {
+            val launched = backgroundMutex.withLock {
+                val job = launchAsyncJob {
+                    try
+                    {
+                        executeHealthCheckWork(agent, healthContextContent, turnIndexSnapshot)
+                    }
+                    catch(e: kotlinx.coroutines.CancellationException)
+                    {
+                        throw e
+                    }
+                    catch(e: Throwable)
+                    {
+                        emitEventInternal(
+                            HealthCheckCompleted(
+                                runId = taskState.runId,
+                                turnIndex = turnIndexSnapshot,
+                                status = HealthStatus.Unknown,
+                                warnings = 1,
+                                terminateHarness = false,
+                                warningMessages = listOf("Async health check failed: ${e.message ?: e::class.simpleName}")
+                            )
+                        )
+                    }
+                    finally
+                    {
+                        if(acquiredFlag) healthCheckInFlightInternal.set(false)
+                    }
+                }
+                backgroundJobs += job
+                job
+            }
+            // Referenced to keep background tracking explicit.
+            launched
+        }
+        else
+        {
+            try
+            {
+                executeHealthCheckWork(agent, healthContextContent, turnIndexSnapshot)
+            }
+            finally
+            {
+                if(acquiredFlag) healthCheckInFlightInternal.set(false)
+            }
+        }
+    }
+    catch(e: Throwable)
+    {
+        if(acquiredFlag) healthCheckInFlightInternal.set(false)
+        throw e
+    }
+}
+
+private suspend fun PumpStation.executeHealthCheckWork(
+    agent: P2PInterface,
+    healthContextContent: MultimodalContent,
+    turnIndexSnapshot: Int
+)
+{
+    emitEventInternal(
+        HealthCheckStarted(
+            runId = taskState.runId,
+            turnIndex = turnIndexSnapshot
+        )
+    )
+    val result = agent.executeLocal(healthContextContent)
+    val healthUsage = agentTokenUsage(agent)
+    val rawReport = parseHealthReport(result)
+    val report = postHealthCheckFunctionInternal?.invoke(rawReport, this) ?: rawReport
+    if(report.terminateHarness)
     {
         taskState.latestContent?.terminatePipeline = true
+        pendingHealthTerminationInternal.set(true)
     }
-    lastHealthCheckTurnInternal = taskState.turnIndex
-    emitEventInternal(HealthCheckCompleted(
-        runId = taskState.runId,
-        turnIndex = taskState.turnIndex,
-        status = report.status,
-        warnings = report.warnings.size,
-        terminateHarness = report.terminateHarness
-    ))
+
+    emitEventInternal(
+        HealthCheckCompleted(
+            runId = taskState.runId,
+            turnIndex = turnIndexSnapshot,
+            status = report.status,
+            warnings = report.warnings.size,
+            terminateHarness = report.terminateHarness,
+            warningMessages = report.warnings,
+            suggestions = report.suggestions,
+            inputTokens = healthUsage?.first,
+            outputTokens = healthUsage?.second?.first,
+            totalTokens = healthUsage?.second?.second
+        )
+    )
 }
 
 /**
@@ -2318,14 +2420,19 @@ internal suspend fun PumpStation.runMemoryUpdatePhase()
 
     val lorebookForced = consumeForce(PumpStationForceTarget.Lorebook)
     val summaryForced = consumeForce(PumpStationForceTarget.Summary)
-    val needsMemory = (lorebookAgentInternal != null || summaryAgentInternal != null)
-    val intervalHit = (backgroundTurnIntervalInternal > 0 && taskState.turnIndex % backgroundTurnIntervalInternal == 0)
+    val legacyIntervalHit = (backgroundTurnIntervalInternal > 0 && taskState.turnIndex % backgroundTurnIntervalInternal == 0)
+    val lorebookIntervalHit = lorebookTurnIntervalInternal?.let { interval ->
+        interval > 0 && taskState.turnIndex > 0 && taskState.turnIndex % interval == 0
+    } ?: legacyIntervalHit
+    val summaryIntervalHit = summaryTurnIntervalInternal?.let { interval ->
+        interval > 0 && taskState.turnIndex > 0 && taskState.turnIndex % interval == 0
+    } ?: legacyIntervalHit
     val pressure = contextFillRatio() > compactionThresholdInternal
 
     // A forced run is independent per agent: the lorebook and summary agents share
-    // the interval / pressure gate, but each is forceable on its own.
-    val lorebookRuns = lorebookAgentInternal != null && (intervalHit || pressure || lorebookForced)
-    val summaryRuns = summaryAgentInternal != null && (intervalHit || pressure || summaryForced)
+    // the interval / pressure gate (unless overridden), and each is forceable on its own.
+    val lorebookRuns = lorebookAgentInternal != null && (lorebookIntervalHit || pressure || lorebookForced)
+    val summaryRuns = summaryAgentInternal != null && (summaryIntervalHit || pressure || summaryForced)
 
     // An unconfigured target is reported outside the run gate. The force is consumed
     // either way, so it must never disappear without a trace - otherwise a forced
@@ -2339,7 +2446,7 @@ internal suspend fun PumpStation.runMemoryUpdatePhase()
         emitForceSkipped(PumpStationForceTarget.Summary, PumpStationPhase.MemoryUpdate, "no summary agent configured")
     }
 
-    if (needsMemory && (intervalHit || pressure || lorebookForced || summaryForced))
+    if(lorebookRuns || summaryRuns)
     {
         // A forced agent is awaited below (bounded by the memory-update timeout) so the
         // forced run is deterministic. A background job that finalization cancels before
@@ -2550,12 +2657,15 @@ internal suspend fun PumpStation.runCompactionPhase(): CompactionResult
 
     val afterSize = turnHistory.history.size
 
-    val postCompactionResult = postCompactionFunctionInternal?.invoke(
-        taskState.latestContent ?: MultimodalContent(),
-        turnHistory,
-        this
-    )
-    collectGatewayRequests(postCompactionResult)
+    if(lastResult is CompactionResult.Applied || lastResult is CompactionResult.HandedOffToTruncation)
+    {
+        val postCompactionResult = postCompactionFunctionInternal?.invoke(
+            taskState.latestContent ?: MultimodalContent(),
+            turnHistory,
+            this
+        )
+        collectGatewayRequests(postCompactionResult)
+    }
 
     emitEventInternal(CompactionCompleted(
         runId = taskState.runId,
@@ -3061,9 +3171,9 @@ internal suspend fun PumpStation.updateSummary()
  * Build the structured JSON context for the health agent. Serializes a
  * [HealthContext] snapshot of the current harness state.
  */
-internal fun PumpStation.buildHealthContext(): MultimodalContent
+internal fun PumpStation.buildHealthContextData(triggerReason: String? = null): HealthContext
 {
-    val healthData = HealthContext(
+    return HealthContext(
         runId = taskState.runId,
         turnIndex = taskState.turnIndex,
         harnessStatus = taskState.status,
@@ -3075,9 +3185,19 @@ internal fun PumpStation.buildHealthContext(): MultimodalContent
         reservePathNames = getReservePathNames(),
         contextFillPercent = contextFillRatio(),
         turnHistorySummary = turnHistory.history.takeLast(5).mapNotNull { it.content.text },
-        recentErrors = emptyList()
+        recentErrors = snapshotRecentErrorSummaries(),
+        recentOutcomeDigest = snapshotRecentOutcomeDigests(),
+        triggerReason = triggerReason
     )
-    val json = serialize(healthData, false)
+}
+
+/**
+ * Build the structured JSON context for the health agent. Serializes a
+ * [HealthContext] snapshot of the current harness state.
+ */
+internal fun PumpStation.buildHealthContext(triggerReason: String? = null): MultimodalContent
+{
+    val json = serialize(buildHealthContextData(triggerReason), false)
     return MultimodalContent(text = json)
 }
 
@@ -3403,6 +3523,27 @@ internal fun PumpStation.stashOutputForContext(
     return placeholder
 }
 
+internal const val MIN_BLOWOUT_STASH_BYTES: Long = 2_048L
+
+/**
+ * Returns true when [MultimodalContent] is large enough that stashing it meaningfully
+ * relieves context pressure and it has not already been replaced by a stash placeholder.
+ *
+ * @param minBytes Minimum serialized size in bytes required before blowout stashing applies.
+ * @return True if blowout stashing should replace this content with a placeholder.
+ */
+internal fun MultimodalContent.isEligibleForBlowoutStash(
+    minBytes: Long = MIN_BLOWOUT_STASH_BYTES
+): Boolean
+{
+    if(metadata.containsKey("stashId"))
+    {
+        return false
+    }
+
+    return approximateContextSize() > minBytes
+}
+
 /**
  * Stash an async path result when merging it would exceed the configured context threshold.
  */
@@ -3413,7 +3554,10 @@ internal fun PumpStation.stashAsyncPathOutputIfNeeded(
 ): MultimodalContent
 {
     val fillRatio = contextFillRatio()
-    if (!failurePolicy.stashOversizedOutputs || fillRatio <= blowoutThresholdInternal) return content
+    if (!failurePolicy.stashOversizedOutputs || fillRatio <= blowoutThresholdInternal || !content.isEligibleForBlowoutStash())
+    {
+        return content
+    }
 
     emitEventInternal(ContextBlowoutDetected(
         runId = taskState.runId,
@@ -3442,9 +3586,9 @@ internal suspend fun PumpStation.detectAndHandleContextBlowout(afterPhase: PumpS
         threshold = blowoutThresholdInternal,
         afterPhase = afterPhase
     ))
-    if (failurePolicy.stashOversizedOutputs)
+    val currentContent = taskState.latestContent ?: MultimodalContent()
+    if (failurePolicy.stashOversizedOutputs && currentContent.isEligibleForBlowoutStash())
 {
-        val currentContent = taskState.latestContent ?: MultimodalContent()
         val placeholder = stashOutputForContext(
             currentContent,
             sourcePath = taskState.selectedPathName,
@@ -3485,13 +3629,6 @@ internal suspend fun PumpStation.detectAndHandleContextBlowout(afterPhase: PumpS
     )
 
     runCompactionPhase()
-
-    val postCompactionResult = postCompactionFunctionInternal?.invoke(
-        taskState.latestContent ?: MultimodalContent(),
-        turnHistory,
-        this
-    )
-    collectGatewayRequests(postCompactionResult)
 
     onContextTruncatedInternal?.invoke(true, (1.0 - contextFillRatio()).toInt())
 
@@ -3640,6 +3777,7 @@ internal suspend fun PumpStation.runPreInitPhase(content: MultimodalContent)
         taskState.requestJudgeNextTurn = false
         taskState.currentPathName = null
         consecutiveDispatchFailureCount = 0
+        resetHealthTelemetry()
         turnHistory.add(ConverseRole.user, content)
         rawTurnHistory.add(ConverseRole.user, content)
     }
@@ -3824,6 +3962,10 @@ internal suspend fun PumpStation.runTurn(): TurnResult
 
     runHealthCheckPhase()
     detectAndHandleContextBlowout(PumpStationPhase.HealthCheck)
+    if(pendingHealthTerminationInternal.compareAndSet(true, false))
+    {
+        return TurnResult.Halt(PumpStationExitReason.TerminateSignal)
+    }
 
     // Phase boundary: BeforeJudge — poll interrupt (higher priority than
     // steering) then drain steering.
@@ -3931,7 +4073,9 @@ internal suspend fun PumpStation.runTurn(): TurnResult
  */
 internal suspend fun PumpStation.pruneTurnHistory()
 {
-    while (turnHistory.history.size > maxTurnHistorySizeInternal)
+    if(maxTurnHistorySizeInternal <= 0) return
+
+    while(turnHistory.history.size > maxTurnHistorySizeInternal)
 {
         val popped = turnHistory.history.take(turnHistory.history.size - maxTurnHistorySizeInternal + 1)
         turnHistory.history.removeAll(popped.toSet())
@@ -3959,8 +4103,8 @@ internal fun PumpStation.summarizePoppedEntries(popped: List<ConverseData>): Con
  */
 internal fun PumpStation.pruneRawTurnHistory()
 {
-    val maxSize = maxRawTurnHistorySizeInternal ?: return
-    while (rawTurnHistory.history.size > maxSize)
+    val maxSize = maxRawTurnHistorySizeInternal?.takeIf { it > 0 } ?: return
+    while(rawTurnHistory.history.size > maxSize)
 {
         rawTurnHistory.history.removeAt(0)
     }

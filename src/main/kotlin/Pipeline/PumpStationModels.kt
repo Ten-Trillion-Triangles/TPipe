@@ -293,7 +293,9 @@ data class HealthContext(
     val reservePathNames: List<String>,
     val contextFillPercent: Double,
     val turnHistorySummary: List<String>,
-    val recentErrors: List<String>
+    val recentErrors: List<String>,
+    val recentOutcomeDigest: List<String> = emptyList(),
+    val triggerReason: String? = null
 )
 
 /**
@@ -818,7 +820,12 @@ data class HealthCheckCompleted(
     override val phase: PumpStationPhase = PumpStationPhase.HealthCheck,
     val status: HealthStatus,
     val warnings: Int,
-    val terminateHarness: Boolean
+    val terminateHarness: Boolean,
+    val warningMessages: List<String> = emptyList(),
+    val suggestions: List<String> = emptyList(),
+    val inputTokens: Int? = null,
+    val outputTokens: Int? = null,
+    val totalTokens: Int? = null
 ) : PumpStationEvent
 
 /**

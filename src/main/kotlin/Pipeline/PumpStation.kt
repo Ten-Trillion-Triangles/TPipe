@@ -1892,6 +1892,32 @@ suspend fun interruptNow(text: String)
     private var lastHealthCheckTurn: Int = 0
 
     /**
+     * Optional predicate/trigger hook evaluated before built-in health triggers.
+     * Returning a non-null trigger reason wakes [healthAgent] with that reason;
+     * returning null leaves the health check dormant unless another trigger fires.
+     */
+    private var healthTriggerFunction: (suspend (harness: PumpStation) -> String?)? = null
+
+    /**
+     * Optional DITL hook invoked before serializing [HealthContext] to the health agent.
+     */
+    private var preHealthContextFunction: (suspend (context: HealthContext, harness: PumpStation) -> HealthContext)? = null
+
+    /**
+     * Optional DITL hook invoked after parsing [HealthReport] and before emitting
+     * [HealthCheckCompleted] or acting on `terminateHarness`.
+     */
+    private var postHealthCheckFunction: (suspend (report: HealthReport, harness: PumpStation) -> HealthReport)? = null
+
+    private val healthCheckInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val pendingHealthTermination = java.util.concurrent.atomic.AtomicBoolean(false)
+    // JVM intrinsic monitor lock (`synchronized(healthTelemetryLock)`) guarding bounded in-memory telemetry buffers.
+    private val healthTelemetryLock = Any()
+    private val recentPathOutcomes = kotlin.collections.ArrayDeque<Boolean>()
+    private val recentErrorSummaries = kotlin.collections.ArrayDeque<String>()
+    private val recentOutcomeDigests = kotlin.collections.ArrayDeque<String>()
+
+    /**
      * Optional background lorebook agent. Invoked as the first background agent in the harness if present.
      * Is used to update the lorebook of the [PumpStation] internal context window/minibank.
      */
@@ -2113,6 +2139,20 @@ private fun pathKey(name: String): String = name.lowercase()
      * frequency of background agents and better control token costs and usage.
      */
     private var backgroundTurnInterval = 5
+
+    /**
+     * Optional per-agent turn interval for [lorebookAgent]. When null, falls back to
+     * [backgroundTurnInterval]. Values <= 0 disable periodic interval-based lorebook runs
+     * (pressure and explicit force still trigger it).
+     */
+    private var lorebookTurnInterval: Int? = null
+
+    /**
+     * Optional per-agent turn interval for [summaryAgent]. When null, falls back to
+     * [backgroundTurnInterval]. Values <= 0 disable periodic interval-based summary runs
+     * (pressure, compaction, and explicit force still trigger it).
+     */
+    private var summaryTurnInterval: Int? = null
 
     /**
      * Defines the default concurrency mode. This affects how background tasks impact the harness loop.
@@ -3606,6 +3646,7 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     private fun emitEvent(event: PumpStationEvent)
     {
+        recordHealthTelemetryFromEvent(event)
         eventObserver.get()?.invoke(event)
         eventObservers.forEach { it.callback(event) }
         // Mirror to the global PipeTracer when tracing is enabled. The funnel is implemented
@@ -3693,6 +3734,69 @@ private fun pathKey(name: String): String = name.lowercase()
     internal val healthAgentBuilderFunctionInternal get() = healthAgentBuilderFunction
     internal val healthAgentTurnIntervalInternal get() = healthAgentTurnInterval
     internal val healthAgentErrorRatioThresholdInternal get() = healthAgentErrorRatioThreshold
+    internal val healthAgentConcurrencyModeInternal get() = healthAgentConcurrencyMode
+    internal val healthTriggerFunctionInternal get() = healthTriggerFunction
+    internal val preHealthContextFunctionInternal get() = preHealthContextFunction
+    internal val postHealthCheckFunctionInternal get() = postHealthCheckFunction
+    internal val healthCheckInFlightInternal get() = healthCheckInFlight
+    internal val pendingHealthTerminationInternal get() = pendingHealthTermination
+
+    internal fun recordHealthTelemetryFromEvent(event: PumpStationEvent)
+    {
+        synchronized(healthTelemetryLock) {
+            when(event)
+            {
+                is PathCompleted ->
+                {
+                    if(recentPathOutcomes.size >= 10) recentPathOutcomes.removeFirst()
+                    recentPathOutcomes.addLast(true)
+                    val preview = event.result?.text?.replace('\n', ' ')?.trim()?.take(160).orEmpty()
+                    if(recentOutcomeDigests.size >= 12) recentOutcomeDigests.removeFirst()
+                    recentOutcomeDigests.addLast("[T${event.turnIndex}] ${event.pathName} -> OK: $preview")
+                }
+                is PathFailed ->
+                {
+                    if(recentPathOutcomes.size >= 10) recentPathOutcomes.removeFirst()
+                    recentPathOutcomes.addLast(false)
+                    val msg = (event.errorMessage ?: event.error.name).replace('\n', ' ').trim()
+                    if(recentErrorSummaries.size >= 10) recentErrorSummaries.removeFirst()
+                    recentErrorSummaries.addLast("[T${event.turnIndex}] ${event.pathName}: ${msg.take(240)}")
+                    if(recentOutcomeDigests.size >= 12) recentOutcomeDigests.removeFirst()
+                    recentOutcomeDigests.addLast("[T${event.turnIndex}] ${event.pathName} -> FAIL: ${msg.take(160)}")
+                }
+                is PathBatchFailed ->
+                {
+                    val msg = event.errorMessage.replace('\n', ' ').trim()
+                    if(recentErrorSummaries.size >= 10) recentErrorSummaries.removeFirst()
+                    recentErrorSummaries.addLast("[T${event.turnIndex}] dispatchBatch: ${msg.take(240)}")
+                }
+                else -> {}
+            }
+        }
+    }
+
+    internal fun snapshotRecentPathOutcomes(): List<Boolean> = synchronized(healthTelemetryLock) {
+        recentPathOutcomes.toList()
+    }
+
+    internal fun snapshotRecentErrorSummaries(): List<String> = synchronized(healthTelemetryLock) {
+        recentErrorSummaries.toList()
+    }
+
+    internal fun snapshotRecentOutcomeDigests(): List<String> = synchronized(healthTelemetryLock) {
+        recentOutcomeDigests.toList()
+    }
+
+    internal fun resetHealthTelemetry()
+    {
+        synchronized(healthTelemetryLock) {
+            recentPathOutcomes.clear()
+            recentErrorSummaries.clear()
+            recentOutcomeDigests.clear()
+        }
+        lastHealthCheckTurn = 0
+        pendingHealthTermination.set(false)
+    }
     internal val judgeAgentInternal get() = judgeAgent
     internal val dispatchAgentInternal get() = dispatchAgent
     internal val interventionAgentInternal get() = interventionAgent
@@ -3704,6 +3808,8 @@ private fun pathKey(name: String): String = name.lowercase()
     internal val lorebookAgentInternal get() = lorebookAgent
     internal val summaryAgentInternal get() = summaryAgent
     internal val backgroundTurnIntervalInternal get() = backgroundTurnInterval
+    internal val lorebookTurnIntervalInternal get() = lorebookTurnInterval
+    internal val summaryTurnIntervalInternal get() = summaryTurnInterval
     internal val maxConcurrentBackgroundAgentsInternal get() = maxConcurrentBackgroundAgents
     internal val asyncJobsScopedToStationInternal get() = asyncJobsScopedToStation
     internal val asyncAgentsAppendToTurnHistoryInternal get() = asyncAgentsAppendToTurnHistory
@@ -5709,7 +5815,7 @@ private fun pathKey(name: String): String = name.lowercase()
     /**
      * Sets the maximum number of raw turn history entries to retain.
      *
-     * @param value The maximum raw turn history size, or null to disable the cap.
+     * @param value The maximum raw turn history size, or null / <= 0 to disable the cap.
      * @return This PumpStation instance for method chaining.
      */
     fun setMaxRawTurnHistorySize(value: Int?): PumpStation
@@ -6012,8 +6118,9 @@ private fun pathKey(name: String): String = name.lowercase()
 
     /**
      * Sets the maximum number of [ConverseHistory] elements allowed in the turn history.
+     * Values `<= 0` disable count-based history pruning.
      *
-     * @param max The maximum turn history size.
+     * @param max The maximum turn history size (`<= 0` for unlimited).
      * @return This PumpStation instance for method chaining.
      */
     fun setMaxTurnHistorySize(max: Int): PumpStation
@@ -6410,6 +6517,50 @@ private fun pathKey(name: String): String = name.lowercase()
         this.backgroundTurnInterval = interval
         return this
     }
+
+    /**
+     * Sets the optional turn interval for [lorebookAgent]. When null, falls back to
+     * [backgroundTurnInterval]; values `<= 0` disable periodic interval runs while
+     * preserving context-pressure and explicit force triggers.
+     *
+     * @param interval The lorebook turn interval, or null to inherit [backgroundTurnInterval].
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setLorebookTurnInterval(interval: Int?): PumpStation
+    {
+        this.lorebookTurnInterval = interval
+        return this
+    }
+
+    /**
+     * Returns the optional per-agent turn interval override for [lorebookAgent],
+     * or null when inheriting [backgroundTurnInterval].
+     *
+     * @return The lorebook turn interval override, or null.
+     */
+    fun getLorebookTurnInterval(): Int? = lorebookTurnInterval
+
+    /**
+     * Sets the optional turn interval for [summaryAgent]. When null, falls back to
+     * [backgroundTurnInterval]; values `<= 0` disable periodic interval runs while
+     * preserving context-pressure, compaction, and explicit force triggers.
+     *
+     * @param interval The summary turn interval, or null to inherit [backgroundTurnInterval].
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setSummaryTurnInterval(interval: Int?): PumpStation
+    {
+        this.summaryTurnInterval = interval
+        return this
+    }
+
+    /**
+     * Returns the optional per-agent turn interval override for [summaryAgent],
+     * or null when inheriting [backgroundTurnInterval].
+     *
+     * @return The summary turn interval override, or null.
+     */
+    fun getSummaryTurnInterval(): Int? = summaryTurnInterval
 
     //---------------------------------------Async Substrate Setters----------------------------------------------------
 
@@ -6818,6 +6969,62 @@ private fun pathKey(name: String): String = name.lowercase()
         this.healthAgentConcurrencyMode = mode
         return this
     }
+
+    /**
+     * Sets the optional generic health-trigger hook. Returning a non-null trigger
+     * reason wakes [healthAgent] with that reason; returning null leaves it dormant
+     * unless another built-in trigger fires.
+     *
+     * @param fn Trigger predicate callback, or null to clear.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setHealthTriggerFunction(fn: (suspend (harness: PumpStation) -> String?)?): PumpStation
+    {
+        this.healthTriggerFunction = fn
+        return this
+    }
+
+    /**
+     * Returns the configured [healthTriggerFunction] callback.
+     */
+    fun getHealthTriggerFunction(): (suspend (harness: PumpStation) -> String?)? = healthTriggerFunction
+
+    /**
+     * Sets the optional pre-health-context hook invoked before serializing [HealthContext].
+     *
+     * @param fn Context enrichment callback, or null to clear.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setPreHealthContextFunction(fn: (suspend (context: HealthContext, harness: PumpStation) -> HealthContext)?): PumpStation
+    {
+        this.preHealthContextFunction = fn
+        return this
+    }
+
+    /**
+     * Returns the configured [preHealthContextFunction] callback.
+     */
+    fun getPreHealthContextFunction(): (suspend (context: HealthContext, harness: PumpStation) -> HealthContext)? =
+        preHealthContextFunction
+
+    /**
+     * Sets the optional post-health-check hook invoked after parsing [HealthReport]
+     * and before emitting [HealthCheckCompleted] or acting on `terminateHarness`.
+     *
+     * @param fn Post-check callback, or null to clear.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setPostHealthCheckFunction(fn: (suspend (report: HealthReport, harness: PumpStation) -> HealthReport)?): PumpStation
+    {
+        this.postHealthCheckFunction = fn
+        return this
+    }
+
+    /**
+     * Returns the configured [postHealthCheckFunction] callback.
+     */
+    fun getPostHealthCheckFunction(): (suspend (report: HealthReport, harness: PumpStation) -> HealthReport)? =
+        postHealthCheckFunction
 
 //---------------------------------------Prompts and Metadata------------------------------------------------------
 

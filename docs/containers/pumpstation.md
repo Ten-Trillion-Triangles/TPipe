@@ -120,7 +120,7 @@ Per-turn, the harness (in order):
 15. Appends the transformed result to `turnHistory` and `rawTurnHistory`
 16. Records the result in `taskState.lastPathResult` and `taskState.latestContent`
 17. Checks `passPipeline` / `terminatePipeline` flags on the path's result
-18. Prunes turn history if it exceeds `maxTurnHistorySize`
+18. Prunes turn history if `maxTurnHistorySize > 0` and `turnHistory` exceeds `maxTurnHistorySize` (`<= 0` disables count-based pruning)
 19. Runs the gateway phase when a gateway was requested, and applies any stage reconfiguration
 20. Runs the foreground (Blocking) harness agent slots
 21. Queues background (Async) harness agent slots on the station-scoped `asyncScope` (coroutine scope owned by the harness; cancelled by `cancelAsyncJobs` at finalization)
@@ -475,7 +475,12 @@ pumpStation("example") {
 **Location:** `PumpStation.healthAgent` / `setHealthAgent(...)` / `PumpStationBuilder.healthAgent`
 **Default prompt:** `DEFAULT_HEALTH_PROMPT` in `Pipeline/PumpStationDefaults.kt`
 
-The health agent fires **before** the judge on a turn if either `healthAgentTurnInterval` turns have passed since the last health check, or the running error ratio exceeds `healthAgentErrorRatioThreshold`. It is proactive (not reactive like `interventionAgent`).
+The health agent fires **before** the judge on a turn if `healthAgentTurnInterval` turns have passed since the last health check, the rolling 10-call error ratio exceeds `healthAgentErrorRatioThreshold`, or `healthTriggerFunction` returns a non-null trigger reason. It is proactive (not reactive like `interventionAgent`). When `healthAgentConcurrencyMode == PumpStationConcurrencyMode.Async` and the check is not forced, `runHealthCheckPhase()` snapshots `HealthContext` and runs the check in the background without blocking the turn (deduplicating overlapping checks). Forced checks always run synchronously.
+
+Host hooks let you customize trigger, context, and advisory handling without hardcoding domain logic into `PumpStation`:
+- `healthTriggerFunction: (suspend (PumpStation) -> String?)?` — custom anomaly/trigger predicate; return a reason string to wake `healthAgent`, or `null` to stay dormant.
+- `preHealthContextFunction: (suspend (HealthContext, PumpStation) -> HealthContext)?` — enriches `HealthContext` before serialization.
+- `postHealthCheckFunction: (suspend (HealthReport, PumpStation) -> HealthReport)?` — inspects/transforms `HealthReport` before `HealthCheckCompleted` is emitted (e.g., enqueueing `BeforeDispatch` steering via `steeringService.enqueueOneShot(...)` or clearing `terminateHarness = false` for advisory-only mode).
 
 **What the health agent receives:**
 
@@ -495,7 +500,9 @@ data class HealthContext(
     val reservePathNames: List<String>,
     val contextFillPercent: Double,
     val turnHistorySummary: List<String>,
-    val recentErrors: List<String>
+    val recentErrors: List<String>,
+    val recentOutcomeDigest: List<String> = emptyList(),
+    val triggerReason: String? = null
 )
 ```
 
@@ -785,7 +792,7 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `maxHarnessTurns`        | `Int`                                      | `50`    | Safety cap on loop iterations; `<= 0` disables (unlimited). |
 | `maxTurns`               | `Int`                                      | `50`    | Canonical setter (`<= 0` disables for unlimited turns). `maxHarnessTurns` is a delegating alias. |
 | `maxGoalFailAttempts`    | `Int`                                      | `3`     | Max consecutive goal-validation failures before `GoalValidationFailed` exit. |
-| `maxRawTurnHistorySize`  | `Int?`                                     | `null`  | Cap on `rawTurnHistory.history`; null disables. |
+| `maxRawTurnHistorySize`  | `Int?`                                     | `null`  | Cap on `rawTurnHistory.history`; `null` or `<= 0` disables. |
 | `goalHistorySource`      | `PumpStationGoalHistorySource`             | `Curated` | History supplied to goal validation: curated `turnHistory` or full retained `rawTurnHistory`. |
 | `blowoutThreshold`       | `Double`                                   | `0.9`   | Context-window fill ratio that triggers blowout detection. |
 | `memoryUpdateTimeoutMs`  | `Long`                                     | `30_000L` | Timeout in ms for memory phase to await in-flight background jobs. |
@@ -797,11 +804,13 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `maxConcurrentBackgroundAgents` | `Int`                               | `3`     | Cap on concurrent background agents. |
 | `maxConcurrentForegroundAgents` | `Int`                               | `3`     | Cap on concurrent foreground agents (hint to paths). |
 | `foregroundTurnInterval` | `Int`                                      | `0`     | Turns between foreground agent firings; 0 disables. |
-| `backgroundTurnInterval` | `Int`                                      | `5`     | Turns between background agent firings. |
+| `backgroundTurnInterval` | `Int`                                      | `5`     | Turns between background agent firings (and fallback when per-memory-agent intervals are null). |
+| `lorebookTurnInterval`   | `Int?`                                     | `null`  | Optional per-agent turn interval for `lorebookAgent` (falls back to `backgroundTurnInterval` when null; `<= 0` disables periodic runs; skips Turn 0 when explicitly set). |
+| `summaryTurnInterval`    | `Int?`                                     | `null`  | Optional per-agent turn interval for `summaryAgent` (falls back to `backgroundTurnInterval` when null; `<= 0` disables periodic runs while preserving pressure/compaction/force triggers; skips Turn 0 when explicitly set). |
 | `memoryManagementMode`   | `PumpStationMemoryManagementMode`          | `Compaction` | `Compaction`, `Truncation`, or `Hybrid`. |
 | `compactionThreshold`    | `Double`                                   | `0.8`   | Context-window fill ratio that triggers compaction. |
 | `compactionStrategy`     | `PumpStationCompactionStrategy`             | `Whole` | `Whole`, `Chunked`, or `Hybrid`. |
-| `maxTurnHistorySize`     | `Int`                                      | `50`    | Cap on `turnHistory.history`; excess entries are summarized. |
+| `maxTurnHistorySize`     | `Int`                                      | `50`    | Cap on `turnHistory.history`; excess entries are summarized (`<= 0` disables count-based pruning). |
 | `judgeJsonContractEnabled` | `Boolean`                                | `true`  | When false, judge verdict comes from flags only. |
 | `pathSafetyJsonContractEnabled` | `Boolean`                            | `true`  | When false, path-safety verdict comes from flags only. |
 | `maxConsecutiveSamePath` | `Int`                                      | `3`     | Loop guard on consecutive same-path dispatch. |
@@ -824,10 +833,13 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `judgeAgent` | `P2PInterface?` | The judge. Should be a `Pipeline`. |
 | `dispatchAgent` | `P2PInterface?` | **Required.** Must be a `Pipeline` (P2PInit throws otherwise). |
 | `interventionAgent` | `P2PInterface?` | Reactive — fires after a path failure or loop guard trip. |
-| `healthAgent` | `P2PInterface?` | Proactive — fires before the judge based on interval or error ratio. |
+| `healthAgent` | `P2PInterface?` | Proactive — fires before the judge based on interval, rolling error ratio, or `healthTriggerFunction`. |
 | `healthAgentTurnInterval` | `Int?` | Turns between health checks. |
-| `healthAgentErrorRatioThreshold` | `Double?` | Error-ratio trigger. |
-| `healthAgentConcurrencyMode` | `PumpStationConcurrencyMode?` | `Blocking` (judge waits) or `Async`. |
+| `healthAgentErrorRatioThreshold` | `Double?` | Rolling 10-call error-ratio trigger. |
+| `healthAgentConcurrencyMode` | `PumpStationConcurrencyMode?` | `Blocking` (judge waits) or `Async` (background, non-blocking). |
+| `healthTriggerFunction` | `(suspend (PumpStation) -> String?)?` | Optional custom trigger returning a reason string or `null`. |
+| `preHealthContextFunction` | `(suspend (HealthContext, PumpStation) -> HealthContext)?` | Optional hook to enrich `HealthContext` before serialization. |
+| `postHealthCheckFunction` | `(suspend (HealthReport, PumpStation) -> HealthReport)?` | Optional hook to transform `HealthReport` (e.g., enqueue advisory steering or override `terminateHarness`). |
 | `lorebookAgent` | `P2PInterface?` | Updates lorebook entries from recent turns. |
 | `summaryAgent` | `P2PInterface?` | Generates `turnSummary`. |
 | `goalAgent` | `P2PInterface?` | Validates work when judge says complete or path says pass. |
@@ -970,7 +982,17 @@ The stage block also exposes the action helpers `revealPath`, `hidePath`, `setVi
 
 ### `memory { }` Block
 
-Read/write accessors for memory-management fields. See `compaction { }` — same shape.
+Read/write accessors for memory-management fields (`mode`, `compactionThreshold`, `strategy`, `lorebookTurnInterval`, `summaryTurnInterval`, and `safePrune { }`).
+
+```kotlin
+memory {
+    mode = PumpStationMemoryManagementMode.Hybrid
+    compactionThreshold = 0.78
+    strategy = PumpStationCompactionStrategy.Hybrid
+    lorebookTurnInterval = 20
+    summaryTurnInterval = 0
+}
+```
 
 ### `pipelineNames { }` Block
 
@@ -1280,6 +1302,13 @@ PumpStation supports three memory management modes:
 | `Hybrid` | Both — deployed intelligently when context suddenly explodes before background agents can catch up. |
 
 `PumpStationMemoryManagementMode` is in `Pipeline/PumpStation.kt:70`. When the harness is configured with a lorebook or summary agent, `P2PInitInternal` auto-promotes `Compaction` → `Hybrid` if the developer did not explicitly set the mode.
+
+### Memory Update Cadence & KV-Cache Stability
+
+By default (`lorebookTurnInterval = null`, `summaryTurnInterval = null`), both `lorebookAgent` and `summaryAgent` share `backgroundTurnInterval` (`5`). Because `updateSummary()` overwrites `turnSummary` (which is prepended near the top of the prompt prefix), frequent periodic summary runs invalidate provider prompt-prefix KV caches. For long-horizon agents that rely on prefix caching:
+- Set `summaryTurnInterval = 0` so `summaryAgent` only runs on context pressure (`> compactionThreshold`), compaction, or explicit `ForceTarget.Summary`.
+- Set `lorebookTurnInterval = 20` (or similar cadence) so `lorebookAgent` continues updating out-of-band without mutating the conversation prefix.
+- Set `maxTurnHistorySize = 0` to disable count-based front-popping and let token-budget compaction serve as the sole history trimmer.
 
 ### Compaction Strategies
 
@@ -1723,11 +1752,16 @@ pumpStation("research") {
         }
         path("factCheck") {
             description = "Verifies a claim."
+            aliases("fact_check", "verifyClaim")
             setExecutionFunction { content, _, _, _ -> MultimodalContent(text = "verified") }
         }
     }
 }
 ```
+
+### Path Aliases
+
+Contained paths can register alternate lookup names via `alias(...)` / `aliases(...)` in the DSL (`ContainedPathBlock`) or `registerAlias` / `registerAliases` / `getAliasesFor` on `SuperPath`. Aliases resolve case-insensitively after exact canonical-name matching across `describe`, `invoke`, and all visibility controls (`hidePath`, `showPath`, `isPathVisible`, `setVisiblePaths`, `setPathAvailability`, `setPathHiddenReason`), while remaining omitted from `resolveProtocolSchema()` (`One of: ...`) and `list` replies so the menu stays compact and KV-cache-stable. Aliases never shadow existing canonical contained-path names.
 
 ### Cost and kill switch
 
@@ -2364,8 +2398,8 @@ The content carrier is read in `PumpStation.invokePath`, right after the path re
 |---|---|---|
 | `Judge` | The `FlagTriggered` skip and the first-turn skip | Next turn — the judge phase runs before path execution |
 | `HealthCheck` | `healthAgentTurnInterval`, `healthAgentErrorRatioThreshold` | Next turn — the health phase runs before path execution |
-| `Lorebook` | The shared memory-update interval and context pressure | Same turn — the phase runs after path execution |
-| `Summary` | The shared memory-update interval and context pressure | Same turn — the phase runs after path execution |
+| `Lorebook` | `lorebookTurnInterval` (falling back to `backgroundTurnInterval`) and context pressure | Same turn — the phase runs after path execution |
+| `Summary` | `summaryTurnInterval` (falling back to `backgroundTurnInterval`) and context pressure | Same turn — the phase runs after path execution |
 | `Compaction` | The context fill-ratio threshold | Same turn — the phase runs after path execution |
 | `ForegroundAgents` | `foregroundTurnInterval` | Same turn — the phase runs after path execution |
 | `BackgroundAgents` | `backgroundTurnInterval` | Same turn — the phase runs after path execution |
@@ -2499,7 +2533,7 @@ When the stage advances, the new stage's `onEnter` actions run in list order on 
 | `SetSetting(setting, value)` | Changes one station setting. |
 | `Custom { station -> ... }` | Arbitrary developer-supplied reconfiguration. |
 
-The settings a stage may change are `ForegroundTurnInterval`, `BackgroundTurnInterval`, `MaxConcurrentForegroundAgents`, `MaxConcurrentBackgroundAgents`, `CompactionThreshold`, `MaxTurnHistorySize` and `MaxTurns`. A value whose type does not match the target setting is **rejected, not coerced**: the action is recorded as failed and the setting is unchanged.
+The settings a stage may change are `ForegroundTurnInterval`, `BackgroundTurnInterval`, `LorebookTurnInterval`, `SummaryTurnInterval`, `MaxConcurrentForegroundAgents`, `MaxConcurrentBackgroundAgents`, `CompactionThreshold`, `MaxTurnHistorySize` and `MaxTurns`. A value whose type does not match the target setting is **rejected, not coerced**: the action is recorded as failed and the setting is unchanged.
 
 ### Observability
 
