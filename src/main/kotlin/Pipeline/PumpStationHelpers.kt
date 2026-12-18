@@ -812,6 +812,10 @@ internal fun PumpStation.parseDispatchOutput(content: MultimodalContent): PathRe
                 // blank pathName from valid pathName after parseDispatchOutput succeeds.
                 parsed
             }
+            else if (content.text.contains("DSML"))
+            {
+                parseDsmlDispatchRequests(content.text).firstOrNull()
+            }
             else
             {
                 null
@@ -819,28 +823,39 @@ internal fun PumpStation.parseDispatchOutput(content: MultimodalContent): PathRe
         }
         catch (_: Exception)
         {
-            null
+            if (content.text.contains("DSML")) parseDsmlDispatchRequests(content.text).firstOrNull() else null
         }
     }
 
 internal fun PumpStation.parseDispatchOutputMulti(content: MultimodalContent): PathRequestList?
 {
-    return try
+    val parsed = try
     {
-        val parsed = extractJson<PathRequestList>(content.text)
-        if (parsed != null && !parsed.isDefault() && parsed.paths.isNotEmpty())
-        {
-            parsed
-        }
-        else
-        {
-            null
-        }
+        extractJson<PathRequestList>(content.text)
     }
     catch (_: Exception)
     {
         null
     }
+
+    if (parsed != null && !parsed.isDefault() && parsed.paths.isNotEmpty())
+    {
+        return parsed
+    }
+
+    if (content.text.contains("DSML"))
+    {
+        val recovered = parseDsmlDispatchRequests(content.text)
+        if (recovered.isNotEmpty())
+        {
+            return PathRequestList(
+                paths = recovered,
+                batchRationale = "Recovered from DSML tool-call markup"
+            )
+        }
+    }
+
+    return null
 }
 
 /**
