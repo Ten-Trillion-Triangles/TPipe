@@ -234,6 +234,13 @@ object NativeCallbackDispatcher
         ValueLayout.JAVA_LONG    // tpipe_handle_t target_handle
     )
 
+    @JvmField
+    val HANDLE_STRING_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.ADDRESS,     // return malloc-owned const char* (or NULL)
+        ValueLayout.JAVA_LONG,   // user_data
+        ValueLayout.JAVA_LONG    // tpipe_handle_t target_handle
+    )
+
     /** `tpipe_handle_t fn(uint64_t user_data, const char* arg, size_t len)` for PCP callbacks returning MultimodalContent. */
     @JvmField
     val STRING_CONTENT_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
@@ -276,6 +283,8 @@ object NativeCallbackDispatcher
         linker.downcallHandle(STRING_STRING_DESCRIPTOR)
     private val STRING_HANDLE_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(STRING_HANDLE_STRING_DESCRIPTOR)
+    private val HANDLE_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(HANDLE_STRING_DESCRIPTOR)
     private val STRING_CONTENT_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(STRING_CONTENT_DESCRIPTOR)
 
@@ -1038,6 +1047,58 @@ object NativeCallbackDispatcher
                     )
                     {
                         throw IllegalStateException("STRING_HANDLE_STRING callback result deallocator failed")
+                    }
+                }
+            }
+        }
+
+        catch(_: Throwable)
+        {
+            null
+        }
+
+        finally {
+            callbackLease.close()
+        }
+    }
+
+    /**
+     * Fire a HANDLE_STRING_CALLBACK for `(Handle) -> String?` hooks:
+     * `const char* fn(uint64_t user_data, tpipe_handle_t target_handle)`.
+     */
+    fun fireHandleString(token: Long, targetHandle: Long): String?
+    {
+        val entry = CallbackRegistry.lookup(token) ?: return null
+        if(entry.kind != CallbackRegistry.CallbackKind.HANDLE_STRING_CALLBACK) return null
+        val callbackLease = CallbackRegistry.acquire(entry) ?: return null
+        return try {
+            val resultPtr = (invokeDowncall(
+                HANDLE_STRING_DOWNCALL,
+                entry,
+                arrayOf(entry.userData, targetHandle),
+            ) as MemorySegment).address()
+
+            if(resultPtr == 0L)
+            {
+                null
+            }
+
+            else
+            {
+                try {
+                    readNullTerminatedString(resultPtr)
+                }
+
+                finally {
+                    if(!releaseCallbackResult(
+                            resultPtr,
+                            entry.resultDeallocator,
+                            entry.userData,
+                            callbackEntry = entry,
+                        )
+                    )
+                    {
+                        throw IllegalStateException("HANDLE_STRING callback result deallocator failed")
                     }
                 }
             }
