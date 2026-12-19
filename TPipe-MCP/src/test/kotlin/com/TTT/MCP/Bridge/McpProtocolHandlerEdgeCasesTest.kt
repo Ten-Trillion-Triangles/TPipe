@@ -12,6 +12,8 @@ import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -224,6 +226,55 @@ class McpProtocolHandlerEdgeCasesTest
         assertNotNull(response.error)
         assertTrue(
             response.error!!.code in JsonRpcErrorCode.SERVER_ERROR_MIN..JsonRpcErrorCode.SERVER_ERROR_MAX
+        )
+    }
+
+    @Test
+    fun testInitializeNegotiatesSupportedProtocolVersionsAndFallsBackToLatest()
+    {
+        val defaultResponse = createHandler().route(buildRequest("initialize"))
+        assertTrue(defaultResponse.isSuccess)
+        assertEquals(
+            "2025-11-25",
+            defaultResponse.result!!.jsonObject["protocolVersion"]?.jsonPrimitive?.content
+        )
+
+        listOf("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05").forEach { version ->
+            val response = createHandler().route(
+                buildRequest(
+                    "initialize",
+                    params = buildJsonObject { put("protocolVersion", version) }
+                )
+            )
+            assertTrue(response.isSuccess, "Initialize should succeed for supported version $version")
+            assertEquals(
+                version,
+                response.result!!.jsonObject["protocolVersion"]?.jsonPrimitive?.content
+            )
+        }
+
+        val unsupportedResponse = createHandler().route(
+            buildRequest(
+                "initialize",
+                params = buildJsonObject { put("protocolVersion", "2099-01-01") }
+            )
+        )
+        assertTrue(unsupportedResponse.isSuccess)
+        assertEquals(
+            McpProtocolHandler.PROTOCOL_VERSION,
+            unsupportedResponse.result!!.jsonObject["protocolVersion"]?.jsonPrimitive?.content
+        )
+
+        val nonStringResponse = createHandler().route(
+            buildRequest(
+                "initialize",
+                params = buildJsonObject { put("protocolVersion", 20250618) }
+            )
+        )
+        assertTrue(nonStringResponse.isSuccess)
+        assertEquals(
+            McpProtocolHandler.PROTOCOL_VERSION,
+            nonStringResponse.result!!.jsonObject["protocolVersion"]?.jsonPrimitive?.content
         )
     }
 }

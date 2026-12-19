@@ -32,6 +32,8 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.Test
 import java.util.UUID
@@ -355,6 +357,17 @@ class McpRemoteArgumentConversionTest
             try
             {
                 remote.bindToolsToPcp(PcpContext())
+                val signature = FunctionRegistry.getSignature(toolName)
+                assertNotNull(signature)
+                val paramTypes = signature.parameters.associate { it.name to it.type }
+                assertEquals(ParamType.Int, paramTypes["count"])
+                assertEquals(ParamType.Bool, paramTypes["enabled"])
+                assertEquals(ParamType.List, paramTypes["items"])
+                assertEquals(ParamType.Map, paramTypes["options"])
+                assertEquals(ParamType.Enum, paramTypes["mode"])
+                assertEquals(ParamType.String, paramTypes["union"])
+                assertEquals(ParamType.Any, paramTypes["anyValue"])
+
                 val invocationResult = FunctionInvoker().invoke(
                     toolName,
                     mapOf(
@@ -375,6 +388,17 @@ class McpRemoteArgumentConversionTest
                 assertEquals(2L, receivedArguments?.get("options")?.jsonObject?.get("limit")?.jsonPrimitive?.long)
                 assertEquals(true, receivedArguments?.get("options")?.jsonObject?.get("verbose")?.jsonPrimitive?.boolean)
                 assertEquals("fast", receivedArguments?.get("mode")?.jsonPrimitive?.content)
+
+                val invalidResult = FunctionInvoker().invoke(
+                    toolName,
+                    mapOf(
+                        "count" to "not-an-int",
+                        "enabled" to "true",
+                        "items" to "[]",
+                        "options" to "{}"
+                    )
+                )
+                assertFalse(invalidResult.success)
             }
 
             finally
