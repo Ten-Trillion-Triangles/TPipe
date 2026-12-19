@@ -70,6 +70,7 @@ int main(void) {
     check(ps != 0, "PumpStation_create");
     int val = 0, has_val = 0;
 
+    check(TPipe_PumpStation_getLorebookTurnInterval(thread, ps, NULL, &has_val) == TPIPE_ERR_NULL_ARGUMENT, "getLorebookTurnInterval null arg");
     check(TPipe_PumpStation_getLorebookTurnInterval(thread, ps, &val, &has_val) == TPIPE_OK && has_val == 0, "getLorebookTurnInterval default null");
     check(TPipe_PumpStation_setLorebookTurnInterval(thread, ps, 5, 1) == TPIPE_OK, "setLorebookTurnInterval 5");
     check(TPipe_PumpStation_getLorebookTurnInterval(thread, ps, &val, &has_val) == TPIPE_OK && has_val == 1 && val == 5, "getLorebookTurnInterval 5");
@@ -108,27 +109,38 @@ int main(void) {
     check(TPipe_PumpStation_clearPostHealthCheckFunctionCallback(thread, ps) == TPIPE_OK, "clearPostHealthCheckFunctionCallback");
     check(TPipe_PumpStation_hasPostHealthCheckFunction(thread, ps) == 0, "hasPostHealthCheckFunction 0");
 
-    /* GatewayConfig createEx + summary llmRequestable */
+    /* GatewayConfig createEx + summary llmRequestable (true and false) */
     tpipe_handle_t gw_cfg = TPipe_PumpStationGatewayConfig_createEx(
         thread, "c-gate-ex", 0, 0, "sys", "usr",
         TPIPE_GATEWAY_PROMPT_PLACEMENT_BEFORE_HISTORY, TPIPE_GATEWAY_HISTORY_SOURCE_FULL, NULL, 0, 0, 1);
-    check(gw_cfg != 0, "GatewayConfig_createEx");
+    check(gw_cfg != 0, "GatewayConfig_createEx true");
     sz = (int)sizeof(buf);
     check(TPipe_PumpStationGatewayConfig_getSummaryJson(thread, gw_cfg, buf, &sz) == TPIPE_OK &&
           strstr(buf, "\"llmRequestable\":true") != NULL, "GatewayConfig_getSummaryJson llmRequestable=true");
     TPipe_PumpStationGatewayConfig_release(thread, gw_cfg);
 
-    /* SuperPath aliases */
+    tpipe_handle_t gw_cfg_off = TPipe_PumpStationGatewayConfig_createEx(
+        thread, "c-gate-off", 0, 0, NULL, NULL,
+        TPIPE_GATEWAY_PROMPT_PLACEMENT_BEFORE_HISTORY, TPIPE_GATEWAY_HISTORY_SOURCE_FULL, NULL, 2, 1, 0);
+    check(gw_cfg_off != 0, "GatewayConfig_createEx false");
+    sz = (int)sizeof(buf);
+    check(TPipe_PumpStationGatewayConfig_getSummaryJson(thread, gw_cfg_off, buf, &sz) == TPIPE_OK &&
+          strstr(buf, "\"llmRequestable\":false") != NULL &&
+          strstr(buf, "\"todoTaskNumber\":2") != NULL, "GatewayConfig_getSummaryJson llmRequestable=false");
+    TPipe_PumpStationGatewayConfig_release(thread, gw_cfg_off);
+
+    /* SuperPath aliases + invalid JSON error */
     tpipe_handle_t sp = TPipe_SuperPath_create(thread);
     check(sp != 0, "SuperPath_create");
     check(TPipe_SuperPath_registerAlias(thread, sp, "alt1", "target") == TPIPE_OK, "SuperPath_registerAlias");
     check(TPipe_SuperPath_registerAliasesJson(thread, sp, "target", "[\"alt2\",\"alt3\"]") == TPIPE_OK, "SuperPath_registerAliasesJson");
+    check(TPipe_SuperPath_registerAliasesJson(thread, sp, "target", "{bad") != TPIPE_OK, "SuperPath_registerAliasesJson invalid");
     sz = (int)sizeof(buf);
     check(TPipe_SuperPath_getAliasesForJson(thread, sp, "target", buf, &sz) == TPIPE_OK &&
           strcmp(buf, "[\"alt1\",\"alt2\",\"alt3\"]") == 0, "SuperPath_getAliasesForJson");
     TPipe_SuperPath_release(thread, sp);
 
-    /* PathExecutionStructuredException / PathStructuredError */
+    /* PathExecutionStructuredException / PathStructuredError + invalid JSON error */
     const char* err_json = "{\"code\":\"BAD_ARG\",\"message\":\"missing id\",\"pathName\":\"search\",\"retryable\":false,\"details\":{\"field\":\"id\"}}";
     tpipe_handle_t ex_h = TPipe_PathExecutionStructuredException_createFromJson(thread, err_json);
     check(ex_h != 0, "PathExecutionStructuredException_createFromJson");
@@ -137,6 +149,7 @@ int main(void) {
           strstr(buf, "\"code\":\"BAD_ARG\"") != NULL && strstr(buf, "\"retryable\":false") != NULL,
           "PathExecutionStructuredException_getErrorJson");
     TPipe_Throwable_release(thread, ex_h);
+    check(TPipe_PathExecutionStructuredException_createFromJson(thread, "{invalid") == 0, "PathExecutionStructuredException invalid JSON");
 
     /* TokenUsage cache fields */
     tpipe_handle_t tu = TPipe_TokenUsage_create(thread);
@@ -166,28 +179,39 @@ int main(void) {
     sz = (int)sizeof(buf);
     check(TPipe_Pipe_getChildPipeTokensJson(thread, pipe, buf, &sz) == TPIPE_OK &&
           strstr(buf, "\"cacheReadInputTokens\":30") != NULL &&
-          strstr(buf, "\"cacheCreationInputTokens\":40") != NULL,
+          strstr(buf, "\"cacheCreationInputTokens\":40") != NULL &&
+          strstr(buf, "\"totalCacheReadInputTokens\":30") != NULL &&
+          strstr(buf, "\"totalCacheCreationInputTokens\":40") != NULL,
           "Pipe_getChildPipeTokensJson cache fields");
     TPipe_Pipe_release(thread, pipe);
 
-    /* ConverseHistoryMessageBuilder */
+    /* ConverseHistoryMessageBuilder with exact ConverseRole ordinals */
     sz = (int)sizeof(buf);
-    check(TPipe_ConverseHistoryMessageBuilder_mapRoleToWire(thread, 1, buf, &sz) == TPIPE_OK &&
-          (strcmp(buf, "assistant") == 0 || strcmp(buf, "user") == 0), "mapRoleToWire");
+    check(TPipe_ConverseHistoryMessageBuilder_mapRoleToWire(thread, TPIPE_CONVERSE_ROLE_ASSISTANT, buf, &sz) == TPIPE_OK &&
+          strcmp(buf, "assistant") == 0, "mapRoleToWire assistant");
+    sz = (int)sizeof(buf);
+    check(TPipe_ConverseHistoryMessageBuilder_mapRoleToWire(thread, TPIPE_CONVERSE_ROLE_AGENT, buf, &sz) == TPIPE_OK &&
+          strcmp(buf, "assistant") == 0, "mapRoleToWire agent");
+    sz = (int)sizeof(buf);
+    check(TPipe_ConverseHistoryMessageBuilder_mapRoleToWire(thread, TPIPE_CONVERSE_ROLE_USER, buf, &sz) == TPIPE_OK &&
+          strcmp(buf, "user") == 0, "mapRoleToWire user");
+
     tpipe_handle_t content = TPipe_Content_create(thread);
     check(content != 0, "Content_create");
     check(TPipe_Content_setText(thread, content, "hello") == TPIPE_OK, "Content_setText");
     check(TPipe_ConverseHistoryMessageBuilder_hasStructuredHistory(thread, content) == 0, "hasStructuredHistory 0");
-    TPipe_Content_release(thread, content);
 
     tpipe_handle_t hist = TPipe_ConverseHistory_create(thread);
     check(hist != 0, "ConverseHistory_create");
-    check(TPipe_ConverseHistory_add(thread, hist, 0, "hello") == TPIPE_OK, "ConverseHistory_add user");
-    check(TPipe_ConverseHistory_add(thread, hist, 1, "hi there") == TPIPE_OK, "ConverseHistory_add assistant");
+    check(TPipe_ConverseHistory_add(thread, hist, TPIPE_CONVERSE_ROLE_USER, "hello") == TPIPE_OK, "ConverseHistory_add user");
+    check(TPipe_ConverseHistory_add(thread, hist, TPIPE_CONVERSE_ROLE_ASSISTANT, "hi there") == TPIPE_OK, "ConverseHistory_add assistant");
     sz = (int)sizeof(buf);
     check(TPipe_ConverseHistoryMessageBuilder_buildMultiTurnMessagesJson(thread, hist, "next", 1, buf, &sz) == TPIPE_OK &&
-          strstr(buf, "\"hello\"") != NULL && strstr(buf, "\"next\"") != NULL, "buildMultiTurnMessagesJson");
+          strcmp(buf, "[{\"role\":\"user\",\"text\":\"hello\"},{\"role\":\"assistant\",\"text\":\"hi there\"},{\"role\":\"user\",\"text\":\"next\"}]") == 0,
+          "buildMultiTurnMessagesJson exact alternating sequence");
+
     TPipe_ConverseHistory_release(thread, hist);
+    TPipe_Content_release(thread, content);
 
     TPipe_UnregisterLambda(thread, shs_tok);
     TPipe_UnregisterLambda(thread, ht_tok);

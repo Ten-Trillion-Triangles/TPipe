@@ -664,12 +664,13 @@ const char* TPipe_errorString(graal_isolatethread_t* thread, int code);
 tpipe_callback_token_t TPipe_RegisterLambda(graal_isolatethread_t* thread, int kind, void (*function)(void), void* user_data);
 
 /* Register a callback with an optional host-side result deallocator. The
- * deallocator is used only for TPIPE_CALLBACK_KIND_STRING_STRING results;
- * passing NULL preserves TPipe_RegisterLambda's legacy libc free() behavior.
- * It must release the exact pointer returned by the callback, and may use the
- * unchanged user_data value for allocator state. The deallocator must be safe
- * to call synchronously from a TPipe worker thread. Supplying a non-NULL
- * deallocator for another callback kind is rejected and returns token 0. */
+ * deallocator is valid for TPIPE_CALLBACK_KIND_STRING_STRING,
+ * TPIPE_CALLBACK_KIND_STRING_HANDLE_STRING, and TPIPE_CALLBACK_KIND_HANDLE_STRING
+ * results; passing NULL preserves TPipe_RegisterLambda's legacy libc free()
+ * behavior. It must release the exact pointer returned by the callback, and may
+ * use the unchanged user_data value for allocator state. The deallocator must
+ * be safe to call synchronously from a TPipe worker thread. Supplying a
+ * non-NULL deallocator for another callback kind is rejected and returns 0. */
 tpipe_callback_token_t TPipe_RegisterLambdaWithResultDeallocator(
     graal_isolatethread_t* thread,
     int kind,

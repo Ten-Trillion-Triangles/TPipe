@@ -1052,8 +1052,9 @@ object NativeCallbackDispatcher
             }
         }
 
-        catch(_: Throwable)
+        catch(t: Throwable)
         {
+            TpipeNative.setLastError(t)
             null
         }
 
@@ -1104,8 +1105,9 @@ object NativeCallbackDispatcher
             }
         }
 
-        catch(_: Throwable)
+        catch(t: Throwable)
         {
+            TpipeNative.setLastError(t)
             null
         }
 
@@ -1268,8 +1270,9 @@ object NativeCallbackDispatcher
             }
         }
 
-        catch(_: Throwable)
+        catch(t: Throwable)
         {
+            TpipeNative.setLastError(t)
             null
         }
 

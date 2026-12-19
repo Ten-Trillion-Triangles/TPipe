@@ -4,12 +4,22 @@ import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ConverseRole
 import com.TTT.Enums.PumpStationGatewaySetting
 import com.TTT.Pipe.MultimodalContent
-import com.TTT.Pipe.TokenUsage
+import com.TTT.Pipeline.HealthContext
+import com.TTT.Pipeline.HealthReport
+import com.TTT.Pipeline.HealthStatus
 import com.TTT.Pipeline.PumpStation
+import com.TTT.Pipeline.PumpStationStatus
 import com.TTT.Pipeline.SuperPath
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.lang.foreign.Arena
+import java.lang.foreign.Linker
+import java.lang.foreign.MemorySegment
+import java.lang.invoke.MethodHandles
+import java.lang.invoke.MethodType
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -37,6 +47,29 @@ class AbiDriftCatchupTest
         assertEquals(0, call(buf, sz))
         val end = buf.indexOf(0).let { if(it < 0) buf.size else it }
         return String(buf, 0, end, Charsets.UTF_8)
+    }
+
+    @Suppress("unused")
+    private class UpcallTargets(private val arena: Arena, private val responseText: String?)
+    {
+        val deallocCount = AtomicInteger(0)
+
+        fun handleString(userData: Long, targetHandle: Long): MemorySegment
+        {
+            if(responseText == null || targetHandle == 0L) return MemorySegment.NULL
+            return arena.allocateFrom(responseText, Charsets.UTF_8)
+        }
+
+        fun stringHandleString(userData: Long, msg: MemorySegment, msgLen: Long, targetHandle: Long): MemorySegment
+        {
+            if(responseText == null || targetHandle == 0L) return MemorySegment.NULL
+            return arena.allocateFrom(responseText, Charsets.UTF_8)
+        }
+
+        fun dealloc(ptr: MemorySegment, userData: MemorySegment)
+        {
+            deallocCount.incrementAndGet()
+        }
     }
 
     @Test
@@ -99,10 +132,16 @@ class AbiDriftCatchupTest
     }
 
     @Test
-    fun pumpStationHealthHookValidationAndClear()
+    fun pumpStationHealthHookValidationFireAndMalformedFallback()
     {
         val ps = PumpStation()
         val h = HandleRegistry.allocate(HandleKind.PUMP_STATION, ps)
+        val linker = Linker.nativeLinker()
+        val lookup = MethodHandles.lookup()
+        var htTok = 0L
+        var ctxTok = 0L
+        var repTok = 0L
+        var badTok = 0L
         try {
             assertEquals(0, pumpStationHasHealthTriggerFunction(h))
             assertEquals(0, pumpStationHasPreHealthContextFunction(h))
@@ -112,12 +151,83 @@ class AbiDriftCatchupTest
             assertEquals(-5, pumpStationSetPreHealthContextFunctionCallback(h, 99999L))
             assertEquals(-5, pumpStationSetPostHealthCheckFunctionCallback(h, 99999L))
 
+            Arena.ofConfined().use { arena ->
+                val deallocType = MethodType.methodType(Void.TYPE, MemorySegment::class.java, MemorySegment::class.java)
+                val hsType = MethodType.methodType(MemorySegment::class.java, Long::class.javaPrimitiveType, Long::class.javaPrimitiveType)
+                val shsType = MethodType.methodType(MemorySegment::class.java, Long::class.javaPrimitiveType, MemorySegment::class.java, Long::class.javaPrimitiveType, Long::class.javaPrimitiveType)
+
+                val htTarget = UpcallTargets(arena, "custom-trigger")
+                val htStub = linker.upcallStub(lookup.bind(htTarget, "handleString", hsType), NativeCallbackDispatcher.HANDLE_STRING_DESCRIPTOR, arena)
+                val htDealloc = linker.upcallStub(lookup.bind(htTarget, "dealloc", deallocType), NativeCallbackDispatcher.RESULT_DEALLOCATOR_DESCRIPTOR, arena)
+                htTok = CallbackRegistry.register(CallbackRegistry.CallbackKind.HANDLE_STRING_CALLBACK, htStub.address(), 1L, htDealloc.address())
+                assertNotEquals(0L, htTok)
+                assertEquals(0, pumpStationSetHealthTriggerFunctionCallback(h, htTok))
+                assertEquals(1, pumpStationHasHealthTriggerFunction(h))
+                val reason = runBlocking { ps.getHealthTriggerFunction()?.invoke(ps) }
+                assertEquals("custom-trigger", reason)
+                assertEquals(1, htTarget.deallocCount.get())
+
+                val modifiedCtxJson = """{"runId":"r1","turnIndex":2,"harnessStatus":"Running","lastError":null,"consecutivePathCount":1,"lastSelectedPathName":"p","pathCallCounts":{},"visiblePathNames":[],"reservePathNames":[],"contextFillPercent":0.5,"turnHistorySummary":[],"recentErrors":[],"recentOutcomeDigest":["ok"],"triggerReason":"overridden"}"""
+                val ctxTarget = UpcallTargets(arena, modifiedCtxJson)
+                val ctxStub = linker.upcallStub(lookup.bind(ctxTarget, "stringHandleString", shsType), NativeCallbackDispatcher.STRING_HANDLE_STRING_DESCRIPTOR, arena)
+                val ctxDealloc = linker.upcallStub(lookup.bind(ctxTarget, "dealloc", deallocType), NativeCallbackDispatcher.RESULT_DEALLOCATOR_DESCRIPTOR, arena)
+                ctxTok = CallbackRegistry.register(CallbackRegistry.CallbackKind.STRING_HANDLE_STRING_CALLBACK, ctxStub.address(), 2L, ctxDealloc.address())
+                assertEquals(0, pumpStationSetPreHealthContextFunctionCallback(h, ctxTok))
+                val baseCtx = HealthContext(
+                    runId = "r1",
+                    turnIndex = 2,
+                    harnessStatus = PumpStationStatus.Running,
+                    lastError = null,
+                    consecutivePathCount = 1,
+                    lastSelectedPathName = null,
+                    pathCallCounts = emptyMap(),
+                    visiblePathNames = emptyList(),
+                    reservePathNames = emptyList(),
+                    contextFillPercent = 0.5,
+                    turnHistorySummary = emptyList(),
+                    recentErrors = emptyList(),
+                )
+                val updatedCtx = runBlocking { ps.getPreHealthContextFunction()?.invoke(baseCtx, ps) }
+                assertEquals("overridden", updatedCtx?.triggerReason)
+                assertEquals(listOf("ok"), updatedCtx?.recentOutcomeDigest)
+                assertEquals(1, ctxTarget.deallocCount.get())
+
+                val modifiedReportJson = """{"status":"Critical","warnings":["w1"],"suggestions":["s1"],"terminateHarness":true}"""
+                val repTarget = UpcallTargets(arena, modifiedReportJson)
+                val repStub = linker.upcallStub(lookup.bind(repTarget, "stringHandleString", shsType), NativeCallbackDispatcher.STRING_HANDLE_STRING_DESCRIPTOR, arena)
+                val repDealloc = linker.upcallStub(lookup.bind(repTarget, "dealloc", deallocType), NativeCallbackDispatcher.RESULT_DEALLOCATOR_DESCRIPTOR, arena)
+                repTok = CallbackRegistry.register(CallbackRegistry.CallbackKind.STRING_HANDLE_STRING_CALLBACK, repStub.address(), 3L, repDealloc.address())
+                assertEquals(0, pumpStationSetPostHealthCheckFunctionCallback(h, repTok))
+                val baseReport = HealthReport(status = HealthStatus.Healthy)
+                val updatedReport = runBlocking { ps.getPostHealthCheckFunction()?.invoke(baseReport, ps) }
+                assertEquals(HealthStatus.Critical, updatedReport?.status)
+                assertEquals(true, updatedReport?.terminateHarness)
+                assertEquals(1, repTarget.deallocCount.get())
+
+                // Malformed host JSON must fall back safely to the original report rather than crashing the loop
+                val badTarget = UpcallTargets(arena, "{not-valid-json")
+                val badStub = linker.upcallStub(lookup.bind(badTarget, "stringHandleString", shsType), NativeCallbackDispatcher.STRING_HANDLE_STRING_DESCRIPTOR, arena)
+                val badDealloc = linker.upcallStub(lookup.bind(badTarget, "dealloc", deallocType), NativeCallbackDispatcher.RESULT_DEALLOCATOR_DESCRIPTOR, arena)
+                badTok = CallbackRegistry.register(CallbackRegistry.CallbackKind.STRING_HANDLE_STRING_CALLBACK, badStub.address(), 4L, badDealloc.address())
+                assertEquals(0, pumpStationSetPostHealthCheckFunctionCallback(h, badTok))
+                val fallbackReport = runBlocking { ps.getPostHealthCheckFunction()?.invoke(baseReport, ps) }
+                assertEquals(baseReport, fallbackReport)
+                assertEquals(1, badTarget.deallocCount.get())
+            }
+
             assertEquals(0, pumpStationClearHealthTriggerFunctionCallback(h))
             assertEquals(0, pumpStationClearPreHealthContextFunctionCallback(h))
             assertEquals(0, pumpStationClearPostHealthCheckFunctionCallback(h))
+            assertEquals(0, pumpStationHasHealthTriggerFunction(h))
+            assertEquals(0, pumpStationHasPreHealthContextFunction(h))
+            assertEquals(0, pumpStationHasPostHealthCheckFunction(h))
         }
 
         finally {
+            if(htTok != 0L) CallbackRegistry.release(htTok)
+            if(ctxTok != 0L) CallbackRegistry.release(ctxTok)
+            if(repTok != 0L) CallbackRegistry.release(repTok)
+            if(badTok != 0L) CallbackRegistry.release(badTok)
             HandleRegistry.release(h)
         }
     }
@@ -172,13 +282,14 @@ class AbiDriftCatchupTest
     }
 
     @Test
-    fun superPathAliasesRoundTrip()
+    fun superPathAliasesAndErrorPathsRoundTrip()
     {
         val sp = SuperPath()
         val spH = HandleRegistry.allocate(HandleKind.SUPER_PATH, sp)
         try {
             assertEquals(0, superPathRegisterAlias(spH, "alt1".toByteArray(), "target".toByteArray()))
             assertEquals(0, superPathRegisterAliasesJson(spH, "target".toByteArray(), "[\"alt2\",\"alt3\"]".toByteArray()))
+            assertEquals(-5, superPathRegisterAliasesJson(spH, "target".toByteArray(), "{not-an-array".toByteArray()))
             val json = readString { buf, sz -> superPathGetAliasesForJson(spH, "target".toByteArray(), buf, sz) }
             assertEquals("[\"alt1\",\"alt2\",\"alt3\"]", json)
         }
@@ -189,7 +300,7 @@ class AbiDriftCatchupTest
     }
 
     @Test
-    fun pathExecutionStructuredExceptionRoundTrip()
+    fun pathExecutionStructuredExceptionRoundTripAndErrors()
     {
         val input = """{"code":"BAD_ARG","message":"missing id","pathName":"search","retryable":false,"details":{"field":"id"}}"""
         val exH = pathExecutionStructuredExceptionCreateFromJson(input.toByteArray(Charsets.UTF_8))
@@ -203,6 +314,17 @@ class AbiDriftCatchupTest
 
         finally {
             HandleRegistry.release(exH)
+        }
+
+        assertEquals(TpipeHandle.NULL, pathExecutionStructuredExceptionCreateFromJson("{bad".toByteArray()))
+        val plainExH = HandleRegistry.allocate(HandleKind.THROWABLE, IllegalArgumentException("plain"))
+        try {
+            val sz = IntArray(1)
+            assertEquals(-5, pathExecutionStructuredExceptionGetErrorJson(plainExH, null, sz))
+        }
+
+        finally {
+            HandleRegistry.release(plainExH)
         }
     }
 
@@ -253,6 +375,9 @@ class AbiDriftCatchupTest
         assertEquals("assistant", readString { buf, sz ->
             converseHistoryMessageBuilderMapRoleToWire(ConverseRole.assistant.ordinal, buf, sz)
         })
+        assertEquals("assistant", readString { buf, sz ->
+            converseHistoryMessageBuilderMapRoleToWire(ConverseRole.agent.ordinal, buf, sz)
+        })
         assertEquals("user", readString { buf, sz ->
             converseHistoryMessageBuilderMapRoleToWire(ConverseRole.user.ordinal, buf, sz)
         })
@@ -278,6 +403,7 @@ class AbiDriftCatchupTest
             val json = readString { buf, sz ->
                 converseHistoryMessageBuilderBuildMultiTurnMessagesJson(histH, "next".toByteArray(), 1, buf, sz)
             }
+
             assertTrue(json.contains("\"role\":\"user\",\"text\":\"hello\""), json)
             assertTrue(json.contains("\"role\":\"assistant\",\"text\":\"hi there\""), json)
             assertTrue(json.contains("\"role\":\"user\",\"text\":\"next\""), json)

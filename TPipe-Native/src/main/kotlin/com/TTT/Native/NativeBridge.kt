@@ -96993,7 +96993,15 @@ fun pumpStationSetPreHealthContextFunctionCallback(handle: TpipeHandle, token: L
         try {
             val response = NativeCallbackDispatcher.fireStringHandleString(token, contextJson, harnessHandle.raw)
                 ?: return@setPreHealthContextFunction context
-            sliceBJson.decodeFromString(com.TTT.Pipeline.HealthContext.serializer(), response)
+            try {
+                sliceBJson.decodeFromString(com.TTT.Pipeline.HealthContext.serializer(), response)
+            }
+
+            catch(t: Throwable)
+            {
+                TpipeNative.setLastError(t)
+                context
+            }
         }
 
         finally {
@@ -97040,7 +97048,15 @@ fun pumpStationSetPostHealthCheckFunctionCallback(handle: TpipeHandle, token: Lo
         try {
             val response = NativeCallbackDispatcher.fireStringHandleString(token, reportJson, harnessHandle.raw)
                 ?: return@setPostHealthCheckFunction report
-            sliceBJson.decodeFromString(com.TTT.Pipeline.HealthReport.serializer(), response)
+            try {
+                sliceBJson.decodeFromString(com.TTT.Pipeline.HealthReport.serializer(), response)
+            }
+
+            catch(t: Throwable)
+            {
+                TpipeNative.setLastError(t)
+                report
+            }
         }
 
         finally {
@@ -97294,7 +97310,16 @@ fun pipeAddChildUsageWithCache(
         this.totalCacheCreationInputTokens = cacheCreationInputTokens
     }
 
-    return try { usage.addChildUsage(pipeName.toString(Charsets.UTF_8), childUsage); 0 } catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
+    return try {
+        usage.addChildUsage(pipeName.toString(Charsets.UTF_8), childUsage)
+        0
+    }
+
+    catch(t: Throwable)
+    {
+        TpipeNative.setLastError(t)
+        -1
+    }
 }
 
 @JvmName("converseHistoryMessageBuilderMapRoleToWire")

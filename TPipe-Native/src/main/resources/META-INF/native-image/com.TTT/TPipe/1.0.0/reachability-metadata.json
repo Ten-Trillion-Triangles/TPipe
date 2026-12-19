@@ -4179,6 +4179,40 @@
       "allDeclaredConstructors": true
     },
     {
+      "type": "com.TTT.Pipeline.HealthContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthContext$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthContext$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthReport",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthReport$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthReport$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "com.TTT.Pipeline.PumpStationInterruptSnapshot",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -4852,6 +4886,12 @@
     },
     {
       "type": "env.OpenRouterResponsesInputPart$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart$OpenRouterResponsesInputPartSerializer",
+      "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allDeclaredConstructors": true
     },
