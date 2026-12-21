@@ -77,7 +77,24 @@ class PythonExecutor(
      * @param context The security context defining allowed operations
      * @return PcpRequestResult with execution results or validation errors
      */
-    override suspend fun execute(request: PcPRequest, context: PcpContext): PcpRequestResult
+    override suspend fun execute(request: PcPRequest, context: PcpContext): PcpRequestResult =
+        execute(request = request, context = context, onOutputChunk = null, onProcessStarted = null)
+
+    /**
+     * Executes a Python script with optional live output chunk streaming and process handle exposure.
+     *
+     * @param request The PCP request to execute.
+     * @param context The security context defining allowed operations.
+     * @param onOutputChunk Optional callback invoked incrementally with `("stdout" | "stderr", chunk)`.
+     * @param onProcessStarted Optional callback invoked immediately after the subprocess starts.
+     * @return [PcpRequestResult] with execution results or validation errors.
+     */
+    suspend fun execute(
+        request: PcPRequest,
+        context: PcpContext,
+        onOutputChunk: ((stream: String, chunk: String) -> Unit)? = null,
+        onProcessStarted: ((Process) -> Unit)? = null
+    ): PcpRequestResult
     {
         val startTime = System.currentTimeMillis()
         
@@ -127,7 +144,7 @@ class PythonExecutor(
 
         // Execute with merged options (security enforced)
         val secureRequest = request.copy(pythonContextOptions = mergedOptions)
-        return executeSecure(secureRequest, warnings)
+        return executeSecure(secureRequest, warnings, onOutputChunk, onProcessStarted)
     }
     
     /**
@@ -179,7 +196,12 @@ class PythonExecutor(
     /**
      * Execute Python script with merged security options.
      */
-    private suspend fun executeSecure(request: PcPRequest, warnings: List<String>): PcpRequestResult
+    private suspend fun executeSecure(
+        request: PcPRequest,
+        warnings: List<String>,
+        onOutputChunk: ((stream: String, chunk: String) -> Unit)? = null,
+        onProcessStarted: ((Process) -> Unit)? = null
+    ): PcpRequestResult
     {
         val startTime = System.currentTimeMillis()
         val options = request.pythonContextOptions
@@ -234,6 +256,8 @@ class PythonExecutor(
                 )
             }
 
+            onProcessStarted?.invoke(process)
+
             // Capture both streams in parallel via the shared helper —
             // this is the fix for the sequential readText() deadlock that
             // fired once either pipe buffer (~64KB) filled before the parent
@@ -241,7 +265,8 @@ class PythonExecutor(
             val captureBuffer = SubprocessOutputCapture.capture(
                 process = process,
                 timeoutMs = options.timeoutMs.toLong(),
-                maxInMemoryBytes = 256 * 1024
+                maxInMemoryBytes = 256 * 1024,
+                onOutputChunk = onOutputChunk
             )
 
             scriptFile.delete()
@@ -251,17 +276,13 @@ class PythonExecutor(
             val backcompatOutput = buildBackcompatOutput(captureBuffer, warnings)
 
             PcpRequestResult(
-                success = captureBuffer.totalBytes > 0 && captureBuffer.stdout != null && process.exitValue() == 0,
+                success = !captureBuffer.timedOut && process.exitValue() == 0,
                 output = backcompatOutput,
                 executionTimeMs = System.currentTimeMillis() - startTime,
                 transport = Transport.Python,
                 error = when
                 {
-                    // Timeout: captureBuffer came back empty because the
-                    // helper destroyed the child after the timeout. This
-                    // must be checked BEFORE the exit-value branch since
-                    // SIGKILL (exit code 137) also produces a non-zero exit.
-                    captureBuffer.totalBytes == 0L && captureBuffer.stdout == null ->
+                    captureBuffer.timedOut ->
                         "Python script timed out after ${options.timeoutMs}ms"
                     process.exitValue() != 0 -> "Python script failed with exit code: ${process.exitValue()}"
                     else -> null

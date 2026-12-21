@@ -522,6 +522,21 @@ data class DispatchStarted(
 ) : PumpStationEvent
 
 /**
+ * Emitted immediately before a dispatch repair retry attempt executes after
+ * malformed dispatch output failed to parse.
+ */
+@kotlinx.serialization.Serializable
+data class DispatchRepairStarted(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Dispatch,
+    val attempt: Int,
+    val maxAttempts: Int,
+    val multiPath: Boolean
+) : PumpStationEvent
+
+/**
  * Dispatch phase completed with selected path information.
  *
  * [result] carries the dispatch agent's raw [MultimodalContent] response; the visualizer uses
@@ -1453,7 +1468,8 @@ data class PendingTurnEntry(
     val outputTokens: Int? = null,
     val totalTokens: Int? = null,
     val passPipeline: Boolean = false,
-    val terminatePipeline: Boolean = false
+    val terminatePipeline: Boolean = false,
+    val callSummary: String? = null
 )
 
 /**

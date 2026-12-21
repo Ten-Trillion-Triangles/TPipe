@@ -14,5 +14,6 @@ internal data class KotlinScriptInvocation(
     val sourceName: String,
     val bindings: Map<String, Any>,
     val contextClassLoader: ClassLoader,
-    val dialect: PcpKotlinDialect
+    val dialect: PcpKotlinDialect,
+    val outputReceiver: KotlinScriptOutputReceiver? = null
 )

@@ -99,7 +99,7 @@ class McpBridgeIntegrationTest
 
         assertFalse(initResponse.isError, "Initialize should succeed")
         assertNotNull(initResponse.result)
-        assertEquals("2024-11-05", initResponse.result!!.jsonObject["protocolVersion"]?.jsonPrimitive?.content)
+        assertEquals(McpProtocolHandler.PROTOCOL_VERSION, initResponse.result!!.jsonObject["protocolVersion"]?.jsonPrimitive?.content)
 
         val toolsRequest = buildRequest("tools/list", JsonPrimitive(2))
         val toolsResponse = server.handleRequest(toolsRequest)

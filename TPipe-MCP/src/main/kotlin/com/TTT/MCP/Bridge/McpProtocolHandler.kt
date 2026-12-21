@@ -11,7 +11,9 @@ import com.TTT.MCP.Server.McpSamplingHandler
 import com.TTT.MCP.Server.McpToolRegistry
 import com.TTT.PipeContextProtocol.PcpContext
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
+import io.modelcontextprotocol.kotlin.sdk.types.LATEST_PROTOCOL_VERSION
 import io.modelcontextprotocol.kotlin.sdk.types.ListRootsResult
+import io.modelcontextprotocol.kotlin.sdk.types.SUPPORTED_PROTOCOL_VERSIONS as SDK_SUPPORTED_PROTOCOL_VERSIONS
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -49,7 +51,8 @@ class McpProtocolHandler(
         const val METHOD_SHUTDOWN = "shutdown"
         const val METHOD_NOTIFICATIONS_INITIALIZED = "notifications/initialized"
 
-        const val PROTOCOL_VERSION = "2024-11-05"
+        const val PROTOCOL_VERSION: String = LATEST_PROTOCOL_VERSION
+        val SUPPORTED_PROTOCOL_VERSIONS: List<String> = SDK_SUPPORTED_PROTOCOL_VERSIONS
 
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -275,8 +278,21 @@ class McpProtocolHandler(
                 })
             }
         }
+        val requestedVersion = (request.params?.get("protocolVersion") as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.content
+        val negotiatedVersion = if(requestedVersion != null && requestedVersion in SUPPORTED_PROTOCOL_VERSIONS)
+        {
+            requestedVersion
+        }
+
+        else
+        {
+            PROTOCOL_VERSION
+        }
+
         val result = buildJsonObject {
-            put("protocolVersion", PROTOCOL_VERSION)
+            put("protocolVersion", negotiatedVersion)
             put("capabilities", capabilitiesObj)
             put("serverInfo", serverInfoObj)
         }

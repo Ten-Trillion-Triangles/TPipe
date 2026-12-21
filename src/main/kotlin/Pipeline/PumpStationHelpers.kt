@@ -14,10 +14,13 @@ import com.TTT.Util.extractAllJsonObjects
 import com.TTT.Util.extractJson
 import com.TTT.Util.isDefault
 import com.TTT.Util.serializeConverseHistory
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -262,6 +265,13 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             event.cacheCreationInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheCreationTokens"] = it }
         }
         is DispatchStarted -> eventType = TraceEventType.PUMP_STATION_DISPATCH_STARTED
+        is DispatchRepairStarted ->
+        {
+            eventType = TraceEventType.PUMP_STATION_DISPATCH_REPAIR_STARTED
+            baseMetadata["attempt"] = event.attempt
+            baseMetadata["maxAttempts"] = event.maxAttempts
+            baseMetadata["multiPath"] = event.multiPath
+        }
         is DispatchCompleted ->
         {
             eventType = TraceEventType.PUMP_STATION_DISPATCH_COMPLETED
@@ -827,6 +837,16 @@ internal fun PumpStation.parseDispatchOutput(content: MultimodalContent): PathRe
         }
     }
 
+private val LENIENT_DISPATCH_ARRAY_JSON = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+    coerceInputValues = true
+    allowTrailingComma = true
+    allowComments = true
+    decodeEnumsCaseInsensitive = true
+}
+
+
 internal fun PumpStation.parseDispatchOutputMulti(content: MultimodalContent): PathRequestList?
 {
     val parsed = try
@@ -841,6 +861,30 @@ internal fun PumpStation.parseDispatchOutputMulti(content: MultimodalContent): P
     if (parsed != null && !parsed.isDefault() && parsed.paths.isNotEmpty())
     {
         return parsed
+    }
+
+    val elements = runCatching { extractAllJsonObjects(content.text) }.getOrDefault(emptyList())
+    for(element in elements)
+    {
+        val array = element as? JsonArray ?: continue
+        if(array.isEmpty()) continue
+        val allDispatchObjects = array.all { item ->
+            val obj = item as? JsonObject ?: return@all false
+            val name = (obj["pathName"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            !name.isNullOrBlank()
+        }
+        if(!allDispatchObjects) continue
+
+        val recovered = runCatching {
+            array.map { item -> LENIENT_DISPATCH_ARRAY_JSON.decodeFromJsonElement<PathRequest>(item) }
+        }.getOrNull()
+        if(!recovered.isNullOrEmpty())
+        {
+            return PathRequestList(
+                paths = recovered,
+                batchRationale = "Recovered from bare JSON path array"
+            )
+        }
     }
 
     if (content.text.contains("DSML"))

@@ -60,6 +60,11 @@ internal object KotlinOutcomeMapper
                 totalBytes = (outcome.stdout.length + outcome.stderr.length).toLong(),
                 truncated = false
             )
-        )
+        ).apply {
+            if(outcome.hasResultValue)
+            {
+                nativeOutput = outcome.value
+            }
+        }
     }
 }

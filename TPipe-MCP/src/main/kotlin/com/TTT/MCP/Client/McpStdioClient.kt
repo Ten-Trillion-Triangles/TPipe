@@ -1,5 +1,6 @@
 package com.TTT.MCP.Client
 
+import com.TTT.PipeContextProtocol.PcpContext
 import io.modelcontextprotocol.kotlin.sdk.ExperimentalMcpApi
 import io.modelcontextprotocol.kotlin.sdk.client.Client
 import io.modelcontextprotocol.kotlin.sdk.client.ClientOptions
@@ -31,7 +32,8 @@ data class McpStdioClientConfig(
     val clientVersion: String = "1.0.0",
     val clientOptions: ClientOptions = ClientOptions(),
     val startupTimeoutMillis: Long = 10_000L,
-    val shutdownTimeoutMillis: Long = 2_000L
+    val shutdownTimeoutMillis: Long = 2_000L,
+    val namespacePrefix: String? = null
 )
 {
     init
@@ -58,6 +60,10 @@ class McpStdioClient(
 ) : AutoCloseable
 {
     private val connectionMutex = Mutex()
+    private val toolBinder = McpPcpToolBinder(
+        listTools = { listTools() },
+        callTool = { name, arguments -> callTool(name, arguments) }
+    )
     private val client = Client(
         Implementation(name = config.clientName, version = config.clientVersion),
         config.clientOptions
@@ -118,9 +124,48 @@ class McpStdioClient(
         return McpJson.encodeToString(client.callTool(name, arguments))
     }
 
+    /**
+     * Bind the currently advertised local stdio tools to PCP dynamic handlers.
+     *
+     * Parameter values remain strings at the PCP boundary; compatible scalar,
+     * list, and map values are converted to native JSON values before the MCP
+     * SDK call while preserving PCP validation and enum metadata.
+     *
+     * @param context Context receiving the bound functions.
+     * @return The supplied context after binding.
+     */
+    suspend fun bindToolsToPcp(context: PcpContext): PcpContext
+    {
+        bindToolsToPcp(context, config.namespacePrefix)
+        return context
+    }
+
+    /**
+     * Bind local stdio tools under an optional namespace such as `local__`.
+     *
+     * A collision is rejected instead of silently replacing a function in the
+     * process-wide PCP registry. Rebinding the same signature is idempotent.
+     *
+     * @param context Context receiving the bound functions.
+     * @param namespacePrefix Optional prefix for exposed function names.
+     * @return The supplied context after binding.
+     */
+    suspend fun bindToolsToPcp(context: PcpContext, namespacePrefix: String?): PcpContext =
+        toolBinder.bindToolsToPcp(context, namespacePrefix)
+
+    /**
+     * Create a new PCP context populated with this connection's local stdio tools.
+     *
+     * @param namespacePrefix Optional prefix for exposed function names.
+     * @return New context containing the local stdio tools.
+     */
+    suspend fun toPcpContext(namespacePrefix: String? = config.namespacePrefix): PcpContext =
+        bindToolsToPcp(PcpContext(), namespacePrefix)
+
     /** Closes the MCP session and terminates the owned local process. */
     suspend fun closeSuspend()
     {
+        toolBinder.unbindAll()
         connectionMutex.withLock {
             if(connected)
             {

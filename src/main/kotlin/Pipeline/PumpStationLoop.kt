@@ -33,6 +33,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
@@ -737,6 +745,13 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         if (repairAttempts >= failurePolicy.maxDispatchRepairAttempts) break
         repairAttempts++
 
+        emitEventInternal(DispatchRepairStarted(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            attempt = repairAttempts,
+            maxAttempts = failurePolicy.maxDispatchRepairAttempts,
+            multiPath = false
+        ))
         currentDispatchInput = buildPrefixPreservingRepairContent(currentDispatchInput, result, multiPath = false)
         result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
         dispatchUsage = agentTokenUsage(dispatchAgent)
@@ -835,6 +850,19 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): Boolean
         if (pathRequestList != null && pathRequestList.paths.isNotEmpty())
 {
             consecutiveDispatchFailureCount = 0
+            val callSummaries = pathRequestList.paths.map { summarizePathRequestForHistory(it) }
+            if(recordMultiPathCallAttributionInternal && asyncPathsAppendToTurnHistoryInternal)
+            {
+                val dispatchEntry = ConverseData(
+                    role = ConverseRole.assistant,
+                    content = MultimodalContent(text = formatDispatchedPathsAsHistoryJson(pathRequestList))
+                )
+                historyMutexInternal.withLock {
+                    turnHistory.add(dispatchEntry)
+                    rawTurnHistory.add(dispatchEntry)
+                }
+            }
+
             emitEventInternal(PathBatchStarted(
                 runId = taskState.runId,
                 turnIndex = taskState.turnIndex,
@@ -844,7 +872,7 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): Boolean
 
             var succeededCount = 0
             var failedCount = 0
-            for (request in pathRequestList.paths)
+            for((index, request) in pathRequestList.paths.withIndex())
 {
                 val resolvedPath = resolvePath(request.pathName)
                 if (resolvedPath == null)
@@ -866,7 +894,8 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): Boolean
                     launchAsyncPath(
                         resolvedPath,
                         pathInput,
-                        deferParentPublication = true
+                        deferParentPublication = true,
+                        callSummary = callSummaries[index]
                     )
                     succeededCount++
                 }
@@ -929,6 +958,13 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): Boolean
         if (repairAttempts >= failurePolicy.maxDispatchRepairAttempts) break
         repairAttempts++
 
+        emitEventInternal(DispatchRepairStarted(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            attempt = repairAttempts,
+            maxAttempts = failurePolicy.maxDispatchRepairAttempts,
+            multiPath = true
+        ))
         currentDispatchInput = buildPrefixPreservingRepairContent(currentDispatchInput, result, multiPath = true)
         result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
         dispatchUsage = agentTokenUsage(dispatchAgent)
@@ -1221,7 +1257,8 @@ internal suspend fun PumpStation.runPathFlow(request: PathRequest): MultimodalCo
 private suspend fun PumpStation.launchAsyncPath(
     path: PathObject,
     input: MultimodalContent,
-    deferParentPublication: Boolean = true
+    deferParentPublication: Boolean = true,
+    callSummary: String? = null
 )
 {
     val pathName = path.pathName
@@ -1268,7 +1305,8 @@ private suspend fun PumpStation.launchAsyncPath(
                 outputTokens = null,
                 totalTokens = null,
                 passPipeline = result.passPipeline,
-                terminatePipeline = result.terminatePipeline
+                terminatePipeline = result.terminatePipeline,
+                callSummary = callSummary
             )
             pendingAsyncResultsInternal.trySend(entry)
             // Wait / join (Group W): this leg settled successfully; unblock any join.
@@ -3782,7 +3820,21 @@ internal suspend fun PumpStation.runPreInitPhase(content: MultimodalContent)
         rawTurnHistory.add(ConverseRole.user, content)
     }
 
-    taskState.originalInput = content
+    else if(turnHistory.history.isEmpty() && (content.text.isNotBlank() || content.binaryContent.isNotEmpty()))
+    {
+        // Anchor the initial request in turnHistory so follow-up reentries preserve index 0 for KV caching.
+        turnHistory.add(ConverseRole.user, content)
+        if(rawTurnHistory.history.isEmpty())
+        {
+            rawTurnHistory.add(ConverseRole.user, content)
+        }
+    }
+
+    if(taskState.originalInput == null || !isReentry)
+    {
+        taskState.originalInput = content
+    }
+
     taskState.latestContent = content
     collectGatewayRequests(content)
     taskState.status = PumpStationStatus.Running
@@ -4388,4 +4440,171 @@ internal fun PumpStation.applyRationaleNudgeIfNeeded(
         )
     )
     return true
+}
+
+
+private const val HISTORY_JSON_MAX_STRING_CHARS = 1_024
+private const val HISTORY_JSON_TRUNCATED_PREFIX_CHARS = 256
+private const val HISTORY_JSON_MAX_COLLECTION_ENTRIES = 8
+private val HISTORY_DISPATCH_JSON = Json { encodeDefaults = false }
+
+
+/**
+ * Serializes a dispatched [PathRequestList] as compact, schema-valid JSON for
+ * `ConverseRole.assistant` turn history so historical assistant turns continuously
+ * reinforce the exact MultiPath JSON contract instead of pseudo-syntax summaries.
+ *
+ * Oversized string values are shortened to a bounded real prefix plus a truncation
+ * marker while preserving valid JSON types (no `<N chars>` or `<array(N)>` placeholders).
+ *
+ * @param pathRequestList Dispatched batch of path requests.
+ * @return Single-line valid `PathRequestList` JSON string.
+ */
+internal fun formatDispatchedPathsAsHistoryJson(pathRequestList: PathRequestList): String
+{
+    val root = buildJsonObject {
+        put(
+            "paths",
+            buildJsonArray {
+                for(request in pathRequestList.paths)
+                {
+                    add(buildJsonObject {
+                        put("pathName", request.pathName)
+                        if(request.inputData.isNotEmpty())
+                        {
+                            put("inputData", compactJsonElementForHistory(request.inputData))
+                        }
+
+                        if(request.pathSchema.isNotBlank())
+                        {
+                            put("pathSchema", compactStringForHistory(request.pathSchema))
+                        }
+
+                        request.pathSelectionRationale?.takeIf { it.isNotBlank() }?.let {
+                            put("pathSelectionRationale", compactStringForHistory(it))
+                        }
+
+                        request.gatewayRequest?.takeIf { it.isNotBlank() }?.let {
+                            put("gatewayRequest", compactStringForHistory(it))
+                        }
+                    })
+                }
+            }
+        )
+        pathRequestList.batchRationale?.takeIf { it.isNotBlank() }?.let {
+            put("batchRationale", compactStringForHistory(it))
+        }
+    }
+    return HISTORY_DISPATCH_JSON.encodeToString(JsonElement.serializer(), root)
+}
+
+
+private fun compactStringForHistory(raw: String): String
+{
+    if(raw.length <= HISTORY_JSON_MAX_STRING_CHARS) return raw
+    return raw.take(HISTORY_JSON_TRUNCATED_PREFIX_CHARS) + "\n... [truncated in history]"
+}
+
+
+private fun compactJsonElementForHistory(element: JsonElement): JsonElement = when(element)
+{
+    is JsonPrimitive ->
+    {
+        if(element.isString)
+        {
+            JsonPrimitive(compactStringForHistory(element.content))
+        }
+
+        else
+        {
+            element
+        }
+    }
+
+    is JsonArray -> buildJsonArray {
+        for(item in element.take(HISTORY_JSON_MAX_COLLECTION_ENTRIES))
+        {
+            add(compactJsonElementForHistory(item))
+        }
+    }
+
+    is JsonObject -> buildJsonObject {
+        for((key, value) in element)
+        {
+            put(key, compactJsonElementForHistory(value))
+        }
+    }
+}
+
+
+/**
+ * Formats a compact, deterministic call summary for a dispatched [PathRequest] so
+ * MultiPath history records show `op`, inner `pathName`, and bounded scalar arguments
+ * without duplicating oversized payloads (e.g., large file writes or artifact text).
+ *
+ * @param request Dispatched path request to summarize.
+ * @return Concise key/value summary string, or empty string when `inputData` is empty.
+ */
+internal fun summarizePathRequestForHistory(request: PathRequest): String
+{
+    val maxValueChars = 160
+    val data = request.inputData
+    if(data.isEmpty()) return ""
+
+    val parts = mutableListOf<String>()
+    val op = (data["op"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+    val innerPath = (data["pathName"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+    if(op != null) parts.add("op=$op")
+    if(innerPath != null) parts.add("pathName=$innerPath")
+
+    val nestedArgs = data["args"] as? JsonObject
+    if(nestedArgs != null)
+    {
+        for((key, value) in nestedArgs)
+        {
+            parts.add("$key=${formatJsonValueForSummary(value, maxValueChars)}")
+        }
+    }
+
+    for((key, value) in data)
+    {
+        if(key == "op" || key == "pathName" || key == "args") continue
+        parts.add("$key=${formatJsonValueForSummary(value, maxValueChars)}")
+    }
+
+    return parts.joinToString(", ")
+}
+
+
+private fun formatJsonValueForSummary(value: JsonElement, maxChars: Int): String = when(value)
+{
+    is JsonPrimitive ->
+    {
+        val raw = if(value.isString) value.content else value.toString()
+        if(raw.length > maxChars) "<${raw.length} chars>" else raw
+    }
+
+    is JsonArray -> "<array(${value.size})>"
+    is JsonObject -> "<object(${value.size})>"
+}
+
+
+/**
+ * Wraps a drained async path output with an explicit `[Path Result: ...]` header so
+ * models can unambiguously distinguish completed tool outputs from their own calls.
+ *
+ * @param pathName Originating path name.
+ * @param callSummary Optional compact summary of the call arguments.
+ * @param body Raw tool output text.
+ * @return Attributed tool-result text for conversation history.
+ */
+internal fun formatAttributedPathResult(
+    pathName: String?,
+    callSummary: String?,
+    body: String
+): String
+{
+    val label = pathName?.takeIf { it.isNotBlank() } ?: "unknown"
+    val suffix = callSummary?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+    return "[Path Result: $label$suffix]\n$body"
 }

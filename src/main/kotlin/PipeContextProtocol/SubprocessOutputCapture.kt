@@ -29,25 +29,27 @@ import java.util.concurrent.TimeUnit
  */
 object SubprocessOutputCapture
 {
+    private const val STREAM_CHUNK_BYTES = 4096
+
     suspend fun capture(
         process: Process,
         timeoutMs: Long,
-        maxInMemoryBytes: Int
+        maxInMemoryBytes: Int,
+        onOutputChunk: ((stream: String, chunk: String) -> Unit)? = null
     ): BufferedOutput = coroutineScope {
         // Read both streams in parallel so the OS pipe buffer never fills.
         // If we read sequentially, a child that writes >64KB to stdout while
         // stderr fills first will block on its next write while we wait on
         // stderr's readText(). That's the production deadlock this replaces.
         //
-        // We read the FULL stream contents (no cap here) so totalBytes
-        // reflects everything the child wrote. The cap on in-memory footprint
-        // is enforced later by toBufferedText — anything past maxInMemoryBytes
-        // spills to a temp file rather than being silently dropped.
+        // When onOutputChunk is provided, bytes are forwarded incrementally in
+        // 4 KiB chunks while still accumulating the complete stream contents
+        // so overflow-to-temp-file and totalBytes stay exact.
         val stdoutDeferred = async(Dispatchers.IO) {
-            process.inputStream.readAllBytes()
+            readStreamAndForward(process.inputStream, "stdout", onOutputChunk)
         }
         val stderrDeferred = async(Dispatchers.IO) {
-            process.errorStream.readAllBytes()
+            readStreamAndForward(process.errorStream, "stderr", onOutputChunk)
         }
 
         val completed = withTimeoutOrNull(timeoutMs) {
@@ -58,8 +60,7 @@ object SubprocessOutputCapture
         {
             // Hit the timeout wall. Kill the child, drain any remaining
             // buffered bytes so the pipes don't leak file descriptors, and
-            // return an empty result — the caller will report this as a
-            // timeout error via the surrounding executor.
+            // flag timedOut=true so callers distinguish timeouts from silent exit 0.
             process.destroyForcibly()
             stdoutDeferred.await()
             stderrDeferred.await()
@@ -68,7 +69,8 @@ object SubprocessOutputCapture
                 stderr = null,
                 binary = null,
                 totalBytes = 0L,
-                truncated = false
+                truncated = false,
+                timedOut = true
             )
         }
 
@@ -84,8 +86,46 @@ object SubprocessOutputCapture
             binary = stdoutResult.binaryTail,
             totalBytes = totalBytes,
             truncated = stdoutResult.truncated,
-            overflowPath = stdoutResult.overflowPath
+            overflowPath = stdoutResult.overflowPath,
+            timedOut = false
         )
+    }
+
+    private fun readStreamAndForward(
+        input: java.io.InputStream,
+        streamName: String,
+        onOutputChunk: ((stream: String, chunk: String) -> Unit)?
+    ): ByteArray
+    {
+        if(onOutputChunk == null)
+        {
+            return input.readAllBytes()
+        }
+
+        val accumulator = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(STREAM_CHUNK_BYTES)
+        while(true)
+        {
+            val read = input.read(buffer)
+            if(read < 0)
+            {
+                break
+            }
+
+            if(read == 0)
+            {
+                continue
+            }
+
+            accumulator.write(buffer, 0, read)
+            val chunkText = String(buffer, 0, read, Charsets.UTF_8)
+            if(chunkText.isNotEmpty())
+            {
+                onOutputChunk(streamName, chunkText)
+            }
+        }
+
+        return accumulator.toByteArray()
     }
 }
 
