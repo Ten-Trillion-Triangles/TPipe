@@ -4,6 +4,7 @@ package com.TTT.PipeContextProtocol.scripting
 
 import kotlin.script.experimental.api.EvaluationResult
 import kotlin.script.experimental.api.KotlinType
+import kotlin.script.experimental.api.implicitReceivers
 import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptCompilationConfiguration
@@ -22,6 +23,7 @@ import kotlin.script.experimental.jvmhost.JvmScriptCompiler
 import kotlin.script.experimental.jvmhost.createJvmCompilationConfigurationFromTemplate
 import kotlin.script.experimental.jvmhost.createJvmEvaluationConfigurationFromTemplate
 import java.io.File
+import java.lang.reflect.Modifier
 import java.util.Collections
 import java.util.WeakHashMap
 
@@ -50,7 +52,8 @@ internal class TPipeKotlinScriptEngine : KotlinScriptBackend
 
     override fun evaluate(invocation: KotlinScriptInvocation): KotlinScriptOutcome
     {
-        if(containsUnsupportedOutputFunction(invocation.source, invocation.bindings.keys))
+        val outputReceiver = invocation.outputReceiver
+        if(outputReceiver == null && containsUnsupportedOutputFunction(invocation.source, invocation.bindings.keys))
         {
             return KotlinScriptOutcome.Failure(
                 kind = KotlinScriptFailureKind.COMPILATION,
@@ -61,10 +64,15 @@ internal class TPipeKotlinScriptEngine : KotlinScriptBackend
         return try
         {
             val bindingTypes = invocation.bindings.mapValues { (_, value) ->
-                KotlinType(value::class)
+                resolveBindingType(value)
             }
             val compilationConfiguration = createJvmCompilationConfigurationFromTemplate<TPipePcpScript> {
                 providedProperties(bindingTypes)
+                if(outputReceiver != null)
+                {
+                    implicitReceivers(KotlinScriptOutputReceiver::class)
+                }
+
                 compilerOptions(invocation.dialect.compilerOptions)
                 jvm {
                     updateClasspath(compilationClasspath(invocation.contextClassLoader))
@@ -73,6 +81,11 @@ internal class TPipeKotlinScriptEngine : KotlinScriptBackend
             }
             val evaluationConfiguration = createJvmEvaluationConfigurationFromTemplate<TPipePcpScript> {
                 providedProperties(invocation.bindings)
+                if(outputReceiver != null)
+                {
+                    implicitReceivers(outputReceiver)
+                }
+
                 jvm {
                     baseClassLoader(invocation.contextClassLoader)
                 }
@@ -90,7 +103,7 @@ internal class TPipeKotlinScriptEngine : KotlinScriptBackend
                 compilationConfiguration,
                 evaluationConfiguration
             )
-            mapEvaluation(evaluation)
+            mapEvaluation(evaluation, outputReceiver)
         }
         catch(throwable: Throwable)
         {
@@ -233,7 +246,8 @@ internal class TPipeKotlinScriptEngine : KotlinScriptBackend
     }
 
     private fun mapEvaluation(
-        evaluation: ResultWithDiagnostics<EvaluationResult>
+        evaluation: ResultWithDiagnostics<EvaluationResult>,
+        outputReceiver: KotlinScriptOutputReceiver? = null
     ): KotlinScriptOutcome
     {
         return when(evaluation)
@@ -247,13 +261,14 @@ internal class TPipeKotlinScriptEngine : KotlinScriptBackend
                     diagnostics = diagnostics
                 )
             }
-            is ResultWithDiagnostics.Success -> mapEvaluationSuccess(evaluation.value, evaluation.reports)
+            is ResultWithDiagnostics.Success -> mapEvaluationSuccess(evaluation.value, evaluation.reports, outputReceiver)
         }
     }
 
     private fun mapEvaluationSuccess(
         evaluation: EvaluationResult,
-        reports: List<ScriptDiagnostic>
+        reports: List<ScriptDiagnostic>,
+        outputReceiver: KotlinScriptOutputReceiver? = null
     ): KotlinScriptOutcome
     {
         val diagnostics = KotlinDiagnosticNormalizer.normalize(reports)
@@ -266,20 +281,21 @@ internal class TPipeKotlinScriptEngine : KotlinScriptBackend
             )
         }
 
+        val capturedStdout = outputReceiver?.capturedStdout().orEmpty()
         val returnValue = evaluation.returnValue
         return when(returnValue)
         {
             is ResultValue.Value -> KotlinScriptOutcome.Success(
                 value = returnValue.value,
                 hasResultValue = returnValue.value != null && returnValue.value !is Unit,
-                stdout = "",
+                stdout = capturedStdout,
                 stderr = ""
             )
             is ResultValue.Unit,
             is ResultValue.NotEvaluated -> KotlinScriptOutcome.Success(
                 value = null,
                 hasResultValue = false,
-                stdout = "",
+                stdout = capturedStdout,
                 stderr = ""
             )
             is ResultValue.Error -> KotlinScriptOutcome.Failure(
@@ -293,6 +309,25 @@ internal class TPipeKotlinScriptEngine : KotlinScriptBackend
                 message = "Kotlin script evaluation returned an unsupported result",
                 diagnostics = diagnostics
             )
+        }
+    }
+
+    private fun resolveBindingType(value: Any): KotlinType
+    {
+        val javaClass = value.javaClass
+        if(Modifier.isPublic(javaClass.modifiers) && !javaClass.isAnonymousClass && !javaClass.isLocalClass)
+        {
+            return KotlinType(value::class)
+        }
+
+        val publicInterface = javaClass.interfaces.firstOrNull { Modifier.isPublic(it.modifiers) }
+        return if(publicInterface != null)
+        {
+            KotlinType(publicInterface.kotlin)
+        }
+        else
+        {
+            KotlinType(Any::class)
         }
     }
 

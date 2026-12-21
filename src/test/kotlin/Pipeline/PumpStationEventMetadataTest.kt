@@ -101,6 +101,28 @@ class PumpStationEventMetadataTest
     }
 
     @Test
+    fun dispatchRepairStartedMetadataCarriesAttemptAndShape() = runBlocking {
+        val station = PumpStation().enableTracing()
+        station.taskState.runId = "dispatch-repair-meta-test"
+        station.setEventObserver { /* funnel still fires */ }
+        station.tracePumpStationEvent(
+            DispatchRepairStarted(
+                runId = "dispatch-repair-meta-test",
+                turnIndex = 5,
+                attempt = 1,
+                maxAttempts = 1,
+                multiPath = true
+            )
+        )
+        val list = PipeTracer.getAllTraces()["dispatch-repair-meta-test"] ?: emptyList()
+        val repairTrace = list.firstOrNull { it.eventType.name == "PUMP_STATION_DISPATCH_REPAIR_STARTED" }
+        assertNotNull(repairTrace, "DispatchRepairStarted must reach the trace layer.")
+        assertEquals(1, repairTrace.metadata["attempt"])
+        assertEquals(1, repairTrace.metadata["maxAttempts"])
+        assertEquals(true, repairTrace.metadata["multiPath"])
+    }
+
+    @Test
     fun pathSafetyCompletedMetadataEmitsApprovedAsInt() = runBlocking {
         val station = PumpStation().enableTracing()
         station.taskState.runId = "path-safety-int-test"

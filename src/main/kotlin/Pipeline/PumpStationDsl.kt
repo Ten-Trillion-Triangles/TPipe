@@ -610,6 +610,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     /** Whether exact latest-output duplicates in turn history are suppressed. */
     var deduplicateLatestContentAgainstHistory: Boolean = true
 
+    /** Whether MultiPath dispatches and drained async results carry explicit call/result attribution. */
+    var recordMultiPathCallAttribution: Boolean = false
+
+    /** Whether streaming callbacks propagate into internal control and background agents. */
+    var streamInternalControlAgents: Boolean = true
+
     /**
      * Threshold (0.0-1.0) of context window utilization that triggers
      * blowout detection. Defaults to 0.9 (90%).
@@ -1363,6 +1369,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         latestContentInjectionEnabled = source.latestContentInjectionEnabled
         latestContentPosition = source.latestContentPosition
         deduplicateLatestContentAgainstHistory = source.deduplicateLatestContentAgainstHistory
+        recordMultiPathCallAttribution = source.recordMultiPathCallAttribution
+        streamInternalControlAgents = source.streamInternalControlAgents
         pathExecutionShape = source.pathExecutionShape
         blowoutThreshold = source.blowoutThreshold
         memoryUpdateTimeoutMs = source.memoryUpdateTimeoutMs
@@ -1597,6 +1605,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setLatestContentInjectionEnabled(latestContentInjectionEnabled)
             .setLatestContentPosition(latestContentPosition)
             .setDeduplicateLatestContentAgainstHistory(deduplicateLatestContentAgainstHistory)
+            .setRecordMultiPathCallAttribution(recordMultiPathCallAttribution)
+            .setStreamInternalControlAgents(streamInternalControlAgents)
             .setBlowoutThreshold(blowoutThreshold)
             .setMemoryUpdateTimeoutMs(memoryUpdateTimeoutMs)
             .setMaxBlowoutRecoveries(maxBlowoutRecoveries)
@@ -3500,4 +3510,12 @@ class PromptConfigurationBlock(private val builder: PumpStationBuilder<*>)
     var deduplicateLatestContentAgainstHistory: Boolean
         get() = builder.deduplicateLatestContentAgainstHistory
         set(value) { builder.deduplicateLatestContentAgainstHistory = value }
+
+    /**
+     * Whether MultiPath dispatches record compact `PathRequestList` JSON assistant entries
+     * and drained async path results record attributed `[Path Result: ...]` harness entries.
+     */
+    var recordMultiPathCallAttribution: Boolean
+        get() = builder.recordMultiPathCallAttribution
+        set(value) { builder.recordMultiPathCallAttribution = value }
 }

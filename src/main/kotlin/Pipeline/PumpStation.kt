@@ -2562,6 +2562,25 @@ private fun pathKey(name: String): String = name.lowercase()
     private var asyncPathsAppendToTurnHistory: Boolean = true
 
     /**
+     * When true, MultiPath dispatch records a compact schema-valid `PathRequestList` JSON
+     * assistant entry before fanning out, and [drainPendingAsyncResults] appends async path
+     * results as [ConverseRole.harness] entries prefixed with `[Path Result: <name> (...)]`
+     * so models can distinguish their own tool calls from completed tool outputs while
+     * reinforcing the required JSON dispatch contract.
+     * Defaults to false to preserve legacy history semantics.
+     */
+    private var recordMultiPathCallAttribution: Boolean = false
+
+    /**
+     * When true, [setStreamingCallbackRecursive] propagates streaming callbacks to
+     * internal control/background agents (`judgeAgent`, `goalAgent`, `healthAgent`,
+     * `summaryAgent`, `lorebookAgent`, `interventionAgent`, `preInitAgent`,
+     * `pathSafetyAgent`, and additional harness agent slots). Set to false when
+     * user-facing streams should receive only `dispatchAgent` and path output.
+     */
+    private var streamInternalControlAgents: Boolean = true
+
+    /**
      * When true, async harness agents (slots added with [PumpStationConcurrencyMode.Async])
      * are appended to [turnHistory] by the foreground drain on completion. The default
      * is false to preserve the historical fire-and-forget semantics of async harness
@@ -3393,23 +3412,28 @@ private fun pathKey(name: String): String = name.lowercase()
     {
         val activeChild = synchronized(streamingCallbackLock)
         {
-            if (retainedStreamingCallbacks.none { it === callback })
+            if(retainedStreamingCallbacks.none { it === callback })
             {
                 retainedStreamingCallbacks.add(callback)
             }
-            judgeAgent?.setStreamingCallbackForSession(callback)
+
             dispatchAgent?.setStreamingCallbackForSession(callback)
-            interventionAgent?.setStreamingCallbackForSession(callback)
-            healthAgent?.setStreamingCallbackForSession(callback)
-            lorebookAgent?.setStreamingCallbackForSession(callback)
-            summaryAgent?.setStreamingCallbackForSession(callback)
-            goalAgent?.setStreamingCallbackForSession(callback)
-            preInitAgent?.setStreamingCallbackForSession(callback)
-            pathSafetyAgent?.setStreamingCallbackForSession(callback)
-            for (slot in additionalHarnessAgentSlots)
+            if(streamInternalControlAgents)
             {
-                slot.agent?.setStreamingCallbackForSession(callback)
+                judgeAgent?.setStreamingCallbackForSession(callback)
+                interventionAgent?.setStreamingCallbackForSession(callback)
+                healthAgent?.setStreamingCallbackForSession(callback)
+                lorebookAgent?.setStreamingCallbackForSession(callback)
+                summaryAgent?.setStreamingCallbackForSession(callback)
+                goalAgent?.setStreamingCallbackForSession(callback)
+                preInitAgent?.setStreamingCallbackForSession(callback)
+                pathSafetyAgent?.setStreamingCallbackForSession(callback)
+                for(slot in additionalHarnessAgentSlots)
+                {
+                    slot.agent?.setStreamingCallbackForSession(callback)
+                }
             }
+
             pathList.values.forEach { it.setStreamingCallbackForSession(callback) }
             reservePaths.values.forEach { it.setStreamingCallbackForSession(callback) }
             activeForegroundChild.get()?.station
@@ -3814,6 +3838,8 @@ private fun pathKey(name: String): String = name.lowercase()
     internal val asyncJobsScopedToStationInternal get() = asyncJobsScopedToStation
     internal val asyncAgentsAppendToTurnHistoryInternal get() = asyncAgentsAppendToTurnHistory
     internal val asyncPathsAppendToTurnHistoryInternal get() = asyncPathsAppendToTurnHistory
+    internal val recordMultiPathCallAttributionInternal get() = recordMultiPathCallAttribution
+    internal val streamInternalControlAgentsInternal get() = streamInternalControlAgents
     internal val foregroundTurnIntervalInternal get() = foregroundTurnInterval
     internal val additionalHarnessAgentSlotsInternal get() = additionalHarnessAgentSlots
     internal val compactionThresholdInternal get() = compactionThreshold
@@ -6584,6 +6610,52 @@ private fun pathKey(name: String): String = name.lowercase()
     fun isAsyncPathsAppendToTurnHistory(): Boolean = asyncPathsAppendToTurnHistory
 
     /**
+     * Enables or disables structured MultiPath call/result attribution in [turnHistory].
+     * When enabled, dispatched path calls are recorded as compact `PathRequestList` JSON
+     * [ConverseRole.assistant] entries and drained async path results are recorded as
+     * [ConverseRole.harness] entries with a `[Path Result: <pathName> (...)]` header while
+     * keeping `taskState.lastPathResult` unwrapped.
+     *
+     * @param enabled True to enable attribution, false for legacy unlabeled history entries.
+     * @return This [PumpStation] instance for method chaining.
+     */
+    fun setRecordMultiPathCallAttribution(enabled: Boolean): PumpStation
+    {
+        this.recordMultiPathCallAttribution = enabled
+        return this
+    }
+
+    /**
+     * Returns whether structured MultiPath call/result attribution is enabled.
+     *
+     * @return True when MultiPath calls and results are attributed in [turnHistory].
+     */
+    fun isRecordMultiPathCallAttribution(): Boolean = recordMultiPathCallAttribution
+
+    /**
+     * Controls whether [setStreamingCallbackRecursive] propagates streaming callbacks
+     * to internal control and background agents (`judgeAgent`, `goalAgent`, `healthAgent`,
+     * `summaryAgent`, `lorebookAgent`, `interventionAgent`, `preInitAgent`, `pathSafetyAgent`,
+     * and additional harness agent slots).
+     *
+     * @param enabled True to broadcast to internal control agents, false to stream only
+     *                `dispatchAgent` and paths.
+     * @return This [PumpStation] instance for method chaining.
+     */
+    fun setStreamInternalControlAgents(enabled: Boolean): PumpStation
+    {
+        this.streamInternalControlAgents = enabled
+        return this
+    }
+
+    /**
+     * Returns whether internal control and background agents receive propagated streaming callbacks.
+     *
+     * @return True when streaming callbacks propagate to internal control agents.
+     */
+    fun isStreamInternalControlAgents(): Boolean = streamInternalControlAgents
+
+    /**
      * Sets the station-wide default for whether async harness agents are appended
      * to [turnHistory] on completion. The default is false (fire-and-forget).
      * Per-slot opt-in is available via the [HarnessAgentSlot.appendsToTurnHistory]
@@ -6781,10 +6853,26 @@ private fun pathKey(name: String): String = name.lowercase()
                     {
                         continue
                     }
-                    val turnEntry = ConverseData(
-                        role = ConverseRole.assistant,
-                        content = publishedContent
-                    )
+                    val turnEntry = if(entry.source == "asyncPath" && recordMultiPathCallAttribution)
+                    {
+                        val attributedText = formatAttributedPathResult(
+                            pathName = entry.pathName,
+                            callSummary = entry.callSummary,
+                            body = publishedContent.text
+                        )
+                        ConverseData(
+                            role = ConverseRole.harness,
+                            content = publishedContent.copy(text = attributedText)
+                        )
+                    }
+
+                    else
+                    {
+                        ConverseData(
+                            role = ConverseRole.assistant,
+                            content = publishedContent
+                        )
+                    }
                     turnHistory.add(turnEntry)
                     rawTurnHistory.add(turnEntry)
                     mergedContents[entry.seq] = publishedContent
