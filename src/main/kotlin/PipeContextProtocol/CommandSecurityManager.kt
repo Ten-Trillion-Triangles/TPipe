@@ -53,14 +53,17 @@ class CommandSecurityManager
     private val commandDatabase = ConcurrentHashMap<String, CommandClassification>()
     private val customOverrides = ConcurrentHashMap<String, CommandClassification>()
     
-    private val injectionPatterns = listOf(
-        Regex("[;&|`\$\\(\\)]"),  // Command separators and substitution
+    private val shellMetacharacterPattern = Regex("[;&|`\$\\(\\)]")  // Command separators and substitution
+
+    private val restrictedInjectionPatterns = listOf(
         Regex("\\.\\."),          // Directory traversal
         Regex(">/dev/"),          // Device access
         Regex("\\|\\s*nc\\s"),    // Netcat piping
         Regex("\\|\\s*curl\\s"),  // Curl piping
         Regex("\\|\\s*wget\\s")   // Wget piping
     )
+
+    private val injectionPatterns = listOf(shellMetacharacterPattern) + restrictedInjectionPatterns
     
     init
     {
@@ -445,10 +448,22 @@ class CommandSecurityManager
     
     /**
      * Detect potential command injection attempts.
+     *
+     * @param input Raw command, argument, or session input to inspect.
+     * @param allowShellInput When true, bypass shell metacharacters (`[;&|`$()]`) for REPL/shell sessions while still checking high-risk patterns.
      */
-    fun detectCommandInjection(input: String): Boolean
+    fun detectCommandInjection(input: String, allowShellInput: Boolean = false): Boolean
     {
-        return injectionPatterns.any { it.containsMatchIn(input) }
+        val patterns = if(allowShellInput)
+        {
+            restrictedInjectionPatterns
+        }
+        else
+        {
+            injectionPatterns
+        }
+
+        return patterns.any { it.containsMatchIn(input) }
     }
     
     /**
@@ -473,13 +488,24 @@ class CommandSecurityManager
     
     /**
      * Sanitize input for interactive sessions.
+     *
+     * @param input Session input to sanitize.
+     * @param maxLength Maximum allowed input length.
+     * @param preserveControlBytes When true, retain ASCII control bytes (e.g., Ctrl-C, Ctrl-D, ESC).
      */
-    fun sanitizeSessionInput(input: String, maxLength: Int = 4096): String
+    fun sanitizeSessionInput(
+        input: String,
+        maxLength: Int = 4096,
+        preserveControlBytes: Boolean = false
+    ): String
     {
         var sanitized = input
         
-        // Remove control characters except newline and tab
-        sanitized = sanitized.replace(Regex("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]"), "")
+        if(!preserveControlBytes)
+        {
+            // Remove control characters except newline and tab
+            sanitized = sanitized.replace(Regex("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]"), "")
+        }
         
         // Limit length
         if(sanitized.length > maxLength)

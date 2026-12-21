@@ -114,4 +114,69 @@ class P2PTransportImplementationTest {
             System.setOut(oldOut)
         }
     }
+
+    @Test
+    fun testStdioOneShotToleratesStderrWarningWhenOutputIsValid() = runBlocking {
+        val scriptFile = File.createTempFile("mock_stderr_agent_", ".sh")
+        scriptFile.writeText(
+            """
+            #!/bin/bash
+            read input
+            echo 'harmless warning on stderr' >&2
+            echo '{"output": {"text": "OK with stderr"}, "rejection": null}'
+            """.trimIndent()
+        )
+        scriptFile.setExecutable(true)
+
+        try {
+            val request = P2PRequest().apply {
+                transport = P2PTransport(
+                    transportMethod = Transport.Stdio,
+                    transportAddress = scriptFile.absolutePath
+                )
+            }
+
+            val response = P2PRegistry.externalP2PCall(request)
+
+            assertNotNull(response.output, "Valid JSON output should succeed despite stderr warning; rejection=${response.rejection}")
+            assertEquals("OK with stderr", response.output?.text)
+            assertTrue(response.rejection == null || response.rejection?.errorType == P2PError.none)
+        } finally {
+            scriptFile.delete()
+        }
+    }
+
+    @Test
+    fun testStdioCloseModeClosesActiveSession() = runBlocking {
+        val session = StdioSessionManager.createSession(
+            command = "cat",
+            args = emptyList(),
+            ownerId = "p2p_caller"
+        )
+
+        try {
+            val closeRequest = P2PRequest().apply {
+                transport = P2PTransport(
+                    transportMethod = Transport.Stdio,
+                    transportAddress = "cat"
+                )
+                pcpRequest = PcPRequest(
+                    stdioContextOptions = StdioContextOptions().apply {
+                        executionMode = StdioExecutionMode.CLOSE
+                        sessionId = session.sessionId
+                    }
+                )
+            }
+
+            val response = P2PRegistry.externalP2PCall(closeRequest)
+
+            assertTrue(
+                response.rejection == null || response.rejection?.errorType == P2PError.none,
+                "CLOSE should succeed without rejection; got ${response.rejection}"
+            )
+            assertEquals(null, StdioSessionManager.getSession(session.sessionId), "Session should be removed after CLOSE")
+        } finally {
+            StdioSessionManager.closeSession(session.sessionId)
+        }
+    }
 }

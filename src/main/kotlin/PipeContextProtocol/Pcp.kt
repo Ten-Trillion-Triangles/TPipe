@@ -60,7 +60,8 @@ enum class StdioExecutionMode
     ONE_SHOT,      // Execute command once and return result
     INTERACTIVE,   // Create persistent session for ongoing communication
     CONNECT,       // Connect to existing session
-    BUFFER_REPLAY  // Replay from saved buffer
+    BUFFER_REPLAY, // Replay from saved buffer
+    CLOSE          // Explicitly close an existing persistent session
 }
 
 /**
@@ -151,6 +152,30 @@ data class StdioContextOptions(@kotlinx.serialization.Transient val cinit : Bool
      */
     @kotlinx.serialization.Serializable
     var maxBufferSize = 1048576 // 1MB default
+
+    /**
+     * Merge process stderr into stdout (`redirectErrorStream(true)`).
+     */
+    @kotlinx.serialization.Serializable
+    var mergeStderr = false
+
+    /**
+     * Append a platform line separator when sending input in CONNECT mode.
+     */
+    @kotlinx.serialization.Serializable
+    var appendNewline = true
+
+    /**
+     * Preserve ASCII control bytes (e.g., Ctrl-C, Ctrl-D, ESC) when sanitizing CONNECT input.
+     */
+    @kotlinx.serialization.Serializable
+    var rawInput = false
+
+    /**
+     * Bypass shell metacharacter (`[;&|`$()]`) injection checks on CONNECT input for REPL/shell sessions.
+     */
+    @kotlinx.serialization.Serializable
+    var allowShellInput = false
 }
 
 

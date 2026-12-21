@@ -5,6 +5,7 @@ import com.TTT.Context.ContextAccess
 import com.TTT.Context.ConverseData
 import com.TTT.Context.ConverseHistory
 import com.TTT.Context.Dictionary
+import com.TTT.Pipe.MultimodalContent
 import com.TTT.Pipe.Pipe
 import com.TTT.Pipe.toTruncationSettings
 import com.TTT.Pipe.TruncationSettings
@@ -1525,20 +1526,51 @@ object P2PRegistry
                                 ?: throw IllegalArgumentException("Session ID required for CONNECT mode")
                             StdioSessionManager.sendInput(existingSessionId, jsonPayload)
                         }
+                        StdioExecutionMode.CLOSE ->
+                        {
+                            val existingSessionId = request.pcpRequest?.stdioContextOptions?.sessionId
+                                ?: return P2PResponse().apply {
+                                    rejection = P2PRejection(P2PError.transport, "Session ID required for CLOSE mode")
+                                }
+                            val closed = StdioSessionManager.closeSession(existingSessionId)
+                            return if(closed)
+                            {
+                                P2PResponse(
+                                    output = MultimodalContent().apply { addText("Session closed: $existingSessionId") }
+                                )
+                            }
+                            else
+                            {
+                                P2PResponse().apply {
+                                    rejection = P2PRejection(P2PError.transport, "Session not found or failed to close: $existingSessionId")
+                                }
+                            }
+                        }
                         else -> throw IllegalArgumentException("Unsupported stdio execution mode: $executionMode")
                     }
                 }
                 catch(e: Exception)
                 {
-                    SessionResponse("", "Stdio execution failed: ${e.message}", false)
+                    SessionResponse("", "Stdio execution failed: ${e.message}", false, isCommunicationError = true)
                 }
 
-                if(sessionResponse.error.isEmpty())
+                if(!sessionResponse.isCommunicationError)
                 {
                     return deserialize<P2PResponse>(sessionResponse.output)
                         ?: extractJson<P2PResponse>(sessionResponse.output)
                         ?: P2PResponse().apply {
-                            rejection = P2PRejection(P2PError.transport, "Failed to deserialize P2PResponse from session output")
+                            val stderrSuffix = if(sessionResponse.error.isNotBlank())
+                            {
+                                " (stderr: ${sessionResponse.error.trim().take(256)})"
+                            }
+                            else
+                            {
+                                ""
+                            }
+                            rejection = P2PRejection(
+                                P2PError.transport,
+                                "Failed to deserialize P2PResponse from session output$stderrSuffix"
+                            )
                         }
                 }
                 else
