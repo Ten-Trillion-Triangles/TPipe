@@ -27673,6 +27673,303 @@ object NativeBridge
         }
     }
 
+    //============================================= PCP Streaming & KotlinScriptOutputReceiver (bdf5d6e8 catch-up) ===
+
+    private fun resolveOutputChunkCallback(token: Long): Pair<Boolean, ((String, String) -> Unit)?>
+    {
+        if(token == 0L)
+        {
+            return true to null
+        }
+
+        val cb = CallbackRegistry.lookup(token)
+        if(cb == null || cb.kind != CallbackRegistry.CallbackKind.VOID_TWO_STRING_CALLBACK)
+        {
+            TpipeNative.setLastError(-5, "Expected VOID_TWO_STRING_CALLBACK token for onOutputChunk")
+            return false to null
+        }
+
+        return true to { stream, chunk ->
+            NativeCallbackDispatcher.fireVoidTwoString(token, stream, chunk)
+        }
+    }
+
+    private fun resolveProcessStartedCallback(token: Long): Pair<Boolean, ((Process) -> Unit)?>
+    {
+        if(token == 0L)
+        {
+            return true to null
+        }
+
+        val cb = CallbackRegistry.lookup(token)
+        if(cb == null || cb.kind != CallbackRegistry.CallbackKind.HANDLE_VOID_CALLBACK)
+        {
+            TpipeNative.setLastError(-5, "Expected HANDLE_VOID_CALLBACK token for onProcessStarted")
+            return false to null
+        }
+
+        return true to { process ->
+            val procHandle = HandleRegistry.allocate(HandleKind.PCP_PROCESS, AbiProcessHandle(process))
+            try {
+                NativeCallbackDispatcher.fireHandleVoid(token, procHandle.raw)
+            }
+
+            finally {
+                HandleRegistry.release(procHandle)
+            }
+        }
+    }
+
+    /** Execute a Python PCP request with optional live output chunk streaming and process-start hook. */
+    @JvmName("pythonExecutorExecuteStreamingJson")
+    fun pythonExecutorExecuteStreamingJson(
+        handle: TpipeHandle,
+        request: ByteArray,
+        contextHandle: TpipeHandle,
+        onOutputChunkToken: Long,
+        onProcessStartedToken: Long,
+        buffer: ByteArray?,
+        bufferSize: IntArray,
+    ): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val executor = (TpipeNative.resolveHandle(handle, HandleKind.PCP_PYTHON_EXECUTOR)
+            ?: return -2).target as com.TTT.PipeContextProtocol.PythonExecutor
+        val context = pcpExecutorContext(contextHandle) ?: return -2
+        val (chunkOk, chunkCb) = resolveOutputChunkCallback(onOutputChunkToken)
+        if(!chunkOk) return -5
+        val (procOk, procCb) = resolveProcessStartedCallback(onProcessStartedToken)
+        if(!procOk) return -5
+        return try {
+            val value = deserializePcpRequestForAbi(request.toString(Charsets.UTF_8)) ?: return -5
+            val result = runBlocking {
+                executor.execute(
+                    request = value,
+                    context = context,
+                    onOutputChunk = chunkCb,
+                    onProcessStarted = procCb,
+                )
+            }
+            copyStringOut(com.TTT.Util.serialize(result, encodedefault = true), buffer, bufferSize)
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Execute a JavaScript PCP request with optional live output chunk streaming and process-start hook. */
+    @JvmName("javaScriptExecutorExecuteStreamingJson")
+    fun javaScriptExecutorExecuteStreamingJson(
+        handle: TpipeHandle,
+        request: ByteArray,
+        contextHandle: TpipeHandle,
+        onOutputChunkToken: Long,
+        onProcessStartedToken: Long,
+        buffer: ByteArray?,
+        bufferSize: IntArray,
+    ): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val executor = (TpipeNative.resolveHandle(handle, HandleKind.PCP_JAVASCRIPT_EXECUTOR)
+            ?: return -2).target as com.TTT.PipeContextProtocol.JavaScriptExecutor
+        val context = pcpExecutorContext(contextHandle) ?: return -2
+        val (chunkOk, chunkCb) = resolveOutputChunkCallback(onOutputChunkToken)
+        if(!chunkOk) return -5
+        val (procOk, procCb) = resolveProcessStartedCallback(onProcessStartedToken)
+        if(!procOk) return -5
+        return try {
+            val value = deserializePcpRequestForAbi(request.toString(Charsets.UTF_8)) ?: return -5
+            val result = runBlocking {
+                executor.execute(
+                    request = value,
+                    context = context,
+                    onOutputChunk = chunkCb,
+                    onProcessStarted = procCb,
+                )
+            }
+            copyStringOut(com.TTT.Util.serialize(result, encodedefault = true), buffer, bufferSize)
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Execute a Kotlin PCP request with optional live output chunk streaming and per-call extra bindings. */
+    @JvmName("kotlinExecutorExecuteStreamingJson")
+    fun kotlinExecutorExecuteStreamingJson(
+        handle: TpipeHandle,
+        request: ByteArray,
+        contextHandle: TpipeHandle,
+        onOutputChunkToken: Long,
+        extraBindingsJson: ByteArray?,
+        buffer: ByteArray?,
+        bufferSize: IntArray,
+    ): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val executor = (TpipeNative.resolveHandle(handle, HandleKind.PCP_KOTLIN_EXECUTOR)
+            ?: return -2).target as com.TTT.PipeContextProtocol.KotlinExecutor
+        val context = pcpExecutorContext(contextHandle) ?: return -2
+        val (chunkOk, chunkCb) = resolveOutputChunkCallback(onOutputChunkToken)
+        if(!chunkOk) return -5
+        val extraBindings = try {
+            val raw = extraBindingsJson?.toString(Charsets.UTF_8)?.trim()
+            if(raw.isNullOrEmpty() || raw == "null")
+            {
+                emptyMap()
+            }
+
+            else
+            {
+                val obj = Json.parseToJsonElement(raw) as? JsonObject
+                    ?: run {
+                        TpipeNative.setLastError(-5, "extraBindingsJson must be a JSON object")
+                        return -5
+                    }
+                val map = LinkedHashMap<String, Any>()
+                obj.forEach { (k, v) ->
+                    val resolved = abiJsonElementToValueWithHandleReferences(v)
+                    if(resolved != null)
+                    {
+                        map[k] = resolved
+                    }
+                }
+                map
+            }
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            return -5
+        }
+
+        return try {
+            val value = deserializePcpRequestForAbi(request.toString(Charsets.UTF_8)) ?: return -5
+            val result = runBlocking {
+                executor.execute(
+                    request = value,
+                    context = context,
+                    onOutputChunk = chunkCb,
+                    extraBindings = extraBindings,
+                )
+            }
+            copyStringOut(com.TTT.Util.serialize(result, encodedefault = true), buffer, bufferSize)
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Capture a JVM-owned process with optional live stdout/stderr chunk streaming. */
+    @JvmName("subprocessOutputCaptureCaptureStreamingJson")
+    fun subprocessOutputCaptureCaptureStreamingJson(
+        processHandle: TpipeHandle,
+        timeoutMs: Long,
+        maxInMemoryBytes: Int,
+        onOutputChunkToken: Long,
+        buffer: ByteArray?,
+        bufferSize: IntArray,
+    ): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val processState = (TpipeNative.resolveHandle(processHandle, HandleKind.PCP_PROCESS)
+            ?: return -2).target as AbiProcessHandle
+        val (chunkOk, chunkCb) = resolveOutputChunkCallback(onOutputChunkToken)
+        if(!chunkOk) return -5
+        return try {
+            val result = processState.captured ?: runBlocking {
+                com.TTT.PipeContextProtocol.SubprocessOutputCapture.capture(
+                    process = processState.process,
+                    timeoutMs = timeoutMs,
+                    maxInMemoryBytes = maxInMemoryBytes,
+                    onOutputChunk = chunkCb,
+                )
+            }.also { processState.captured = it }
+            copyStringOut(com.TTT.Util.serialize(result, encodedefault = true), buffer, bufferSize)
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Create a [com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver] with optional live chunk callback. */
+    @JvmName("kotlinScriptOutputReceiverCreate")
+    fun kotlinScriptOutputReceiverCreate(onOutputChunkToken: Long): TpipeHandle
+    {
+        if(TpipeAbiFeature.PCP.not()) return TpipeHandle.NULL
+        val (chunkOk, chunkCb) = resolveOutputChunkCallback(onOutputChunkToken)
+        if(!chunkOk) return TpipeHandle.NULL
+        return try {
+            val receiver = com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver(chunkCb)
+            HandleRegistry.allocate(HandleKind.KOTLIN_SCRIPT_OUTPUT_RECEIVER, receiver)
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            TpipeHandle.NULL
+        }
+    }
+
+    /** Release a [com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver] handle. */
+    @JvmName("kotlinScriptOutputReceiverRelease")
+    fun kotlinScriptOutputReceiverRelease(handle: TpipeHandle): Int =
+        releaseByKind(handle.raw, HandleKind.KOTLIN_SCRIPT_OUTPUT_RECEIVER)
+
+    /** Invoke `KotlinScriptOutputReceiver.print(text)`. */
+    @JvmName("kotlinScriptOutputReceiverPrint")
+    fun kotlinScriptOutputReceiverPrint(handle: TpipeHandle, text: ByteArray): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val receiver = (TpipeNative.resolveHandle(handle, HandleKind.KOTLIN_SCRIPT_OUTPUT_RECEIVER)
+            ?: return -2).target as com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver
+        receiver.print(text.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    /** Invoke `KotlinScriptOutputReceiver.println()` or `println(text)`. */
+    @JvmName("kotlinScriptOutputReceiverPrintln")
+    fun kotlinScriptOutputReceiverPrintln(handle: TpipeHandle, text: ByteArray?, hasText: Int): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val receiver = (TpipeNative.resolveHandle(handle, HandleKind.KOTLIN_SCRIPT_OUTPUT_RECEIVER)
+            ?: return -2).target as com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver
+        if(hasText == 0 || text == null)
+        {
+            receiver.println()
+        }
+
+        else
+        {
+            receiver.println(text.toString(Charsets.UTF_8))
+        }
+
+        return 0
+    }
+
+    /** Return all stdout captured by a `KotlinScriptOutputReceiver`. */
+    @JvmName("kotlinScriptOutputReceiverCapturedStdout")
+    fun kotlinScriptOutputReceiverCapturedStdout(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val receiver = (TpipeNative.resolveHandle(handle, HandleKind.KOTLIN_SCRIPT_OUTPUT_RECEIVER)
+            ?: return -2).target as com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver
+        return copyStringOut(receiver.capturedStdout(), buffer, bufferSize)
+    }
+
     //============================================= PcpResponseParser (ABI-Modern) ============================
 
     /** Retain the original PCP response parser so C callers use JVM parsing/repair semantics. */
@@ -97367,4 +97664,191 @@ fun converseHistoryMessageBuilderBuildMultiTurnMessagesJson(
         },
     ).toString()
     return copyStringOut(json, buffer, bufferSize)
+}
+
+// =========================================================================
+// Main bdf5d6e8 ABI Catch-up (PumpStation multi-path attribution & internal
+// streaming toggle, MCP stdio PCP tool binding & supported versions)
+// =========================================================================
+
+@JvmName("pumpStationSetRecordMultiPathCallAttribution")
+fun pumpStationSetRecordMultiPathCallAttribution(handle: TpipeHandle, enabled: Int): Int
+{
+    if(TpipeAbiFeature.PIPELINE.not()) return -7
+    val station = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation
+        ?: return -2
+    station.setRecordMultiPathCallAttribution(enabled != 0)
+    return 0
+}
+
+@JvmName("pumpStationIsRecordMultiPathCallAttribution")
+fun pumpStationIsRecordMultiPathCallAttribution(handle: TpipeHandle): Int
+{
+    if(TpipeAbiFeature.PIPELINE.not()) return -7
+    val station = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation
+        ?: return -2
+    return if(station.isRecordMultiPathCallAttribution()) 1 else 0
+}
+
+@JvmName("pumpStationSetStreamInternalControlAgents")
+fun pumpStationSetStreamInternalControlAgents(handle: TpipeHandle, enabled: Int): Int
+{
+    if(TpipeAbiFeature.PIPELINE.not()) return -7
+    val station = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation
+        ?: return -2
+    station.setStreamInternalControlAgents(enabled != 0)
+    return 0
+}
+
+@JvmName("pumpStationIsStreamInternalControlAgents")
+fun pumpStationIsStreamInternalControlAgents(handle: TpipeHandle): Int
+{
+    if(TpipeAbiFeature.PIPELINE.not()) return -7
+    val station = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation
+        ?: return -2
+    return if(station.isStreamInternalControlAgents()) 1 else 0
+}
+
+/** Binds a stdio MCP client's discovered tools into an existing PCP context. */
+@JvmName("mcpStdioClientBindToolsToPcp")
+fun mcpStdioClientBindToolsToPcp(handle: TpipeHandle, pcpContextHandle: TpipeHandle): Int
+{
+    if(TpipeAbiFeature.PIPE.not()) return -7
+    val client = TpipeNative.resolveHandle(handle, HandleKind.MCP_STDIO_CLIENT)?.target ?: return -2
+    val context = TpipeNative.resolveHandle(pcpContextHandle, HandleKind.PCP_CONTEXT)?.target ?: return -2
+    return try {
+        runBlocking {
+            invokeProviderSuspendWithArgs(
+                client,
+                "bindToolsToPcp",
+                arrayOf<Class<*>>(com.TTT.PipeContextProtocol.PcpContext::class.java),
+                arrayOf<Any?>(context),
+            )
+        }
+
+        0
+    }
+
+    catch(t: Throwable)
+    {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+/** Binds a stdio MCP client's discovered tools into an existing PCP context with an optional namespace prefix. */
+@JvmName("mcpStdioClientBindToolsToPcpNamespaced")
+fun mcpStdioClientBindToolsToPcpNamespaced(
+    handle: TpipeHandle,
+    pcpContextHandle: TpipeHandle,
+    namespacePrefix: ByteArray?,
+    hasNamespacePrefix: Int,
+): Int
+{
+    if(TpipeAbiFeature.PIPE.not()) return -7
+    val client = TpipeNative.resolveHandle(handle, HandleKind.MCP_STDIO_CLIENT)?.target ?: return -2
+    val context = TpipeNative.resolveHandle(pcpContextHandle, HandleKind.PCP_CONTEXT)?.target ?: return -2
+    return try {
+        val prefix = mcpOptionalPrefix(namespacePrefix, hasNamespacePrefix)
+        if(prefix == null)
+        {
+            runBlocking {
+                invokeProviderSuspendWithArgs(
+                    client,
+                    "bindToolsToPcp",
+                    arrayOf<Class<*>>(com.TTT.PipeContextProtocol.PcpContext::class.java),
+                    arrayOf<Any?>(context),
+                )
+            }
+        }
+
+        else
+        {
+            runBlocking {
+                invokeProviderSuspendWithArgs(
+                    client,
+                    "bindToolsToPcp",
+                    arrayOf<Class<*>>(
+                        com.TTT.PipeContextProtocol.PcpContext::class.java,
+                        String::class.java,
+                    ),
+                    arrayOf<Any?>(context, prefix),
+                )
+            }
+        }
+
+        0
+    }
+
+    catch(t: Throwable)
+    {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+/** Creates a new PCP context populated with a stdio MCP client's discovered tools. */
+@JvmName("mcpStdioClientToPcpContext")
+fun mcpStdioClientToPcpContext(
+    handle: TpipeHandle,
+    namespacePrefix: ByteArray?,
+    hasNamespacePrefix: Int,
+): Long
+{
+    if(TpipeAbiFeature.PIPE.not()) return -7L
+    val client = TpipeNative.resolveHandle(handle, HandleKind.MCP_STDIO_CLIENT)?.target ?: return -2L
+    return try {
+        val prefix = mcpOptionalPrefix(namespacePrefix, hasNamespacePrefix)
+        val context = if(prefix == null)
+        {
+            runBlocking {
+                invokeProviderSuspendWithArgs(
+                    client,
+                    "bindToolsToPcp",
+                    arrayOf<Class<*>>(com.TTT.PipeContextProtocol.PcpContext::class.java),
+                    arrayOf<Any?>(com.TTT.PipeContextProtocol.PcpContext()),
+                )
+            }
+        }
+
+        else
+        {
+            runBlocking {
+                invokeProviderSuspendWithArgs(
+                    client,
+                    "toPcpContext",
+                    arrayOf<Class<*>>(String::class.java),
+                    arrayOf<Any?>(prefix),
+                )
+            }
+        } ?: return -1L
+        val contextHandle = HandleRegistry.allocate(HandleKind.PCP_CONTEXT, context)
+        if(contextHandle.isNull) -6L else contextHandle.raw
+    }
+
+    catch(t: Throwable)
+    {
+        TpipeNative.setLastError(t)
+        -1L
+    }
+}
+
+/** Returns `McpProtocolHandler.SUPPORTED_PROTOCOL_VERSIONS` as a JSON array of strings. */
+@JvmName("mcpProtocolHandlerGetSupportedProtocolVersionsJson")
+fun mcpProtocolHandlerGetSupportedProtocolVersionsJson(buffer: ByteArray?, bufferSize: IntArray): Int
+{
+    if(TpipeAbiFeature.PIPE.not()) return -7
+    return try {
+        val handlerClass = Class.forName("com.TTT.MCP.Bridge.McpProtocolHandler")
+        val companion = handlerClass.getField("Companion").get(null)
+        val versions = companion.javaClass.getMethod("getSUPPORTED_PROTOCOL_VERSIONS").invoke(companion) as List<*>
+        val json = JsonArray(versions.map { JsonPrimitive(it.toString()) }).toString()
+        copyStringOut(json, buffer, bufferSize)
+    }
+
+    catch(t: Throwable)
+    {
+        TpipeNative.setLastError(t)
+        -1
+    }
 }

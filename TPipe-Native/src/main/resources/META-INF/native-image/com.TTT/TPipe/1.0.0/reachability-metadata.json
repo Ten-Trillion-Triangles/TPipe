@@ -5991,6 +5991,41 @@
       "allDeclaredConstructors": true
     },
     {
+      "type": "com.TTT.MCP.Bridge.McpProtocolHandler$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Client.McpPcpToolBinder",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DispatchRepairStarted",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DispatchRepairStarted$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DispatchRepairStarted$$serializer",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "com.TTT.MCP.Server.McpBridgeHttpHost",
       "allDeclaredMethods": true,
       "allDeclaredFields": true,

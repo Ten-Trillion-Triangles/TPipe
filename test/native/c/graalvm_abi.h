@@ -10774,6 +10774,33 @@ int TPipe_ConverseHistoryMessageBuilder_mapRoleToWire(graal_isolatethread_t* thr
 int TPipe_ConverseHistoryMessageBuilder_hasStructuredHistory(graal_isolatethread_t* thread, tpipe_handle_t content_handle);
 int TPipe_ConverseHistoryMessageBuilder_buildMultiTurnMessagesJson(graal_isolatethread_t* thread, tpipe_handle_t history_handle, const char* current_user_prompt, int strict_alternation, char* buffer, int* buffer_size);
 
+/* =========================================================================
+ * Main bdf5d6e8 ABI Catch-up
+ * ========================================================================= */
+
+/* PumpStation multi-path attribution & internal control-agent streaming */
+int TPipe_PumpStation_setRecordMultiPathCallAttribution(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_PumpStation_isRecordMultiPathCallAttribution(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setStreamInternalControlAgents(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_PumpStation_isStreamInternalControlAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/* MCP stdio tool binding & supported protocol versions */
+int TPipe_MCP_stdioClient_bindToolsToPcp(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t pcp_context_handle);
+int TPipe_MCP_stdioClient_bindToolsToPcpNamespaced(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t pcp_context_handle, const char* namespace_prefix, int has_namespace_prefix);
+tpipe_handle_t TPipe_MCP_stdioClient_toPcpContext(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* namespace_prefix, int has_namespace_prefix);
+int TPipe_MCP_protocolHandler_getSupportedProtocolVersionsJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+
+/* PCP streaming execution & KotlinScriptOutputReceiver */
+int TPipe_PythonExecutor_executeStreamingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* request, tpipe_handle_t context_handle, uint64_t on_output_chunk_token, uint64_t on_process_started_token, char* buffer, int* buffer_size);
+int TPipe_JavaScriptExecutor_executeStreamingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* request, tpipe_handle_t context_handle, uint64_t on_output_chunk_token, uint64_t on_process_started_token, char* buffer, int* buffer_size);
+int TPipe_KotlinExecutor_executeStreamingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* request, tpipe_handle_t context_handle, uint64_t on_output_chunk_token, const char* extra_bindings_json, char* buffer, int* buffer_size);
+int TPipe_SubprocessOutputCapture_captureStreamingJson(graal_isolatethread_t* thread, tpipe_handle_t process_handle, int64_t timeout_ms, int max_in_memory_bytes, uint64_t on_output_chunk_token, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_KotlinScriptOutputReceiver_create(graal_isolatethread_t* thread, uint64_t on_output_chunk_token);
+int TPipe_KotlinScriptOutputReceiver_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_KotlinScriptOutputReceiver_print(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_KotlinScriptOutputReceiver_println(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text, int has_text);
+int TPipe_KotlinScriptOutputReceiver_capturedStdout(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

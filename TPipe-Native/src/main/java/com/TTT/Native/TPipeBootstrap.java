@@ -54384,4 +54384,200 @@ public final class TPipeBootstrap {
             return rc;
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    // =========================================================================
+    // Main bdf5d6e8 ABI Catch-up
+    // =========================================================================
+
+    @CEntryPoint(name = "TPipe_PumpStation_setRecordMultiPathCallAttribution", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setRecordMultiPathCallAttribution(IsolateThread thread, long handle, int enabled) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return com.TTT.Native.NativeBridgeKt.pumpStationSetRecordMultiPathCallAttribution(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), enabled); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_isRecordMultiPathCallAttribution", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_isRecordMultiPathCallAttribution(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return com.TTT.Native.NativeBridgeKt.pumpStationIsRecordMultiPathCallAttribution(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_setStreamInternalControlAgents", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setStreamInternalControlAgents(IsolateThread thread, long handle, int enabled) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return com.TTT.Native.NativeBridgeKt.pumpStationSetStreamInternalControlAgents(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), enabled); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_isStreamInternalControlAgents", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_isStreamInternalControlAgents(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return com.TTT.Native.NativeBridgeKt.pumpStationIsStreamInternalControlAgents(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_MCP_stdioClient_bindToolsToPcp", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_stdioClient_bindToolsToPcp(IsolateThread thread, long handle, long pcpContextHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return com.TTT.Native.NativeBridgeKt.mcpStdioClientBindToolsToPcp(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                com.TTT.Native.TpipeHandleJvm.fromRaw(pcpContextHandle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_MCP_stdioClient_bindToolsToPcpNamespaced", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_stdioClient_bindToolsToPcpNamespaced(IsolateThread thread, long handle, long pcpContextHandle, CCharPointer namespacePrefix, int hasNamespacePrefix) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return com.TTT.Native.NativeBridgeKt.mcpStdioClientBindToolsToPcpNamespaced(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                com.TTT.Native.TpipeHandleJvm.fromRaw(pcpContextHandle),
+                namespacePrefix.isNull() ? null : cCharToBytes(namespacePrefix),
+                hasNamespacePrefix); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_MCP_stdioClient_toPcpContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_stdioClient_toPcpContext(IsolateThread thread, long handle, CCharPointer namespacePrefix, int hasNamespacePrefix) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return com.TTT.Native.NativeBridgeKt.mcpStdioClientToPcpContext(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                namespacePrefix.isNull() ? null : cCharToBytes(namespacePrefix),
+                hasNamespacePrefix); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -1L; }
+    }
+
+    @CEntryPoint(name = "TPipe_MCP_protocolHandler_getSupportedProtocolVersionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_protocolHandler_getSupportedProtocolVersionsJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.mcpProtocolHandlerGetSupportedProtocolVersionsJson(outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PythonExecutor_executeStreamingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PythonExecutor_executeStreamingJson(IsolateThread thread, long handle, CCharPointer request, long contextHandle, long onOutputChunkToken, long onProcessStartedToken, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PCP) return ErrorCode.FEATURE_DISABLED;
+        if (request.isNull() || bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.pythonExecutorExecuteStreamingJson(
+                    TpipeHandleJvm.fromRaw(handle),
+                    utf8(request),
+                    TpipeHandleJvm.fromRaw(contextHandle),
+                    onOutputChunkToken,
+                    onProcessStartedToken,
+                    outBuf,
+                    sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_JavaScriptExecutor_executeStreamingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_JavaScriptExecutor_executeStreamingJson(IsolateThread thread, long handle, CCharPointer request, long contextHandle, long onOutputChunkToken, long onProcessStartedToken, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PCP) return ErrorCode.FEATURE_DISABLED;
+        if (request.isNull() || bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.javaScriptExecutorExecuteStreamingJson(
+                    TpipeHandleJvm.fromRaw(handle),
+                    utf8(request),
+                    TpipeHandleJvm.fromRaw(contextHandle),
+                    onOutputChunkToken,
+                    onProcessStartedToken,
+                    outBuf,
+                    sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_KotlinExecutor_executeStreamingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KotlinExecutor_executeStreamingJson(IsolateThread thread, long handle, CCharPointer request, long contextHandle, long onOutputChunkToken, CCharPointer extraBindingsJson, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PCP) return ErrorCode.FEATURE_DISABLED;
+        if (request.isNull() || bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.kotlinExecutorExecuteStreamingJson(
+                    TpipeHandleJvm.fromRaw(handle),
+                    utf8(request),
+                    TpipeHandleJvm.fromRaw(contextHandle),
+                    onOutputChunkToken,
+                    extraBindingsJson.isNull() ? null : cCharToBytes(extraBindingsJson),
+                    outBuf,
+                    sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_SubprocessOutputCapture_captureStreamingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_SubprocessOutputCapture_captureStreamingJson(IsolateThread thread, long processHandle, long timeoutMs, int maxInMemoryBytes, long onOutputChunkToken, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PCP) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.subprocessOutputCaptureCaptureStreamingJson(
+                    TpipeHandleJvm.fromRaw(processHandle),
+                    timeoutMs,
+                    maxInMemoryBytes,
+                    onOutputChunkToken,
+                    outBuf,
+                    sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_KotlinScriptOutputReceiver_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_KotlinScriptOutputReceiver_create(IsolateThread thread, long onOutputChunkToken) {
+        if (!TpipeAbiFeatures.PCP) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.kotlinScriptOutputReceiverCreate(onOutputChunkToken)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_KotlinScriptOutputReceiver_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KotlinScriptOutputReceiver_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PCP) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.kotlinScriptOutputReceiverRelease(TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_KotlinScriptOutputReceiver_print", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KotlinScriptOutputReceiver_print(IsolateThread thread, long handle, CCharPointer text) {
+        if (!TpipeAbiFeatures.PCP) return ErrorCode.FEATURE_DISABLED;
+        if (text.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { return NativeBridge.INSTANCE.kotlinScriptOutputReceiverPrint(TpipeHandleJvm.fromRaw(handle), cCharToBytes(text)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_KotlinScriptOutputReceiver_println", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KotlinScriptOutputReceiver_println(IsolateThread thread, long handle, CCharPointer text, int hasText) {
+        if (!TpipeAbiFeatures.PCP) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.kotlinScriptOutputReceiverPrintln(TpipeHandleJvm.fromRaw(handle), text.isNull() ? null : cCharToBytes(text), hasText); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_KotlinScriptOutputReceiver_capturedStdout", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KotlinScriptOutputReceiver_capturedStdout(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PCP) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.kotlinScriptOutputReceiverCapturedStdout(TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }

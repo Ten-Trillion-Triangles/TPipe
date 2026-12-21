@@ -415,4 +415,211 @@ class AbiDriftCatchupTest
             HandleRegistry.release(richH)
         }
     }
+
+    @Test
+    fun pumpStationAttributionAndInternalStreamingRoundTrip()
+    {
+        val ps = PumpStation()
+        val h = HandleRegistry.allocate(HandleKind.PUMP_STATION, ps)
+        try {
+            assertEquals(0, pumpStationIsRecordMultiPathCallAttribution(h))
+            assertEquals(0, pumpStationSetRecordMultiPathCallAttribution(h, 1))
+            assertEquals(1, pumpStationIsRecordMultiPathCallAttribution(h))
+            assertEquals(0, pumpStationSetRecordMultiPathCallAttribution(h, 0))
+            assertEquals(0, pumpStationIsRecordMultiPathCallAttribution(h))
+
+            assertEquals(1, pumpStationIsStreamInternalControlAgents(h))
+            assertEquals(0, pumpStationSetStreamInternalControlAgents(h, 0))
+            assertEquals(0, pumpStationIsStreamInternalControlAgents(h))
+            assertEquals(0, pumpStationSetStreamInternalControlAgents(h, 1))
+            assertEquals(1, pumpStationIsStreamInternalControlAgents(h))
+        }
+
+        finally {
+            HandleRegistry.release(h)
+        }
+    }
+
+    @Test
+    fun mcpProtocolVersionsAndStdioConfigNamespaceRoundTrip()
+    {
+        val versionsJson = readString { buf, sz ->
+            mcpProtocolHandlerGetSupportedProtocolVersionsJson(buf, sz)
+        }
+        assertTrue(versionsJson.startsWith("[") && versionsJson.endsWith("]"), versionsJson)
+        assertTrue(versionsJson.contains("2025-") || versionsJson.contains("2024-"), versionsJson)
+
+        val cfgRaw = mcpStdioClientConfigCreate(
+            """{"command":["echo","hi"],"namespacePrefix":"local__"}""".toByteArray(Charsets.UTF_8),
+        )
+        assertTrue(cfgRaw > 0L, "Expected valid McpStdioClientConfig handle, got $cfgRaw")
+        val cfgH = TpipeHandle.fromRaw(cfgRaw)
+        try {
+            val cfgJson = readString { buf, sz -> mcpStdioClientConfigToJson(cfgH, buf, sz) }
+            assertTrue(cfgJson.contains("\"namespacePrefix\":\"local__\""), cfgJson)
+        }
+
+        finally {
+            mcpStdioClientConfigRelease(cfgH)
+        }
+
+        val pcpCtxH = HandleRegistry.allocate(HandleKind.PCP_CONTEXT, com.TTT.PipeContextProtocol.PcpContext())
+        try {
+            assertEquals(-2, mcpStdioClientBindToolsToPcp(TpipeHandle.NULL, pcpCtxH))
+            assertEquals(-2, mcpStdioClientBindToolsToPcpNamespaced(TpipeHandle.NULL, pcpCtxH, "local__".toByteArray(), 1))
+            assertEquals(-2L, mcpStdioClientToPcpContext(TpipeHandle.NULL, "local__".toByteArray(), 1))
+        }
+
+        finally {
+            HandleRegistry.release(pcpCtxH)
+        }
+    }
+
+    @Suppress("unused")
+    private class StreamingUpcallTargets
+    {
+        val chunks = mutableListOf<Pair<String, String>>()
+        val startedProcessHandles = AtomicInteger(0)
+
+        fun onChunk(userData: Long, first: MemorySegment, firstLen: Long, second: MemorySegment, secondLen: Long)
+        {
+            val s1 = String(first.reinterpret(firstLen).toArray(java.lang.foreign.ValueLayout.JAVA_BYTE), Charsets.UTF_8)
+            val s2 = String(second.reinterpret(secondLen).toArray(java.lang.foreign.ValueLayout.JAVA_BYTE), Charsets.UTF_8)
+            synchronized(chunks) {
+                chunks.add(s1 to s2)
+            }
+        }
+
+        fun onProcessStarted(userData: Long, procHandle: Long)
+        {
+            if(procHandle != 0L)
+            {
+                startedProcessHandles.incrementAndGet()
+            }
+        }
+    }
+
+    @Test
+    fun pcpStreamingAndKotlinScriptOutputReceiverWorkLive()
+    {
+        val linker = Linker.nativeLinker()
+        val lookup = MethodHandles.lookup()
+        val target = StreamingUpcallTargets()
+        var chunkTok = 0L
+        var procTok = 0L
+        val invalidTok = 99998L
+
+        assertEquals(TpipeHandle.NULL, NativeBridge.kotlinScriptOutputReceiverCreate(invalidTok))
+
+        val pyExecH = NativeBridge.createPythonExecutor()
+        val jsExecH = NativeBridge.createJavaScriptExecutor()
+        val ktExecH = NativeBridge.createKotlinExecutor()
+        val ctxH = HandleRegistry.allocate(HandleKind.PCP_CONTEXT, com.TTT.PipeContextProtocol.PcpContext())
+        try {
+            val sz = IntArray(1)
+            val req = """{"transport":"Python","argumentsOrFunctionParams":["print('pcp_stream_ok')"]}""".toByteArray(Charsets.UTF_8)
+            assertEquals(-5, NativeBridge.pythonExecutorExecuteStreamingJson(pyExecH, req, ctxH, invalidTok, 0L, null, sz))
+            assertEquals(-5, NativeBridge.javaScriptExecutorExecuteStreamingJson(jsExecH, req, ctxH, invalidTok, 0L, null, sz))
+            assertEquals(-5, NativeBridge.kotlinExecutorExecuteStreamingJson(ktExecH, req, ctxH, invalidTok, null, null, sz))
+
+            Arena.ofConfined().use { arena ->
+                val chunkType = MethodType.methodType(
+                    Void.TYPE,
+                    Long::class.javaPrimitiveType,
+                    MemorySegment::class.java,
+                    Long::class.javaPrimitiveType,
+                    MemorySegment::class.java,
+                    Long::class.javaPrimitiveType,
+                )
+                val procType = MethodType.methodType(
+                    Void.TYPE,
+                    Long::class.javaPrimitiveType,
+                    Long::class.javaPrimitiveType,
+                )
+                val chunkStub = linker.upcallStub(
+                    lookup.bind(target, "onChunk", chunkType),
+                    NativeCallbackDispatcher.VOID_TWO_STRING_DESCRIPTOR,
+                    arena,
+                )
+                val procStub = linker.upcallStub(
+                    lookup.bind(target, "onProcessStarted", procType),
+                    NativeCallbackDispatcher.HANDLE_VOID_DESCRIPTOR,
+                    arena,
+                )
+                chunkTok = CallbackRegistry.register(CallbackRegistry.CallbackKind.VOID_TWO_STRING_CALLBACK, chunkStub.address(), 11L)
+                procTok = CallbackRegistry.register(CallbackRegistry.CallbackKind.HANDLE_VOID_CALLBACK, procStub.address(), 12L)
+                assertNotEquals(0L, chunkTok)
+                assertNotEquals(0L, procTok)
+
+                // KotlinScriptOutputReceiver
+                val recH = NativeBridge.kotlinScriptOutputReceiverCreate(chunkTok)
+                assertNotEquals(TpipeHandle.NULL, recH)
+                try {
+                    assertEquals(0, NativeBridge.kotlinScriptOutputReceiverPrint(recH, "hi".toByteArray(Charsets.UTF_8)))
+                    assertEquals(0, NativeBridge.kotlinScriptOutputReceiverPrintln(recH, "!".toByteArray(Charsets.UTF_8), 1))
+                    assertEquals(0, NativeBridge.kotlinScriptOutputReceiverPrintln(recH, null, 0))
+                    val captured = readString { buf, s -> NativeBridge.kotlinScriptOutputReceiverCapturedStdout(recH, buf, s) }
+                    assertEquals("hi!\n\n", captured)
+                }
+
+                finally {
+                    assertEquals(0, NativeBridge.kotlinScriptOutputReceiverRelease(recH))
+                }
+
+                synchronized(target.chunks) {
+                    assertTrue(target.chunks.any { it.first == "stdout" && it.second == "hi" }, target.chunks.toString())
+                    target.chunks.clear()
+                }
+
+                // SubprocessOutputCapture streaming (single-call buffer avoids re-running side-effecting capture)
+                val shProcH = NativeBridge.subprocessOutputCaptureStartProcessJson(
+                    """["/bin/sh","-c","printf out1; printf err1 >&2"]""".toByteArray(Charsets.UTF_8),
+                    "".toByteArray(Charsets.UTF_8),
+                )
+                assertNotEquals(TpipeHandle.NULL, shProcH)
+                try {
+                    val capBuf = ByteArray(8192)
+                    val capSz = intArrayOf(capBuf.size)
+                    assertEquals(0, NativeBridge.subprocessOutputCaptureCaptureStreamingJson(shProcH, 5000L, 4096, chunkTok, capBuf, capSz))
+                    val capJson = String(capBuf, 0, capBuf.indexOf(0).let { if(it < 0) capBuf.size else it }, Charsets.UTF_8)
+
+                    assertTrue(capJson.contains("\"timedOut\": false") || capJson.contains("\"timedOut\":false"), capJson)
+                    assertTrue(capJson.contains("out1"), capJson)
+                    assertTrue(capJson.contains("err1"), capJson)
+                }
+
+                finally {
+                    NativeBridge.subprocessOutputCaptureReleaseProcess(shProcH)
+                }
+
+                synchronized(target.chunks) {
+                    assertTrue(target.chunks.any { it.first == "stdout" && it.second.contains("out1") }, target.chunks.toString())
+                    assertTrue(target.chunks.any { it.first == "stderr" && it.second.contains("err1") }, target.chunks.toString())
+                    target.chunks.clear()
+                }
+
+                // PythonExecutor streaming + onProcessStarted (single-call buffer avoids double execution)
+                val pyBuf = ByteArray(8192)
+                val pySz = intArrayOf(pyBuf.size)
+                assertEquals(0, NativeBridge.pythonExecutorExecuteStreamingJson(pyExecH, req, ctxH, chunkTok, procTok, pyBuf, pySz))
+                val pyJson = String(pyBuf, 0, pyBuf.indexOf(0).let { if(it < 0) pyBuf.size else it }, Charsets.UTF_8)
+
+                assertTrue(pyJson.contains("\"success\": true") || pyJson.contains("\"success\":true"), pyJson)
+                assertTrue(pyJson.contains("pcp_stream_ok"), pyJson)
+                assertEquals(1, target.startedProcessHandles.get())
+                synchronized(target.chunks) {
+                    assertTrue(target.chunks.any { it.first == "stdout" && it.second.contains("pcp_stream_ok") }, target.chunks.toString())
+                }
+            }
+        }
+
+        finally {
+            if(chunkTok != 0L) CallbackRegistry.release(chunkTok)
+            if(procTok != 0L) CallbackRegistry.release(procTok)
+            NativeBridge.releasePythonExecutor(pyExecH)
+            NativeBridge.releaseJavaScriptExecutor(jsExecH)
+            NativeBridge.releaseKotlinExecutor(ktExecH)
+            HandleRegistry.release(ctxH)
+        }
+    }
 }

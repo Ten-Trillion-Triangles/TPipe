@@ -1412,4 +1412,7 @@ enum class HandleKind
 
     /** An `AutoCloseable` registration returned by `PumpStation.addEventObserver`; appended to preserve packed handle ordinals. */
     PUMP_STATION_EVENT_SUBSCRIPTION,
+
+    /** A [com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver] instance; appended to preserve packed handle ordinals. */
+    KOTLIN_SCRIPT_OUTPUT_RECEIVER,
 }
