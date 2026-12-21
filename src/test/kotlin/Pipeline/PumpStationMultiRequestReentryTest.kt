@@ -182,4 +182,80 @@ class PumpStationMultiRequestReentryTest
             collectorJob.cancel()
         }
     }
+
+
+    @Test
+    fun `reentry keeps originalInput anchored and preserves converseHistory prefix without prepending follow-up`() = runBlocking {
+        val dispatchHistories = mutableListOf<List<String>>()
+        val dispatchResponses = mutableListOf(
+            """{"paths":[{"pathName":"respond","pathSchema":"{\"message\":\"First reply\"}","pathSelectionRationale":"finish 1"}],"batchRationale":"r1"}""",
+            """{"paths":[{"pathName":"respond","pathSchema":"{\"message\":\"Second reply\"}","pathSelectionRationale":"finish 2"}],"batchRationale":"r2"}"""
+        )
+        val dispatchPipe = object : Pipe()
+        {
+            override suspend fun generateContent(content: MultimodalContent): MultimodalContent
+            {
+                dispatchHistories.add(content.context.converseHistory.history.map { "${it.role}:${it.content.text}" })
+                val next = if(dispatchResponses.isNotEmpty()) dispatchResponses.removeAt(0) else "{}"
+                return MultimodalContent(text = next)
+            }
+
+            override suspend fun generateText(promptInjector: String): String = ""
+
+            override fun truncateModuleContext(): Pipe = this
+        }
+
+        val judgePipe = SequenceScriptedPipe(
+            mutableListOf(
+                """{"isComplete": true, "shouldTerminate": false, "reason": "r1 complete"}""",
+                """{"isComplete": true, "shouldTerminate": false, "reason": "r2 complete"}"""
+            )
+        )
+
+        lateinit var stationRef: PumpStation
+        val station = pumpStation("reentry-prefix-${System.nanoTime()}") {
+            pathExecutionShape = PathExecutionShape.MultiPath
+            judgeRunMode = PumpStationJudgeRunMode.FlagTriggered
+            skipJudgeOnFirstTurn = false
+            maxHarnessTurns = 5
+            dispatchAgent = Pipeline().apply { add(dispatchPipe) }
+            judgeAgent = Pipeline().apply { add(judgePipe) }
+
+            path("respond") {
+                description = "Respond to user"
+                setExecutionFunction { content, _, _, _ ->
+                    stationRef.requestJudgeNextTurn()
+                    MultimodalContent(text = content.text ?: "ok")
+                }
+            }
+        }
+        stationRef = station
+
+        val session = station.openSession()
+        try
+        {
+            session.execute(MultimodalContent(text = "First request"))
+            session.execute(MultimodalContent(text = "Artifact feedback follow-up"))
+
+            assertEquals(2, dispatchHistories.size)
+            assertEquals("First request", station.taskState.originalInput?.text)
+            assertTrue(dispatchHistories[0].isNotEmpty() && dispatchHistories[1].isNotEmpty())
+            assertEquals(dispatchHistories[0][0], dispatchHistories[1][0])
+            for(i in dispatchHistories[0].indices)
+            {
+                assertEquals(dispatchHistories[0][i], dispatchHistories[1][i])
+            }
+
+            assertEquals(
+                1,
+                dispatchHistories[1].count { it.contains("Artifact feedback follow-up") }
+            )
+            assertTrue(dispatchHistories[1].last().contains("Artifact feedback follow-up"))
+        }
+
+        finally
+        {
+            session.close()
+        }
+    }
 }

@@ -3820,7 +3820,21 @@ internal suspend fun PumpStation.runPreInitPhase(content: MultimodalContent)
         rawTurnHistory.add(ConverseRole.user, content)
     }
 
-    taskState.originalInput = content
+    else if(turnHistory.history.isEmpty() && (content.text.isNotBlank() || content.binaryContent.isNotEmpty()))
+    {
+        // Anchor the initial request in turnHistory so follow-up reentries preserve index 0 for KV caching.
+        turnHistory.add(ConverseRole.user, content)
+        if(rawTurnHistory.history.isEmpty())
+        {
+            rawTurnHistory.add(ConverseRole.user, content)
+        }
+    }
+
+    if(taskState.originalInput == null || !isReentry)
+    {
+        taskState.originalInput = content
+    }
+
     taskState.latestContent = content
     collectGatewayRequests(content)
     taskState.status = PumpStationStatus.Running
