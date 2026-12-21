@@ -348,6 +348,7 @@ int main(void) {
     TPipe_UnregisterLambda(thread, ht_tok);
     TPipe_PumpStation_release(thread, ps);
     TPipe_shutdown(thread);
+    TPipe_finalize(thread);
     graal_tear_down_isolate(thread);
 
     printf("ABI drift catch-up C fixture: %d checks, %d failures\n", checks, failures);
