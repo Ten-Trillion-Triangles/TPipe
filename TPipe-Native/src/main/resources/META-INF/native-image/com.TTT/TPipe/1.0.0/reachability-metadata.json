@@ -1729,6 +1729,24 @@
       "allDeclaredConstructors": true
     },
     {
+      "type": "com.TTT.PipeContextProtocol.StdioExecutionMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioSession",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.SessionResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "com.TTT.PipeContextProtocol.TPipeContextOptions",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -5891,6 +5909,28 @@
     },
     {
       "type": "com.TTT.PipeContextProtocol.StdioContextOptions$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioSession$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioSession$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.SessionResponse$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.SessionResponse$Companion",
       "allDeclaredMethods": true,
       "allDeclaredConstructors": true
     },

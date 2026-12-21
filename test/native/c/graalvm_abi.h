@@ -191,6 +191,7 @@ extern "C" {
 #define TPIPE_STDIO_MODE_INTERACTIVE   1
 #define TPIPE_STDIO_MODE_CONNECT       2
 #define TPIPE_STDIO_MODE_BUFFER_REPLAY 3
+#define TPIPE_STDIO_MODE_CLOSE         4
 
 /* com.TTT.Enums.ContextWindowSettings (Cycle 40: fix) */
 #define TPIPE_CTX_WINDOW_TRUNCATE_TOP     0
@@ -2296,9 +2297,11 @@ int TPipe_CommandSecurityManager_validateCommandJson(graal_isolatethread_t* thre
 int TPipe_CommandSecurityManager_sanitizeArgumentsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* arguments, char* buffer, int* buffer_size);
 int TPipe_CommandSecurityManager_checkPathPermissionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* path, const char* permissions);
 int TPipe_CommandSecurityManager_detectCommandInjection(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* input);
+int TPipe_CommandSecurityManager_detectCommandInjectionWithPolicy(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* input, int allow_shell_input);
 int TPipe_CommandSecurityManager_validateSessionAccess(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* session_id, const char* user_id);
 int TPipe_CommandSecurityManager_validateBufferAccessJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer_id, const char* permissions);
 int TPipe_CommandSecurityManager_sanitizeSessionInput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* input, int max_length, char* buffer, int* buffer_size);
+int TPipe_CommandSecurityManager_sanitizeSessionInputWithOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* input, int max_length, int preserve_control_bytes, char* buffer, int* buffer_size);
 int TPipe_CommandSecurityManager_checkResourceLimitsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* session_id, char* buffer, int* buffer_size);
 int TPipe_CommandSecurityManager_getCommandsBySecurityLevelJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* max_security_level, char* buffer, int* buffer_size);
 
@@ -2356,6 +2359,10 @@ int TPipe_StdioSessionManager_sendInputJson(graal_isolatethread_t* thread, const
 int TPipe_StdioSessionManager_readOutput(graal_isolatethread_t* thread, const char* session_id, int64_t timeout_ms, char* buffer, int* buffer_size);
 int TPipe_StdioSessionManager_close(graal_isolatethread_t* thread, const char* session_id);
 int TPipe_StdioSessionManager_listActiveIdsJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_StdioSessionManager_createExJson(graal_isolatethread_t* thread, const char* command, const char* args, const char* owner_id, const char* working_directory, int merge_stderr, char* buffer, int* buffer_size);
+int TPipe_StdioSessionManager_sendInputExJson(graal_isolatethread_t* thread, const char* session_id, const char* input, int append_newline, char* buffer, int* buffer_size);
+int TPipe_StdioSessionManager_drainStderr(graal_isolatethread_t* thread, const char* session_id, char* buffer, int* buffer_size);
+int TPipe_StdioSessionManager_destroyProcessTree(graal_isolatethread_t* thread, tpipe_handle_t process_handle, int64_t grace_ms);
 
 /*============================================= ReturnValueHandler (ABI-Modern) ==========================*/
 tpipe_handle_t TPipe_ReturnValueHandler_create(graal_isolatethread_t* thread);
@@ -4042,6 +4049,14 @@ int TPipe_StdioContextOptions_getBufferPersistence(graal_isolatethread_t* thread
 int TPipe_StdioContextOptions_setBufferPersistence(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_StdioContextOptions_getMaxBufferSize(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_StdioContextOptions_setMaxBufferSize(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getMergeStderr(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setMergeStderr(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getAppendNewline(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setAppendNewline(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getRawInput(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setRawInput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getAllowShellInput(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setAllowShellInput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 tpipe_handle_t TPipe_TPipeContextOptions_create(graal_isolatethread_t* thread);
 tpipe_handle_t TPipe_TPipeContextOptions_createWithCinit(graal_isolatethread_t* thread, int cinit);

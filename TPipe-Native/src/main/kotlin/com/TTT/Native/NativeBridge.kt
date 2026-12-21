@@ -25714,6 +25714,24 @@ object NativeBridge
         }
     }
 
+    /** Detect command injection using an explicit shell-input policy flag. */
+    @JvmName("commandSecurityDetectCommandInjectionWithPolicy")
+    fun commandSecurityDetectCommandInjectionWithPolicy(handle: TpipeHandle, input: ByteArray, allowShellInput: Int): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val manager = (TpipeNative.resolveHandle(handle, HandleKind.COMMAND_SECURITY_MANAGER)
+            ?: return -2).target as com.TTT.PipeContextProtocol.CommandSecurityManager
+        return try {
+            if(manager.detectCommandInjection(input.toString(Charsets.UTF_8), allowShellInput != 0)) 1 else 0
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     /** Validate session ownership through the original session manager lookup. */
     @JvmName("commandSecurityValidateSessionAccess")
     fun commandSecurityValidateSessionAccess(handle: TpipeHandle, sessionId: ByteArray, userId: ByteArray): Int
@@ -25767,6 +25785,39 @@ object NativeBridge
         return try {
             copyStringOut(
                 manager.sanitizeSessionInput(input.toString(Charsets.UTF_8), maxLength),
+                buffer,
+                bufferSize,
+            )
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Sanitize interactive-session input with explicit control-byte preservation control. */
+    @JvmName("commandSecuritySanitizeSessionInputWithOptions")
+    fun commandSecuritySanitizeSessionInputWithOptions(
+        handle: TpipeHandle,
+        input: ByteArray,
+        maxLength: Int,
+        preserveControlBytes: Int,
+        buffer: ByteArray?,
+        bufferSize: IntArray,
+    ): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val manager = (TpipeNative.resolveHandle(handle, HandleKind.COMMAND_SECURITY_MANAGER)
+            ?: return -2).target as com.TTT.PipeContextProtocol.CommandSecurityManager
+        return try {
+            copyStringOut(
+                manager.sanitizeSessionInput(
+                    input.toString(Charsets.UTF_8),
+                    maxLength,
+                    preserveControlBytes != 0,
+                ),
                 buffer,
                 bufferSize,
             )
@@ -26823,6 +26874,113 @@ object NativeBridge
                 buffer,
                 bufferSize,
             )
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Create a persistent stdio session with explicit stderr-merging policy. */
+    @JvmName("stdioSessionCreateExJson")
+    fun stdioSessionCreateExJson(
+        command: ByteArray,
+        args: ByteArray,
+        ownerId: ByteArray,
+        workingDirectory: ByteArray,
+        mergeStderr: Int,
+        buffer: ByteArray?,
+        bufferSize: IntArray,
+    ): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val argValues = com.TTT.Util.deserialize<List<String>>(args.toString(Charsets.UTF_8)) ?: return -5
+            val session = runBlocking {
+                com.TTT.PipeContextProtocol.StdioSessionManager.createSession(
+                    command.toString(Charsets.UTF_8),
+                    argValues,
+                    ownerId.toString(Charsets.UTF_8),
+                    workingDirectory.toString(Charsets.UTF_8).takeIf { it.isNotEmpty() },
+                    mergeStderr != 0,
+                )
+            }
+
+            copyStringOut(com.TTT.Util.serialize(session, encodedefault = true), buffer, bufferSize)
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Send input to a persistent stdio session with explicit newline-append control. */
+    @JvmName("stdioSessionSendInputExJson")
+    fun stdioSessionSendInputExJson(
+        sessionId: ByteArray,
+        input: ByteArray,
+        appendNewline: Int,
+        buffer: ByteArray?,
+        bufferSize: IntArray,
+    ): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val response = runBlocking {
+                com.TTT.PipeContextProtocol.StdioSessionManager.sendInput(
+                    sessionId.toString(Charsets.UTF_8),
+                    input.toString(Charsets.UTF_8),
+                    appendNewline != 0,
+                )
+            }
+
+            copyStringOut(com.TTT.Util.serialize(response, encodedefault = true), buffer, bufferSize)
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Drain buffered stderr output captured for an active persistent stdio session. */
+    @JvmName("stdioSessionDrainStderr")
+    fun stdioSessionDrainStderr(
+        sessionId: ByteArray,
+        buffer: ByteArray?,
+        bufferSize: IntArray,
+    ): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val stderr = com.TTT.PipeContextProtocol.StdioSessionManager.drainStderr(
+                sessionId.toString(Charsets.UTF_8),
+            )
+            copyStringOut(stderr, buffer, bufferSize)
+        }
+
+        catch(t: Throwable)
+        {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Terminate a JVM-owned process handle and its descendant process tree without releasing the handle. */
+    @JvmName("stdioSessionDestroyProcessTree")
+    fun stdioSessionDestroyProcessTree(processHandle: TpipeHandle, graceMs: Long): Int
+    {
+        if(TpipeAbiFeature.PCP.not()) return -7
+        val processState = (TpipeNative.resolveHandle(processHandle, HandleKind.PCP_PROCESS)
+            ?: return -2).target as AbiProcessHandle
+        return try {
+            com.TTT.PipeContextProtocol.StdioSessionManager.destroyProcessTree(processState.process, graceMs)
+            0
         }
 
         catch(t: Throwable)
@@ -33251,6 +33409,10 @@ object NativeBridge
             "keepSessionAlive" to JsonPrimitive(value.keepSessionAlive),
             "bufferPersistence" to JsonPrimitive(value.bufferPersistence),
             "maxBufferSize" to JsonPrimitive(value.maxBufferSize),
+            "mergeStderr" to JsonPrimitive(value.mergeStderr),
+            "appendNewline" to JsonPrimitive(value.appendNewline),
+            "rawInput" to JsonPrimitive(value.rawInput),
+            "allowShellInput" to JsonPrimitive(value.allowShellInput),
             "cinit" to JsonPrimitive(cinit),
         )).toString()
         is com.TTT.PipeContextProtocol.TPipeContextOptions -> JsonObject(linkedMapOf(
@@ -33459,6 +33621,10 @@ object NativeBridge
             dst.keepSessionAlive = src.keepSessionAlive
             dst.bufferPersistence = src.bufferPersistence
             dst.maxBufferSize = src.maxBufferSize
+            dst.mergeStderr = src.mergeStderr
+            dst.appendNewline = src.appendNewline
+            dst.rawInput = src.rawInput
+            dst.allowShellInput = src.allowShellInput
         }
 
     /** Copy every mutable field of a PCP function option without reflection. */
@@ -44672,8 +44838,8 @@ object NativeBridge
     // exposes per-field accessors on the option types themselves.
     //
     // The 3 types:
-    //   - StdioContextOptions: 13 fields (5 strings, 3 nullable strings,
-    //     1 enum, 1 Long, 1 Int, 2 Booleans, 1 List<String>,
+    //   - StdioContextOptions: 17 fields (5 strings, 3 nullable strings,
+    //     1 enum, 1 Long, 1 Int, 6 Booleans, 1 List<String>,
     //     1 List<Permissions>, 1 Map<String, String>)
     //   - TPipeContextOptions: 3 fields (2 strings, 1 Map<String, ContextOptionParameter>)
     //   - HttpContextOptions: 13 fields (6 strings, 1 Boolean, 1 Int,
@@ -45817,6 +45983,22 @@ object NativeBridge
         optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "maxBufferSize", buffer, bufferSize)
     fun stdioOptsSetMaxBufferSize(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "maxBufferSize", value)
+    fun stdioOptsGetMergeStderr(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "mergeStderr", buffer, bufferSize)
+    fun stdioOptsSetMergeStderr(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "mergeStderr", value)
+    fun stdioOptsGetAppendNewline(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "appendNewline", buffer, bufferSize)
+    fun stdioOptsSetAppendNewline(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "appendNewline", value)
+    fun stdioOptsGetRawInput(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "rawInput", buffer, bufferSize)
+    fun stdioOptsSetRawInput(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "rawInput", value)
+    fun stdioOptsGetAllowShellInput(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "allowShellInput", buffer, bufferSize)
+    fun stdioOptsSetAllowShellInput(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "allowShellInput", value)
 
     // --- TPipeContextOptions ---
 

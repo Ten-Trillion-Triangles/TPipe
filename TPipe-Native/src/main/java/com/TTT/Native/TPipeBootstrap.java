@@ -8998,6 +8998,78 @@ public final class TPipeBootstrap {
             return NativeBridge.INSTANCE.stdioOptsSetMaxBufferSize(handle, s.getBytes(StandardCharsets.UTF_8));
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+    @CEntryPoint(name = "TPipe_StdioContextOptions_getMergeStderr", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioContextOptions_getMergeStderr(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize);
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.stdioOptsGetMergeStderr(handle, outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_StdioContextOptions_setMergeStderr", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioContextOptions_setMergeStderr(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.stdioOptsSetMergeStderr(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_StdioContextOptions_getAppendNewline", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioContextOptions_getAppendNewline(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize);
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.stdioOptsGetAppendNewline(handle, outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_StdioContextOptions_setAppendNewline", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioContextOptions_setAppendNewline(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.stdioOptsSetAppendNewline(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_StdioContextOptions_getRawInput", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioContextOptions_getRawInput(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize);
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.stdioOptsGetRawInput(handle, outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_StdioContextOptions_setRawInput", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioContextOptions_setRawInput(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.stdioOptsSetRawInput(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_StdioContextOptions_getAllowShellInput", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioContextOptions_getAllowShellInput(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize);
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.stdioOptsGetAllowShellInput(handle, outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_StdioContextOptions_setAllowShellInput", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioContextOptions_setAllowShellInput(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.stdioOptsSetAllowShellInput(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 
     @CEntryPoint(name = "TPipe_TPipeContextOptions_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_TPipeContextOptions_create(IsolateThread thread) {
@@ -26156,6 +26228,15 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    @CEntryPoint(name = "TPipe_CommandSecurityManager_detectCommandInjectionWithPolicy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CommandSecurityManager_detectCommandInjectionWithPolicy(
+            IsolateThread thread, long handle, CCharPointer input, int allowShellInput) {
+        try {
+            return NativeBridge.INSTANCE.commandSecurityDetectCommandInjectionWithPolicy(
+                    TpipeHandleJvm.fromRaw(handle), utf8(input), allowShellInput);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_CommandSecurityManager_validateSessionAccess", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_CommandSecurityManager_validateSessionAccess(
             IsolateThread thread, long handle, CCharPointer sessionId, CCharPointer userId) {
@@ -26183,6 +26264,21 @@ public final class TPipeBootstrap {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.commandSecuritySanitizeSessionInput(
                     TpipeHandleJvm.fromRaw(handle), utf8(input), maxLength, outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_CommandSecurityManager_sanitizeSessionInputWithOptions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CommandSecurityManager_sanitizeSessionInputWithOptions(
+            IsolateThread thread, long handle, CCharPointer input, int maxLength, int preserveControlBytes,
+            CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize);
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.commandSecuritySanitizeSessionInputWithOptions(
+                    TpipeHandleJvm.fromRaw(handle), utf8(input), maxLength, preserveControlBytes, outBuf, sizeArr);
             writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
             return rc;
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
@@ -26599,6 +26695,56 @@ public final class TPipeBootstrap {
             int rc = NativeBridge.INSTANCE.stdioSessionListActiveIdsJson(outBuf, sizeArr);
             writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
             return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_StdioSessionManager_createExJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioSessionManager_createExJson(
+            IsolateThread thread, CCharPointer command, CCharPointer args, CCharPointer ownerId,
+            CCharPointer workingDirectory, int mergeStderr, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize);
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.stdioSessionCreateExJson(
+                    utf8(command), utf8(args), utf8(ownerId), utf8(workingDirectory), mergeStderr, outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_StdioSessionManager_sendInputExJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioSessionManager_sendInputExJson(
+            IsolateThread thread, CCharPointer sessionId, CCharPointer input, int appendNewline,
+            CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize);
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.stdioSessionSendInputExJson(
+                    utf8(sessionId), utf8(input), appendNewline, outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_StdioSessionManager_drainStderr", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioSessionManager_drainStderr(
+            IsolateThread thread, CCharPointer sessionId, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize);
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.stdioSessionDrainStderr(utf8(sessionId), outBuf, sizeArr);
+            writeOutResult(rc, outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_StdioSessionManager_destroyProcessTree", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StdioSessionManager_destroyProcessTree(IsolateThread thread, long processHandle, long graceMs) {
+        try {
+            return NativeBridge.INSTANCE.stdioSessionDestroyProcessTree(TpipeHandleJvm.fromRaw(processHandle), graceMs);
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 

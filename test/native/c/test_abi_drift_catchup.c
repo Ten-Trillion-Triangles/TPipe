@@ -347,6 +347,134 @@ int main(void) {
     TPipe_UnregisterLambda(thread, shs_tok);
     TPipe_UnregisterLambda(thread, ht_tok);
     TPipe_PumpStation_release(thread, ps);
+
+    /* Cycle 3: StdioExecutionMode.CLOSE, StdioContextOptions new booleans + PcPRequest JSON round-trip */
+    check(TPIPE_STDIO_MODE_CLOSE == 4, "TPIPE_STDIO_MODE_CLOSE == 4");
+    tpipe_handle_t stdio_opts = TPipe_StdioContextOptions_create(thread);
+    tpipe_handle_t pcp_req = TPipe_PcpRequest_create(thread);
+    check(stdio_opts != 0 && pcp_req != 0, "StdioContextOptions and PcpRequest created");
+
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioContextOptions_getMergeStderr(thread, stdio_opts, buf, &sz) == TPIPE_OK && strcmp(buf, "false") == 0, "mergeStderr default false");
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioContextOptions_getAppendNewline(thread, stdio_opts, buf, &sz) == TPIPE_OK && strcmp(buf, "true") == 0, "appendNewline default true");
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioContextOptions_getRawInput(thread, stdio_opts, buf, &sz) == TPIPE_OK && strcmp(buf, "false") == 0, "rawInput default false");
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioContextOptions_getAllowShellInput(thread, stdio_opts, buf, &sz) == TPIPE_OK && strcmp(buf, "false") == 0, "allowShellInput default false");
+
+    check(TPipe_StdioContextOptions_setMergeStderr(thread, stdio_opts, "true") == TPIPE_OK, "setMergeStderr true");
+    check(TPipe_StdioContextOptions_setAppendNewline(thread, stdio_opts, "false") == TPIPE_OK, "setAppendNewline false");
+    check(TPipe_StdioContextOptions_setRawInput(thread, stdio_opts, "true") == TPIPE_OK, "setRawInput true");
+    check(TPipe_StdioContextOptions_setAllowShellInput(thread, stdio_opts, "true") == TPIPE_OK, "setAllowShellInput true");
+    check(TPipe_StdioContextOptions_setExecutionMode(thread, stdio_opts, "\"CLOSE\"") == TPIPE_OK, "setExecutionMode CLOSE");
+
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioContextOptions_getMergeStderr(thread, stdio_opts, buf, &sz) == TPIPE_OK && strcmp(buf, "true") == 0, "mergeStderr updated true");
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioContextOptions_getAppendNewline(thread, stdio_opts, buf, &sz) == TPIPE_OK && strcmp(buf, "false") == 0, "appendNewline updated false");
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioContextOptions_getRawInput(thread, stdio_opts, buf, &sz) == TPIPE_OK && strcmp(buf, "true") == 0, "rawInput updated true");
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioContextOptions_getAllowShellInput(thread, stdio_opts, buf, &sz) == TPIPE_OK && strcmp(buf, "true") == 0, "allowShellInput updated true");
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioContextOptions_getExecutionMode(thread, stdio_opts, buf, &sz) == TPIPE_OK && strcmp(buf, "\"CLOSE\"") == 0, "executionMode updated CLOSE");
+
+    check(TPipe_PcpRequest_setStdioContextOptions(thread, pcp_req,
+          "{\"executionMode\":\"CLOSE\",\"mergeStderr\":true,\"appendNewline\":false,\"rawInput\":true,\"allowShellInput\":true}") == TPIPE_OK,
+          "PcpRequest setStdioContextOptions Cycle 3");
+    sz = (int)sizeof(buf);
+    check(TPipe_PcpRequest_getStdioContextOptions(thread, pcp_req, buf, &sz) == TPIPE_OK &&
+          strstr(buf, "CLOSE") != NULL &&
+          (strstr(buf, "\"mergeStderr\":true") != NULL || strstr(buf, "\"mergeStderr\": true") != NULL) &&
+          (strstr(buf, "\"appendNewline\":false") != NULL || strstr(buf, "\"appendNewline\": false") != NULL) &&
+          (strstr(buf, "\"rawInput\":true") != NULL || strstr(buf, "\"rawInput\": true") != NULL) &&
+          (strstr(buf, "\"allowShellInput\":true") != NULL || strstr(buf, "\"allowShellInput\": true") != NULL),
+          "PcpRequest getStdioContextOptions preserves Cycle 3 fields in AOT");
+    TPipe_PcpRequest_release(thread, pcp_req);
+    TPipe_StdioContextOptions_release(thread, stdio_opts);
+
+    /* Cycle 3: CommandSecurityManager shell-input policy & control-byte sanitization */
+    tpipe_handle_t sec_mgr = TPipe_CommandSecurityManager_create(thread);
+    check(sec_mgr != 0, "CommandSecurityManager created");
+    check(TPipe_CommandSecurityManager_detectCommandInjectionWithPolicy(thread, sec_mgr, "echo hi | grep hi", 0) == 1,
+          "detectCommandInjectionWithPolicy rejects pipe when allowShellInput=0");
+    check(TPipe_CommandSecurityManager_detectCommandInjectionWithPolicy(thread, sec_mgr, "echo hi | grep hi", 1) == 0,
+          "detectCommandInjectionWithPolicy allows pipe when allowShellInput=1");
+    check(TPipe_CommandSecurityManager_detectCommandInjectionWithPolicy(thread, sec_mgr, "cat ../secret", 1) == 1,
+          "detectCommandInjectionWithPolicy rejects traversal even when allowShellInput=1");
+    check(TPipe_CommandSecurityManager_detectCommandInjectionWithPolicy(thread, 0, "echo hi", 1) == TPIPE_ERR_INVALID_HANDLE,
+          "detectCommandInjectionWithPolicy rejects invalid handle");
+
+    sz = (int)sizeof(buf);
+    check(TPipe_CommandSecurityManager_sanitizeSessionInputWithOptions(thread, sec_mgr, "\x03\x1b[Ahello", 64, 0, buf, &sz) == TPIPE_OK &&
+          strcmp(buf, "[Ahello") == 0, "sanitizeSessionInputWithOptions strips control bytes");
+    sz = (int)sizeof(buf);
+    check(TPipe_CommandSecurityManager_sanitizeSessionInputWithOptions(thread, sec_mgr, "\x03\x1b[Ahello", 64, 1, buf, &sz) == TPIPE_OK &&
+          strcmp(buf, "\x03\x1b[Ahello") == 0, "sanitizeSessionInputWithOptions preserves control bytes");
+    TPipe_CommandSecurityManager_release(thread, sec_mgr);
+
+    /* Cycle 3: StdioSessionManager createExJson, sendInputExJson, drainStderr, destroyProcessTree */
+    char session_id[128] = {0};
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioSessionManager_createExJson(
+          thread,
+          "/bin/sh",
+          "[\"-c\",\"while IFS= read -r line; do echo OUT:$line; echo ERR:$line >&2; done\"]",
+          "cycle3-c-owner",
+          "",
+          0,
+          buf,
+          &sz) == TPIPE_OK, "StdioSessionManager_createExJson mergeStderr=0");
+    {
+        const char* p = strstr(buf, "\"sessionId\"");
+        if (p != NULL) {
+            p = strchr(p, ':');
+            if (p != NULL) {
+                p = strchr(p, '"');
+                if (p != NULL) {
+                    p++;
+                    const char* end = strchr(p, '"');
+                    if (end != NULL && (size_t)(end - p) < sizeof(session_id)) {
+                        memcpy(session_id, p, (size_t)(end - p));
+                        session_id[end - p] = '\0';
+                    }
+                }
+            }
+        }
+    }
+    check(session_id[0] != '\0', "extracted Cycle 3 stdio sessionId");
+    if (session_id[0] != '\0') {
+        sz = (int)sizeof(buf);
+        check(TPipe_StdioSessionManager_sendInputExJson(thread, session_id, "alpha", 0, buf, &sz) == TPIPE_OK &&
+              (strstr(buf, "\"isCommunicationError\": false") != NULL || strstr(buf, "\"isCommunicationError\":false") != NULL),
+              "sendInputExJson appendNewline=0");
+        sz = (int)sizeof(buf);
+        check(TPipe_StdioSessionManager_sendInputExJson(thread, session_id, "beta", 1, buf, &sz) == TPIPE_OK &&
+              strstr(buf, "OUT:alphabeta") != NULL &&
+              strstr(buf, "ERR:alphabeta") != NULL &&
+              (strstr(buf, "\"isCommunicationError\": false") != NULL || strstr(buf, "\"isCommunicationError\":false") != NULL),
+              "sendInputExJson appendNewline=1 captures stdout+stderr");
+        sz = (int)sizeof(buf);
+        check(TPipe_StdioSessionManager_drainStderr(thread, session_id, buf, &sz) == TPIPE_OK && buf[0] == '\0',
+              "StdioSessionManager_drainStderr returns empty after sendInput");
+        check(TPipe_StdioSessionManager_close(thread, session_id) == 1, "StdioSessionManager_close Cycle 3");
+    }
+
+    sz = (int)sizeof(buf);
+    check(TPipe_StdioSessionManager_sendInputExJson(thread, "nonexistent-cycle3-c-session", "ping", 1, buf, &sz) == TPIPE_OK &&
+          (strstr(buf, "\"isCommunicationError\": true") != NULL || strstr(buf, "\"isCommunicationError\":true") != NULL),
+          "sendInputExJson missing session sets isCommunicationError=true");
+
+    check(TPipe_StdioSessionManager_destroyProcessTree(thread, 0, 200) == TPIPE_ERR_INVALID_HANDLE,
+          "destroyProcessTree rejects invalid handle");
+    tpipe_handle_t tree_proc = TPipe_SubprocessOutputCapture_startProcessJson(
+        thread, "[\"/bin/sh\",\"-c\",\"sleep 30 & wait\"]", "");
+    check(tree_proc != 0, "startProcessJson for destroyProcessTree");
+    check(TPipe_StdioSessionManager_destroyProcessTree(thread, tree_proc, 200) == TPIPE_OK,
+          "StdioSessionManager_destroyProcessTree");
+    TPipe_SubprocessOutputCapture_releaseProcess(thread, tree_proc);
+
     TPipe_shutdown(thread);
     TPipe_finalize(thread);
     graal_tear_down_isolate(thread);

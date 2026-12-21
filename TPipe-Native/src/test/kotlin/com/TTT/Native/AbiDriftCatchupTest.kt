@@ -622,4 +622,182 @@ class AbiDriftCatchupTest
             HandleRegistry.release(ctxH)
         }
     }
+
+    @Test
+    fun stdioContextOptionsCycle3FieldsAndRoundTrip()
+    {
+        val optRaw = NativeBridge.createStdioContextOptions()
+        assertTrue(optRaw > 0L, "Expected valid StdioContextOptions handle, got $optRaw")
+        val reqRaw = NativeBridge.createPcpRequest()
+        assertTrue(reqRaw > 0L, "Expected valid PcPRequest handle, got $reqRaw")
+        try {
+            assertEquals("false", readString { b, s -> NativeBridge.stdioOptsGetMergeStderr(optRaw, b, s) })
+            assertEquals("true", readString { b, s -> NativeBridge.stdioOptsGetAppendNewline(optRaw, b, s) })
+            assertEquals("false", readString { b, s -> NativeBridge.stdioOptsGetRawInput(optRaw, b, s) })
+            assertEquals("false", readString { b, s -> NativeBridge.stdioOptsGetAllowShellInput(optRaw, b, s) })
+
+            assertEquals(0, NativeBridge.stdioOptsSetMergeStderr(optRaw, "true".toByteArray(Charsets.UTF_8)))
+            assertEquals(0, NativeBridge.stdioOptsSetAppendNewline(optRaw, "false".toByteArray(Charsets.UTF_8)))
+            assertEquals(0, NativeBridge.stdioOptsSetRawInput(optRaw, "true".toByteArray(Charsets.UTF_8)))
+            assertEquals(0, NativeBridge.stdioOptsSetAllowShellInput(optRaw, "true".toByteArray(Charsets.UTF_8)))
+            assertEquals(0, NativeBridge.stdioOptsSetExecutionMode(optRaw, "\"CLOSE\"".toByteArray(Charsets.UTF_8)))
+
+            assertEquals("true", readString { b, s -> NativeBridge.stdioOptsGetMergeStderr(optRaw, b, s) })
+            assertEquals("false", readString { b, s -> NativeBridge.stdioOptsGetAppendNewline(optRaw, b, s) })
+            assertEquals("true", readString { b, s -> NativeBridge.stdioOptsGetRawInput(optRaw, b, s) })
+            assertEquals("true", readString { b, s -> NativeBridge.stdioOptsGetAllowShellInput(optRaw, b, s) })
+            assertEquals("\"CLOSE\"", readString { b, s -> NativeBridge.stdioOptsGetExecutionMode(optRaw, b, s) })
+
+            // Round-trip through PcPRequest JSON to verify manualPcpOptionJson / manualStdioContextOptionsCopy do not drop fields
+            val reqJsonIn = """{"executionMode":"CLOSE","mergeStderr":true,"appendNewline":false,"rawInput":true,"allowShellInput":true}"""
+            assertEquals(0, NativeBridge.pcpReqSetStdioContextOptions(reqRaw, reqJsonIn.toByteArray(Charsets.UTF_8)))
+            val reqJsonOut = readString { b, s -> NativeBridge.pcpReqGetStdioContextOptions(reqRaw, b, s) }
+            assertTrue(reqJsonOut.contains("\"executionMode\":\"CLOSE\"") || reqJsonOut.contains("\"executionMode\": \"CLOSE\""), reqJsonOut)
+            assertTrue(reqJsonOut.contains("\"mergeStderr\":true") || reqJsonOut.contains("\"mergeStderr\": true"), reqJsonOut)
+            assertTrue(reqJsonOut.contains("\"appendNewline\":false") || reqJsonOut.contains("\"appendNewline\": false"), reqJsonOut)
+            assertTrue(reqJsonOut.contains("\"rawInput\":true") || reqJsonOut.contains("\"rawInput\": true"), reqJsonOut)
+            assertTrue(reqJsonOut.contains("\"allowShellInput\":true") || reqJsonOut.contains("\"allowShellInput\": true"), reqJsonOut)
+        }
+
+        finally {
+            NativeBridge.releasePcpRequest(reqRaw)
+            NativeBridge.releaseStdioContextOptions(optRaw)
+        }
+    }
+
+    @Test
+    fun commandSecurityCycle3PolicyAndSanitization()
+    {
+        val mgrH = NativeBridge.createCommandSecurityManager()
+        assertNotEquals(TpipeHandle.NULL, mgrH)
+        try {
+            val shellInput = "echo hi | grep hi".toByteArray(Charsets.UTF_8)
+            assertEquals(1, NativeBridge.commandSecurityDetectCommandInjectionWithPolicy(mgrH, shellInput, 0))
+            assertEquals(0, NativeBridge.commandSecurityDetectCommandInjectionWithPolicy(mgrH, shellInput, 1))
+            val traversalInput = "cat ../secret".toByteArray(Charsets.UTF_8)
+            assertEquals(1, NativeBridge.commandSecurityDetectCommandInjectionWithPolicy(mgrH, traversalInput, 1))
+            assertEquals(-2, NativeBridge.commandSecurityDetectCommandInjectionWithPolicy(TpipeHandle.NULL, shellInput, 1))
+
+            val ctrlInput = "\u0003\u001b[Ahello".toByteArray(Charsets.UTF_8)
+            val stripped = readString { b, s ->
+                NativeBridge.commandSecuritySanitizeSessionInputWithOptions(mgrH, ctrlInput, 64, 0, b, s)
+            }
+            val preserved = readString { b, s ->
+                NativeBridge.commandSecuritySanitizeSessionInputWithOptions(mgrH, ctrlInput, 64, 1, b, s)
+            }
+            assertEquals("[Ahello", stripped)
+            assertEquals("\u0003\u001b[Ahello", preserved)
+            assertEquals(-2, NativeBridge.commandSecuritySanitizeSessionInputWithOptions(TpipeHandle.NULL, ctrlInput, 64, 1, null, IntArray(1)))
+        }
+
+        finally {
+            NativeBridge.releaseCommandSecurityManager(mgrH)
+        }
+    }
+
+    @Test
+    fun stdioSessionManagerCycle3LifecycleAndTeardown()
+    {
+        fun extractSessionId(json: String): String
+        {
+            val match = Regex("\"sessionId\"\\s*:\\s*\"([^\"]+)\"").find(json)
+            return match?.groupValues?.get(1) ?: error("No sessionId in JSON: $json")
+        }
+
+        // Single-call buffer helper to avoid double-executing side-effecting stdio calls
+        fun callSingle(block: (ByteArray, IntArray) -> Int): String
+        {
+            val buf = ByteArray(8192)
+            val sz = intArrayOf(buf.size)
+            assertEquals(0, block(buf, sz))
+            val nul = buf.indexOf(0)
+            return String(buf, 0, if(nul < 0) sz[0] else nul, Charsets.UTF_8)
+        }
+
+        // Separate stderr (mergeStderr = 0)
+        val sepJson = callSingle { buf, sz ->
+            NativeBridge.stdioSessionCreateExJson(
+                "/bin/sh".toByteArray(Charsets.UTF_8),
+                """["-c","while IFS= read -r line; do echo OUT:${'$'}line; echo ERR:${'$'}line >&2; done"]""".toByteArray(Charsets.UTF_8),
+                "cycle3-owner".toByteArray(Charsets.UTF_8),
+                "".toByteArray(Charsets.UTF_8),
+                0,
+                buf,
+                sz,
+            )
+        }
+        val sepId = extractSessionId(sepJson)
+        try {
+            val send1 = callSingle { buf, sz ->
+                NativeBridge.stdioSessionSendInputExJson(sepId.toByteArray(Charsets.UTF_8), "alpha".toByteArray(Charsets.UTF_8), 0, buf, sz)
+            }
+            assertTrue(send1.contains("\"isCommunicationError\": false") || send1.contains("\"isCommunicationError\":false"), send1)
+            val send2 = callSingle { buf, sz ->
+                NativeBridge.stdioSessionSendInputExJson(sepId.toByteArray(Charsets.UTF_8), "beta".toByteArray(Charsets.UTF_8), 1, buf, sz)
+            }
+            assertTrue(send2.contains("OUT:alphabeta"), send2)
+            assertTrue(send2.contains("ERR:alphabeta"), send2)
+            assertTrue(send2.contains("\"isCommunicationError\": false") || send2.contains("\"isCommunicationError\":false"), send2)
+
+            // Drain stderr returns empty (already drained by sendInput)
+            val drained = callSingle { buf, sz ->
+                NativeBridge.stdioSessionDrainStderr(sepId.toByteArray(Charsets.UTF_8), buf, sz)
+            }
+            assertEquals("", drained)
+        }
+
+        finally {
+            NativeBridge.stdioSessionClose(sepId.toByteArray(Charsets.UTF_8))
+        }
+
+        // Merged stderr (mergeStderr = 1)
+        val mergedJson = callSingle { buf, sz ->
+            NativeBridge.stdioSessionCreateExJson(
+                "/bin/sh".toByteArray(Charsets.UTF_8),
+                """["-c","while IFS= read -r line; do echo OUT:${'$'}line; echo ERR:${'$'}line >&2; done"]""".toByteArray(Charsets.UTF_8),
+                "cycle3-owner".toByteArray(Charsets.UTF_8),
+                "".toByteArray(Charsets.UTF_8),
+                1,
+                buf,
+                sz,
+            )
+        }
+        val mergedId = extractSessionId(mergedJson)
+        try {
+            val mergedResp = callSingle { buf, sz ->
+                NativeBridge.stdioSessionSendInputExJson(mergedId.toByteArray(Charsets.UTF_8), "gamma".toByteArray(Charsets.UTF_8), 1, buf, sz)
+            }
+            assertTrue(mergedResp.contains("OUT:gamma"), mergedResp)
+            assertTrue(mergedResp.contains("ERR:gamma"), mergedResp)
+            val mergedErr = callSingle { buf, sz ->
+                NativeBridge.stdioSessionDrainStderr(mergedId.toByteArray(Charsets.UTF_8), buf, sz)
+            }
+            assertEquals("", mergedErr)
+        }
+
+        finally {
+            NativeBridge.stdioSessionClose(mergedId.toByteArray(Charsets.UTF_8))
+        }
+
+        // Non-existent session reports isCommunicationError = true
+        val missingResp = callSingle { buf, sz ->
+            NativeBridge.stdioSessionSendInputExJson("nonexistent-cycle3-session".toByteArray(Charsets.UTF_8), "ping".toByteArray(Charsets.UTF_8), 1, buf, sz)
+        }
+        assertTrue(missingResp.contains("\"isCommunicationError\": true") || missingResp.contains("\"isCommunicationError\":true"), missingResp)
+
+        // destroyProcessTree on real spawned process handle + invalid handle
+        assertEquals(-2, NativeBridge.stdioSessionDestroyProcessTree(TpipeHandle.NULL, 200L))
+        val procH = NativeBridge.subprocessOutputCaptureStartProcessJson(
+            """["/bin/sh","-c","sleep 30 & wait"]""".toByteArray(Charsets.UTF_8),
+            "".toByteArray(Charsets.UTF_8),
+        )
+        assertNotEquals(TpipeHandle.NULL, procH)
+        try {
+            assertEquals(0, NativeBridge.stdioSessionDestroyProcessTree(procH, 200L))
+        }
+
+        finally {
+            NativeBridge.subprocessOutputCaptureReleaseProcess(procH)
+        }
+    }
 }
