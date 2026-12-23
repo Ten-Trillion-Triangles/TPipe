@@ -82,11 +82,34 @@ inline fun <reified T> serialize(obj: T, encodedefault : Boolean = false): Strin
 
 /**
  * Serializes a converse history using the compact form so default-valued history fields do not leak into prompt
- * payloads or traces.
+ * payloads or traces. Any `binaryContent` attachments are stripped on a shallow non-mutating copy so raw binary
+ * or base64 payloads never enter text-serialized conversation history prompts.
  */
 fun serializeConverseHistory(history: ConverseHistory): String
 {
-    return serialize(history, encodedefault = false)
+    val hasBinary = history.history.any { it.content.binaryContent.isNotEmpty() }
+    if(!hasBinary)
+    {
+        return serialize(history, encodedefault = false)
+    }
+
+    val sanitized = ConverseHistory(
+        history = history.history.map { entry ->
+            if(entry.content.binaryContent.isEmpty())
+            {
+                entry
+            }
+
+            else
+            {
+                val strippedContent = entry.content.copy(binaryContent = mutableListOf()).apply {
+                    interuptPipeline = entry.content.interuptPipeline
+                }
+                entry.copy(content = strippedContent)
+            }
+        }.toMutableList()
+    )
+    return serialize(sanitized, encodedefault = false)
 }
 
 
@@ -205,10 +228,12 @@ private fun <T> repairWithSerializer(
         decodeEnumsCaseInsensitive = true
         this.serializersModule = serializersModule
     }
-    // Preserve the JVM helper's control flow: it evaluates the repaired decode,
-    // then returns the aggressive-extraction result rather than the local result.
-    try { json.decodeFromString(serializer, repaired) }
-    catch(_: Exception) { }
+    val result = try { json.decodeFromString(serializer, repaired) }
+    catch(_: Exception) { null }
+    if(result != null)
+    {
+        return result
+    }
 
     return aggressiveExtractionWithSerializer(serializer, kClass, malformedJson, serializersModule)
 }
@@ -455,129 +480,7 @@ internal fun <T> serializeWithSerializer(
  * Applies multiple repair strategies to fix malformed JSON from AI models.
  * Handles missing quotes, trailing commas, HTML entities, and structural issues.
  */
-fun repairJsonString(input: String): String
-{
-    var repaired = input.trim()
-    
-    // Decode HTML entities and common escape sequences
-    repaired = repaired
-        .replace("&quot;", "\"")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&#39;", "'")
-        .replace("\\n", "\n")
-        .replace("\\t", "\t")
-        .replace("\\r", "\r")
-    
-    // Extract JSON boundaries with proper bracket matching
-    val jsonBounds = findJsonBounds(repaired)
-    if(jsonBounds != null)
-    {
-        repaired = repaired.substring(jsonBounds.first, jsonBounds.second + 1)
-    }
-    
-    // Fix structural issues
-    repaired = repaired
-        .replace(Regex(",+\\s*([}\\]])"), "$1") // Remove trailing commas
-        .replace(Regex(",+"), ",") // Fix multiple commas
-        .replace(Regex(":\\s*,"), ": null,") // Fix empty values
-        .replace(Regex(":\\s*([}\\]])"), ": null$1") // Fix missing values at end
-    
-    // Fix unquoted keys - more comprehensive pattern
-    repaired = Regex("([{,]\\s*)([a-zA-Z_][\\w\\s-]*?)\\s*:").replace(repaired) { match ->
-        val key = match.groupValues[2].trim()
-        "${match.groupValues[1]}\"$key\":"
-    }
-    
-    // Fix unquoted string values - handle more cases
-    repaired = fixUnquotedValues(repaired)
-    
-    // Fix incomplete structures
-    repaired = completeStructure(repaired)
-    
-    return repaired
-}
-
-private fun findJsonBounds(input: String): Pair<Int, Int>?
-{
-    val start = input.indexOfFirst { it == '{' || it == '[' }
-    if(start == -1) return null
-    
-    val openChar = input[start]
-    val closeChar = if(openChar == '{') '}' else ']'
-    var depth = 0
-    var inString = false
-    var escaped = false
-    
-    for(i in start until input.length)
-    {
-        val char = input[i]
-        when {
-            escaped -> escaped = false
-            char == '\\' -> escaped = true
-            char == '"' && !escaped -> inString = !inString
-            !inString && char == openChar -> depth++
-            !inString && char == closeChar -> {
-                depth--
-                if(depth == 0) return Pair(start, i)
-            }
-        }
-    }
-    
-    // If unclosed, find reasonable end point
-    val lastBrace = input.lastIndexOf(closeChar)
-    return if(lastBrace > start) Pair(start, lastBrace) else null
-}
-
-private fun fixUnquotedValues(input: String): String
-{
-    var result = input
-    
-    // Pattern to match unquoted values after colons
-    val valuePattern = Regex("(:\\s*)(?![\"{\\[\\]\\-\\d]|true|false|null)([^,}\\]\"\\n]+?)(?=[,}\\]\\n])")
-    
-    result = valuePattern.replace(result) { match ->
-        val prefix = match.groupValues[1]
-        val value = match.groupValues[2].trim()
-        
-        // Don't quote if it's clearly a number, boolean, or null
-        if(value.matches(Regex("\\-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?|true|false|null")))
-        {
-            match.value
-        }
-        else
-        {
-            "$prefix\"$value\""
-        }
-    }
-    
-    return result
-}
-
-private fun completeStructure(input: String): String
-{
-    var result = input.trim()
-    
-    // Count opening vs closing brackets
-    val openBraces = result.count { it == '{' }
-    val closeBraces = result.count { it == '}' }
-    val openBrackets = result.count { it == '[' }
-    val closeBrackets = result.count { it == ']' }
-    
-    // Add missing closing braces/brackets
-    repeat(openBraces - closeBraces) { result += "}" }
-    repeat(openBrackets - closeBrackets) { result += "]" }
-    
-    // Handle truncated strings
-    val quoteCount = result.count { it == '"' }
-    if(quoteCount % 2 != 0)
-    {
-        result += "\""
-    }
-    
-    return result
-}
+fun repairJsonString(input: String): String = repairJsonStructural(input)
 
 
 /**
@@ -614,12 +517,13 @@ inline fun <reified T> repairAndDeserialize(malformedJson: String): T?
         null
     }
 
-    val agressiveResult  = aggressiveExtraction<T>(malformedJson)
+    if(result != null)
+    {
+        return result
+    }
 
-
-    
     // If repair failed, try aggressive extraction
-    return agressiveResult as? T?
+    return aggressiveExtraction<T>(malformedJson)
 }
 
 /**

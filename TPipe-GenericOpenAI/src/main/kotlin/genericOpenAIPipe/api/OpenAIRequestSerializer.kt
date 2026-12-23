@@ -101,15 +101,16 @@ private fun ReasoningConfig.toChatCompletionsEffort(): String? = when
 fun fromGenericOpenAI(request: GenericOpenAIChatRequest): AnthropicMessagesRequest
 {
     val systemMessages = request.messages.filter { it.role == "system" }
-    val systemMessage = systemMessages.joinToString("\n") { (it.content as? genericOpenAIPipe.env.MessageContent.TextContent)?.text ?: "" }
+    val systemMessage = systemMessages.firstOrNull()
+        ?.let { extractAnthropicTextContent(it.content) }
+        ?.takeIf { it.isNotBlank() }
     val nonSystemMessages = request.messages.filter { it.role != "system" }
 
     val anthropicMessages = nonSystemMessages.mapNotNull { msg ->
-        val textContent = (msg.content as? genericOpenAIPipe.env.MessageContent.TextContent)?.text ?: return@mapNotNull null
         when(msg.role)
         {
-            "user" -> AnthropicMessage(role = "user", content = listOf(AnthropicContentBlock.TextBlock(text = textContent)))
-            "assistant" -> AnthropicMessage(role = "assistant", content = listOf(AnthropicContentBlock.TextBlock(text = textContent)))
+            "user" -> AnthropicMessage(role = "user", content = extractAnthropicContentBlocks(msg.content))
+            "assistant" -> AnthropicMessage(role = "assistant", content = extractAnthropicContentBlocks(msg.content))
             else -> null
         }
     }.toMutableList()
@@ -137,6 +138,7 @@ fun fromGenericOpenAI(request: GenericOpenAIChatRequest): AnthropicMessagesReque
                 {
                     is AnthropicContentBlock.TextBlock -> block.copy(cacheControl = msgCacheControl)
                     is AnthropicContentBlock.ImageBlock -> block.copy(cacheControl = msgCacheControl)
+                    is AnthropicContentBlock.DocumentBlock -> block.copy(cacheControl = msgCacheControl)
                 }
                 anthropicMessages[bpIndex] = msg.copy(content = updatedBlocks)
             }
@@ -150,11 +152,11 @@ fun fromGenericOpenAI(request: GenericOpenAIChatRequest): AnthropicMessagesReque
     val (systemStr, systemBlocks) = if(request.cacheControl != null)
     {
         val blocks = systemMessages.mapNotNull { msg ->
-            val text = (msg.content as? genericOpenAIPipe.env.MessageContent.TextContent)?.text ?: return@mapNotNull null
+            val text = extractAnthropicTextContent(msg.content) ?: return@mapNotNull null
             AnthropicSystemBlock(text = text)
         }.toMutableList()
 
-        if(blocks.isEmpty() && systemMessage.isNotEmpty())
+        if(blocks.isEmpty() && systemMessage != null)
         {
             blocks.add(AnthropicSystemBlock(text = systemMessage))
         }
@@ -177,7 +179,7 @@ fun fromGenericOpenAI(request: GenericOpenAIChatRequest): AnthropicMessagesReque
     }
     else
     {
-        systemMessage.takeIf { it.isNotEmpty() } to null
+        systemMessage to null
     }
 
     val maxTokens = request.maxTokens ?: request.maxCompletionTokens ?: 4096

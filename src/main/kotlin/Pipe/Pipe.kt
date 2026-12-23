@@ -1842,6 +1842,26 @@ abstract class Pipe : P2PInterface, ProviderInterface
     protected var supportsNativeJson = true
 
     /**
+     * When true, [applySystemPrompt] preserves [supportsNativeJson] during PumpStation
+     * dispatch schema injection instead of forcing it to `false` (opt-in so existing
+     * provider pipes do not unexpectedly flip wire `response_format` on).
+     */
+    var preserveNativeJsonOnPumpStationDispatch: Boolean = false
+
+    /**
+     * Configures whether [applySystemPrompt] preserves [supportsNativeJson] for
+     * PumpStation dispatch calls.
+     *
+     * @param enabled True to leave [supportsNativeJson] unchanged during dispatch injection.
+     * @return This [Pipe] instance for method chaining.
+     */
+    fun setPreserveNativeJsonOnPumpStationDispatch(enabled: Boolean): Pipe
+    {
+        this.preserveNativeJsonOnPumpStationDispatch = enabled
+        return this
+    }
+
+    /**
      * If true, any text that isn't json will be stripped from the response of the llm. This ensures that llm's
      * that do not obey prompt injection fully but do output json as expected will not break the pipes and systems
      * ahead of them.
@@ -3711,7 +3731,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 // Bind output to the dispatch contract schema. In SinglePath mode this
                 // is PathRequest; in MultiPath mode this is PathRequestList.
                 jsonOutput = pathRequestSchema
-                supportsNativeJson = false
+                if(!preserveNativeJsonOnPumpStationDispatch)
+                {
+                    supportsNativeJson = false
+                }
             }
         }
 
@@ -4149,7 +4172,11 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     fun enableHarnessMode() : Pipe
     {
-        supportsNativeJson = false
+        if(!preserveNativeJsonOnPumpStationDispatch)
+        {
+            supportsNativeJson = false
+        }
+
         autoInjectPathDataFromPumpStation = true
         return this
     }

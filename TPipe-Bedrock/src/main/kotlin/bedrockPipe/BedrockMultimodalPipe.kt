@@ -575,6 +575,9 @@ open class BedrockMultimodalPipe : BedrockPipe()
      * representation to AWS Bedrock's specific ContentBlock types (Image, Document, etc.).
      * Returns null if the content type is not supported by Bedrock's multimodal capabilities.
      */
+    override fun convertHistoryBinaryToConverseBlock(binary: BinaryContent): ContentBlock? =
+        convertBinaryToContentBlock(binary)
+
     private fun convertBinaryToContentBlock(binaryContent: BinaryContent): ContentBlock? {
         return when(binaryContent) {
             is BinaryContent.Bytes -> {

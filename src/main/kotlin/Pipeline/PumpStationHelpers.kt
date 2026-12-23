@@ -272,6 +272,12 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             baseMetadata["maxAttempts"] = event.maxAttempts
             baseMetadata["multiPath"] = event.multiPath
         }
+        is DispatchAutoRepaired ->
+        {
+            eventType = TraceEventType.PUMP_STATION_DISPATCH_AUTO_REPAIRED
+            baseMetadata["rulesApplied"] = event.rulesApplied.joinToString(",")
+            baseMetadata["multiPath"] = event.multiPath
+        }
         is DispatchCompleted ->
         {
             eventType = TraceEventType.PUMP_STATION_DISPATCH_COMPLETED
@@ -778,129 +784,20 @@ internal fun JudgeVerdict.withFlagCheck(content: MultimodalContent): JudgeVerdic
  * Parse the dispatch agent's text output as a PathRequest.
  * On parse failure, returns null — caller should attempt repair.
  */
-internal fun PumpStation.parseDispatchOutput(content: MultimodalContent): PathRequest?
-{
-    // Use TPipe's high-level schema-aware JSON extractor
-        // [com.TTT.Util.extractJson]<[PathRequest]>. It does the brace-range scanning +
-        // lenient parsing internally (via extractAllJsonObjects), then deserializes
-        // the first matching JSON object into the requested type. This recovers
-        // from every realistic LLM formatting quirk we observed:
-        //   - markdown code fences ```json ... ``` (verified by inspecting the
-        //     PUMP_STATION_PATH_FAILED events in the trace HTMLs)
-        //   - reasoning prose before/after the JSON object
-        //   - trailing prose after the closing brace
-        //   - multiple JSON blocks (the function picks the first one deserializeable
-        //     as PathRequest)
-        //
-        // The [com.TTT.Util.isDefault] guard rejects the failure mode where the
-        // deserializer "succeeds" but produces a default-initialized PathRequest
-        // because the LLM emitted `{}` (a JSON object that decodes cleanly but carries
-        // no actual path selection). Without this guard, downstream callers would
-        // treat a default PathRequest as a valid request.
-        //
-        // Blank pathName is handled in two layers:
-        //   1. The LLM emits NO pathName key at all (e.g., `{}`) → isDefault() catches it
-        //      here and we return null, falling into the repair-exhaustion path.
-        //   2. The LLM emits `{"pathName": ""}` (explicit empty) → isDefault() also catches
-        //      it (PathRequest defaults are blank), but we have already decided that
-        //      explicit empty pathName is a legitimate "no path" signal that the harness
-        //      must see. So we pre-check the raw text for an explicit pathName key and
-        //      return the parsed PathRequest (with blank pathName) so the dispatch phase
-        //      can emit PathFailed(pathName="(empty)") and append a hint to history.
-        val hasExplicitPathName = content.text.contains("\"pathName\"")
-        return try
-        {
-            val parsed = extractJson<PathRequest>(content.text)
-            if (parsed != null && !parsed.isDefault())
-            {
-                parsed
-            }
-            else if (parsed != null && hasExplicitPathName)
-            {
-                // Explicit empty pathName — return as-is so the dispatch phase can record
-                // the failure and surface it to the harness. The dispatch phase distinguishes
-                // blank pathName from valid pathName after parseDispatchOutput succeeds.
-                parsed
-            }
-            else if (content.text.contains("DSML"))
-            {
-                parseDsmlDispatchRequests(content.text).firstOrNull()
-            }
-            else
-            {
-                null
-            }
-        }
-        catch (_: Exception)
-        {
-            if (content.text.contains("DSML")) parseDsmlDispatchRequests(content.text).firstOrNull() else null
-        }
-    }
-
-private val LENIENT_DISPATCH_ARRAY_JSON = Json {
-    ignoreUnknownKeys = true
-    isLenient = true
-    coerceInputValues = true
-    allowTrailingComma = true
-    allowComments = true
-    decodeEnumsCaseInsensitive = true
-}
-
-
-internal fun PumpStation.parseDispatchOutputMulti(content: MultimodalContent): PathRequestList?
-{
-    val parsed = try
+internal fun PumpStation.parseDispatchOutput(content: MultimodalContent): PathRequest? =
+    when(val result = parseDispatchOutputDetailed(content))
     {
-        extractJson<PathRequestList>(content.text)
+        is DispatchParseResult.Success -> result.value
+        is DispatchParseResult.Failure -> null
     }
-    catch (_: Exception)
+
+
+internal fun PumpStation.parseDispatchOutputMulti(content: MultimodalContent): PathRequestList? =
+    when(val result = parseDispatchOutputMultiDetailed(content))
     {
-        null
+        is DispatchParseResult.Success -> result.value
+        is DispatchParseResult.Failure -> null
     }
-
-    if (parsed != null && !parsed.isDefault() && parsed.paths.isNotEmpty())
-    {
-        return parsed
-    }
-
-    val elements = runCatching { extractAllJsonObjects(content.text) }.getOrDefault(emptyList())
-    for(element in elements)
-    {
-        val array = element as? JsonArray ?: continue
-        if(array.isEmpty()) continue
-        val allDispatchObjects = array.all { item ->
-            val obj = item as? JsonObject ?: return@all false
-            val name = (obj["pathName"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            !name.isNullOrBlank()
-        }
-        if(!allDispatchObjects) continue
-
-        val recovered = runCatching {
-            array.map { item -> LENIENT_DISPATCH_ARRAY_JSON.decodeFromJsonElement<PathRequest>(item) }
-        }.getOrNull()
-        if(!recovered.isNullOrEmpty())
-        {
-            return PathRequestList(
-                paths = recovered,
-                batchRationale = "Recovered from bare JSON path array"
-            )
-        }
-    }
-
-    if (content.text.contains("DSML"))
-    {
-        val recovered = parseDsmlDispatchRequests(content.text)
-        if (recovered.isNotEmpty())
-        {
-            return PathRequestList(
-                paths = recovered,
-                batchRationale = "Recovered from DSML tool-call markup"
-            )
-        }
-    }
-
-    return null
-}
 
 /**
  * Parse the path-safety agent's text output as a structured verdict.
@@ -955,6 +852,26 @@ internal fun parsePathSafetyVerdict(text: String): PathSafetyVerdict?
 //=========================================Path Resolution======================================================
 
 /**
+ * Result of resolving a [PathRequest] against top-level paths, separator-normalized
+ * names, and unambiguous [SuperPath] children.
+ */
+internal data class ResolvedPathDispatch(
+    val path: PathObject,
+    val effectiveRequest: PathRequest,
+    val repairRule: String? = null
+)
+
+private val PATH_SEPARATOR_REGEX = Regex("""[._\-/\s]+""")
+
+
+/**
+ * Normalizes a path name for unambiguous separator/case-insensitive matching.
+ */
+internal fun normalizePathIdentifier(name: String): String =
+    name.trim().lowercase().replace(PATH_SEPARATOR_REGEX, "_")
+
+
+/**
  * Look up a path by name, searching both normal paths and reserve paths.
  * Returns null if not found. Names are case-insensitive.
  */
@@ -962,6 +879,205 @@ internal fun PumpStation.resolvePath(name: String): PathObject?
 {
     val lowerName = name.lowercase()
     return pathList[lowerName] ?: reservePaths[lowerName]
+}
+
+
+/**
+ * Resolves a [PathRequest] using exact lookup first, then safe unambiguous fallbacks:
+ * 1. Exact case-insensitive match on `pathList` / `reservePaths`.
+ * 2. Trimmed separator-normalized match (`fs.write` / `fs-write` -> `fs_write`) when unique.
+ * 3. Direct-to-[SuperPath] routing when exactly one contained child (or alias) matches.
+ *    Routes *through* the owning [SuperPath] so visibility, stealth, and safety gates stay enforced.
+ *
+ * Never registers contained paths on `station.pathList`.
+ *
+ * @param request Dispatch request to resolve.
+ * @return [ResolvedPathDispatch] when uniquely resolved, or null when unknown/ambiguous.
+ */
+internal fun PumpStation.resolvePathWithRepair(request: PathRequest): ResolvedPathDispatch?
+{
+    val rawName = request.pathName
+    if(rawName.isBlank())
+    {
+        return null
+    }
+
+    // 1. Exact case-insensitive lookup.
+    resolvePath(rawName)?.let { return ResolvedPathDispatch(it, request, null) }
+
+    // 2. Unique separator/whitespace-normalized top-level match.
+    val normalizedTarget = normalizePathIdentifier(rawName)
+    val allTopLevel = (pathList.values + reservePaths.values).distinct()
+    val topLevelMatches = allTopLevel.filter { normalizePathIdentifier(it.pathName) == normalizedTarget }
+    if(topLevelMatches.size == 1)
+    {
+        val matched = topLevelMatches[0]
+        return ResolvedPathDispatch(
+            path = matched,
+            effectiveRequest = request.copy(pathName = matched.pathName),
+            repairRule = "normalized_path_name"
+        )
+    }
+
+    if(topLevelMatches.size > 1)
+    {
+        return null
+    }
+
+    // 3. Unique direct-to-SuperPath routing (preserves visibility, stealth, and safety enforcement).
+    val superPathCandidates = mutableListOf<Pair<SuperPath, PathObject>>()
+    val visited = mutableSetOf<SuperPath>()
+
+    fun scanSuperPath(sp: SuperPath)
+    {
+        if(!visited.add(sp))
+        {
+            return
+        }
+
+        for(child in sp.containedPaths)
+        {
+            if(child is SuperPath)
+            {
+                scanSuperPath(child)
+            }
+
+            else if(child.pathName.equals(rawName.trim(), ignoreCase = true) ||
+                sp.getAliasesFor(child.pathName).any { it.equals(rawName.trim(), ignoreCase = true) }
+            )
+            {
+                superPathCandidates.add(sp to child)
+            }
+        }
+    }
+
+    for(p in allTopLevel)
+    {
+        if(p is SuperPath)
+        {
+            scanSuperPath(p)
+        }
+    }
+
+    if(superPathCandidates.isEmpty())
+    {
+        visited.clear()
+        fun scanNormalized(sp: SuperPath)
+        {
+            if(!visited.add(sp))
+            {
+                return
+            }
+
+            for(child in sp.containedPaths)
+            {
+                if(child is SuperPath)
+                {
+                    scanNormalized(child)
+                }
+
+                else if(normalizePathIdentifier(child.pathName) == normalizedTarget ||
+                    sp.getAliasesFor(child.pathName).any { normalizePathIdentifier(it) == normalizedTarget }
+                )
+                {
+                    superPathCandidates.add(sp to child)
+                }
+            }
+        }
+
+        for(p in allTopLevel)
+        {
+            if(p is SuperPath)
+            {
+                scanNormalized(p)
+            }
+        }
+    }
+
+    if(superPathCandidates.size == 1)
+    {
+        val (owner, child) = superPathCandidates[0]
+        val wrappedInput = kotlinx.serialization.json.buildJsonObject {
+            put("op", kotlinx.serialization.json.JsonPrimitive("invoke"))
+            put("pathName", kotlinx.serialization.json.JsonPrimitive(child.pathName))
+            put("args", request.inputData)
+        }
+        return ResolvedPathDispatch(
+            path = owner,
+            effectiveRequest = request.copy(
+                pathName = owner.pathName,
+                inputData = wrappedInput
+            ),
+            repairRule = "routed_direct_to_superpath"
+        )
+    }
+
+    return null
+}
+
+
+/**
+ * Suggests up to [maxSuggestions] visible path names closest to [unknownName]
+ * using normalized token overlap and edit distance.
+ */
+internal fun PumpStation.suggestSimilarPathNames(unknownName: String, maxSuggestions: Int = 3): List<String>
+{
+    val query = normalizePathIdentifier(unknownName)
+    if(query.isBlank())
+    {
+        return emptyList()
+    }
+
+    val candidates = LinkedHashSet<String>()
+    candidates.addAll(getVisiblePathNames())
+    for(sp in visibleSuperPaths())
+    {
+        for(child in sp.getVisiblePaths(this))
+        {
+            candidates.add(child.pathName)
+        }
+    }
+
+    val maxAllowedDistance = maxOf(2, query.length / 2)
+    return candidates
+        .map { candidate ->
+            val norm = normalizePathIdentifier(candidate)
+            val dist = levenshteinDistance(query, norm)
+            val sharesPrefix = norm.startsWith(query.take(3)) || query.startsWith(norm.take(3))
+            Triple(candidate, dist, sharesPrefix)
+        }
+        .filter { (_, dist, sharesPrefix) -> dist <= maxAllowedDistance || sharesPrefix }
+        .sortedWith(compareBy<Triple<String, Int, Boolean>> { it.second }.thenByDescending { it.third }.thenBy { it.first })
+        .take(maxSuggestions)
+        .map { it.first }
+}
+
+
+private fun levenshteinDistance(a: String, b: String): Int
+{
+    if(a == b) return 0
+    if(a.isEmpty()) return b.length
+    if(b.isEmpty()) return a.length
+
+    val prev = IntArray(b.length + 1) { it }
+    val curr = IntArray(b.length + 1)
+    for(i in 1..a.length)
+    {
+        curr[0] = i
+        for(j in 1..b.length)
+        {
+            val cost = if(a[i - 1] == b[j - 1]) 0 else 1
+            curr[j] = minOf(
+                prev[j] + 1,
+                curr[j - 1] + 1,
+                prev[j - 1] + cost
+            )
+        }
+
+        curr.copyInto(prev)
+    }
+
+    return prev[b.length]
 }
 
 //=========================================Context Fill Ratio==================================================
@@ -1409,8 +1525,20 @@ internal fun PumpStation.buildUnknownPathMessage(details: Map<String, Any>): Str
 {
     val pathName = details["pathName"] ?: "(unknown)"
     val available = (details["availablePaths"] as? List<*>)?.joinToString(", ") ?: "(none)"
+    val suggestions = (details["suggestions"] as? List<*>)
+        ?.mapNotNull { it?.toString()?.takeIf { s -> s.isNotBlank() } }
+        .orEmpty()
+    val suggestionLine = if(suggestions.isNotEmpty())
+    {
+        "\nDid you mean: ${suggestions.joinToString(", ")}?"
+    }
+
+    else
+    {
+        ""
+    }
     return """
-[Harness Notice] You called a path that doesn't exist: "$pathName".
+[Harness Notice] You called a path that doesn't exist: "$pathName".$suggestionLine
 
 Available paths: $available
 

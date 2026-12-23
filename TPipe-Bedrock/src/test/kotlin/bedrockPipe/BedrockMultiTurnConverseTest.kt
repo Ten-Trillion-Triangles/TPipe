@@ -7,6 +7,7 @@ import com.TTT.Context.ConverseData
 import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ConverseRole
 import com.TTT.Context.ContextWindow
+import com.TTT.Pipe.BinaryContent
 import com.TTT.Pipe.MultimodalContent
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -78,5 +79,35 @@ class BedrockMultiTurnConverseTest
         assertEquals(150, pipe.getTokenUsage().outputTokens)
         assertEquals(9_000, pipe.getTokenUsage().cacheReadInputTokens)
         assertEquals(600, pipe.getTokenUsage().cacheCreationInputTokens)
+    }
+
+    @Test
+    fun `buildBedrockConverseMessages preserves historical user images and deduplicates matching trailing binary`()
+    {
+        val pngBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+        val image = BinaryContent.Bytes(pngBytes, "image/png", "shot.png")
+        val history = ConverseHistory().apply {
+            add(ConverseData(role = ConverseRole.user, content = MultimodalContent(text = "Screenshot captured", binaryContent = mutableListOf(image))))
+            add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "Closing tab")))
+            add(ConverseData(role = ConverseRole.harness, content = MultimodalContent(text = "Tab closed")))
+        }
+        val content = MultimodalContent(
+            text = "Current prompt",
+            binaryContent = mutableListOf(image),
+            context = ContextWindow().apply { converseHistory = history }
+        )
+
+        val pipe = BedrockMultimodalPipe()
+        val trailingImageBlock = ContentBlock.Image(
+            aws.sdk.kotlin.services.bedrockruntime.model.ImageBlock {
+                format = aws.sdk.kotlin.services.bedrockruntime.model.ImageFormat.Png
+                source = aws.sdk.kotlin.services.bedrockruntime.model.ImageSource.Bytes(pngBytes)
+            }
+        )
+        val msgs = pipe.buildBedrockConverseMessages(content, listOf(trailingImageBlock))
+        val msgsWithImages = msgs.filter { msg -> msg.content.orEmpty().any { it is ContentBlock.Image } }
+        assertEquals(1, msgsWithImages.size, "Historical image must appear exactly once on the earlier User turn")
+        assertEquals(ConversationRole.User, msgsWithImages.single().role)
+        assertTrue(msgsWithImages.single().content.orEmpty().any { it is ContentBlock.Text && it.value == "Screenshot captured" })
     }
 }

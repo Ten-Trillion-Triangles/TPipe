@@ -1,5 +1,6 @@
 package com.TTT.Context
 
+import com.TTT.Pipe.BinaryContent
 import com.TTT.Pipe.MultimodalContent
 
 /**
@@ -7,11 +8,17 @@ import com.TTT.Pipe.MultimodalContent
  *
  * @property role Normalized wire role (`"user"` or `"assistant"`).
  * @property text Turn text payload.
+ * @property binaryContent Binary attachments (such as screenshots) carried on this wire turn.
  */
 data class WireChatMessage(
     val role: String,
-    val text: String
+    val text: String,
+    val binaryContent: List<BinaryContent> = emptyList()
 )
+{
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    constructor(role: String, text: String) : this(role, text, emptyList())
+}
 
 
 /**
@@ -21,12 +28,18 @@ data class WireChatMessage(
  * Prefix-stability invariant: consecutive entries that map to the same wire role are separated
  * by inserting a deterministic bridge message rather than merging backward, so earlier messages
  * remain byte-for-byte identical across turns and preserve KV prompt caches.
+ *
+ * Multimodal invariant: binary attachments on historical `"user"`-mapped entries remain attached
+ * to their originating turn so images survive subsequent tool turns. Binary attachments on
+ * `"assistant"`-mapped entries are promoted onto a follow-up `"user"` turn because LLM wire
+ * protocols reject image blocks inside assistant messages.
  */
 object ConverseHistoryMessageBuilder
 {
     private const val CONTINUATION_USER_BRIDGE = "Continue."
     private const val ACKNOWLEDGED_ASSISTANT_BRIDGE = "Acknowledged."
     private const val BEGIN_USER_BRIDGE = "Begin task."
+    private const val ATTACHED_MEDIA_USER_CAPTION = "[Attached media from prior tool output]"
 
     /**
      * Maps a [ConverseRole] to `"assistant"` or `"user"`.
@@ -69,33 +82,56 @@ object ConverseHistoryMessageBuilder
         for(entry in history.history)
         {
             val text = entry.content.text
-            if(text.isBlank()) continue
+            val binaries = entry.content.binaryContent.toList()
+            if(text.isBlank() && binaries.isEmpty()) continue
 
             val role = mapRoleToWire(entry.role)
-            if(strictAlternation)
+            if(role == "user")
             {
-                if(messages.isEmpty() && role == "assistant")
+                if(strictAlternation && messages.isNotEmpty() && messages.last().role == "user")
                 {
-                    messages.add(WireChatMessage(role = "user", text = BEGIN_USER_BRIDGE))
+                    messages.add(WireChatMessage(role = "assistant", text = ACKNOWLEDGED_ASSISTANT_BRIDGE))
                 }
 
-                else if(messages.isNotEmpty() && messages.last().role == role)
-                {
-                    val bridge = if(role == "assistant")
-                    {
-                        WireChatMessage(role = "user", text = CONTINUATION_USER_BRIDGE)
-                    }
-
-                    else
-                    {
-                        WireChatMessage(role = "assistant", text = ACKNOWLEDGED_ASSISTANT_BRIDGE)
-                    }
-
-                    messages.add(bridge)
-                }
+                messages.add(WireChatMessage(role = "user", text = text, binaryContent = binaries))
             }
 
-            messages.add(WireChatMessage(role = role, text = text))
+            else
+            {
+                if(text.isNotBlank())
+                {
+                    if(strictAlternation)
+                    {
+                        if(messages.isEmpty())
+                        {
+                            messages.add(WireChatMessage(role = "user", text = BEGIN_USER_BRIDGE))
+                        }
+
+                        else if(messages.last().role == "assistant")
+                        {
+                            messages.add(WireChatMessage(role = "user", text = CONTINUATION_USER_BRIDGE))
+                        }
+                    }
+
+                    messages.add(WireChatMessage(role = "assistant", text = text))
+                }
+
+                if(binaries.isNotEmpty())
+                {
+                    if(strictAlternation && messages.isNotEmpty() && messages.last().role == "user")
+                    {
+                        messages.add(WireChatMessage(role = "assistant", text = ACKNOWLEDGED_ASSISTANT_BRIDGE))
+                    }
+
+                    messages.add(
+                        WireChatMessage(
+                            role = "user",
+                            text = ATTACHED_MEDIA_USER_CAPTION,
+                            binaryContent = binaries
+                        )
+                    )
+                }
+            }
         }
 
         if(currentUserPrompt.isNotBlank())

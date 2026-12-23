@@ -4707,8 +4707,18 @@ put("system", if(enableCaching && cacheControl != null) {
      * @return Generated text response
      */
     /**
+     * Converts a historical [com.TTT.Pipe.BinaryContent] attachment into a Bedrock Converse
+     * [ContentBlock]. Subclasses with multimodal support override this method.
+     *
+     * @param binary Historical binary attachment from [ConverseHistory].
+     * @return Converted Bedrock [ContentBlock], or null when unsupported.
+     */
+    protected open fun convertHistoryBinaryToConverseBlock(binary: com.TTT.Pipe.BinaryContent): ContentBlock? = null
+
+    /**
      * Builds Bedrock Converse [Message] items from [content.context.converseHistory] plus
-     * [content.text], attaching [binaryBlocks] to the final user turn and placing Bedrock
+     * [content.text], preserving historical binary blocks on their originating user turns,
+     * deduplicating trailing [binaryBlocks] already emitted in history, and placing Bedrock
      * [ContentBlock.CachePoint] markers on `lastIndex - 1` (and `lastIndex - 3` when `size >= 4`)
      * when [enableCaching] is active.
      */
@@ -4722,6 +4732,27 @@ put("system", if(enableCaching && cacheControl != null) {
             currentUserPrompt = content.text,
             strictAlternation = true
         )
+        val lastHistoryBinaries = turns.lastOrNull { it.binaryContent.isNotEmpty() }?.binaryContent.orEmpty()
+        val allHistoryBinaryRefs = turns.flatMap { it.binaryContent }
+        val trailingBlocks = if(binaryBlocks.isEmpty())
+        {
+            emptyList()
+        }
+
+        else if(content.binaryContent.isNotEmpty() &&
+            content.binaryContent.all { candidate ->
+                allHistoryBinaryRefs.any { it === candidate } || lastHistoryBinaries.any { it == candidate }
+            }
+        )
+        {
+            emptyList()
+        }
+
+        else
+        {
+            binaryBlocks
+        }
+
         val built = turns.mapIndexed { idx, turn ->
             val role = if(turn.role == "assistant") ConversationRole.Assistant else ConversationRole.User
             val blocks = mutableListOf<ContentBlock>()
@@ -4730,9 +4761,14 @@ put("system", if(enableCaching && cacheControl != null) {
                 blocks.add(ContentBlock.Text(turn.text))
             }
 
-            if(idx == turns.lastIndex && role == ConversationRole.User && binaryBlocks.isNotEmpty())
+            if(role == ConversationRole.User && turn.binaryContent.isNotEmpty())
             {
-                blocks.addAll(binaryBlocks)
+                turn.binaryContent.mapNotNull(::convertHistoryBinaryToConverseBlock).forEach(blocks::add)
+            }
+
+            if(idx == turns.lastIndex && role == ConversationRole.User && trailingBlocks.isNotEmpty())
+            {
+                blocks.addAll(trailingBlocks)
             }
 
             if(blocks.isEmpty())

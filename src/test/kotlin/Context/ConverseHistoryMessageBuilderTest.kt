@@ -1,5 +1,6 @@
 package com.TTT.Context
 
+import com.TTT.Pipe.BinaryContent
 import com.TTT.Pipe.MultimodalContent
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -174,5 +175,91 @@ class ConverseHistoryMessageBuilderTest
             ),
             result
         )
+    }
+
+    @Test
+    fun `historical user and harness entries preserve binaryContent and keep prefix byte-for-byte stable`()
+    {
+        val pngBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+        val image = BinaryContent.Bytes(pngBytes, "image/png", "screen.png")
+
+        val historyT1 = ConverseHistory().apply {
+            add(ConverseRole.user, MultimodalContent(text = "Inspect wikipedia"))
+            add(ConverseRole.harness, MultimodalContent(text = "Browser screenshot captured", binaryContent = mutableListOf(image)))
+        }
+        val msgsT1 = ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+            history = historyT1,
+            currentUserPrompt = "Select the next path."
+        )
+
+        val historyT2 = ConverseHistory().apply {
+            add(ConverseRole.user, MultimodalContent(text = "Inspect wikipedia"))
+            add(ConverseRole.harness, MultimodalContent(text = "Browser screenshot captured", binaryContent = mutableListOf(image)))
+            add(ConverseRole.assistant, MultimodalContent(text = "Closing browser session"))
+            add(ConverseRole.harness, MultimodalContent(text = "Session closed"))
+        }
+        val msgsT2 = ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+            history = historyT2,
+            currentUserPrompt = "Select the next path."
+        )
+
+        val mediaTurnT1 = msgsT1.first { it.text == "Browser screenshot captured" }
+        assertEquals("user", mediaTurnT1.role)
+        assertEquals(listOf<BinaryContent>(image), mediaTurnT1.binaryContent)
+
+        val mediaTurnT2 = msgsT2.first { it.text == "Browser screenshot captured" }
+        assertEquals(mediaTurnT1, mediaTurnT2)
+        assertEquals(msgsT1.subList(0, 3), msgsT2.subList(0, 3))
+    }
+
+    @Test
+    fun `image-only history entry with blank text is preserved`()
+    {
+        val image = BinaryContent.Bytes(byteArrayOf(1, 2, 3), "image/png")
+        val history = ConverseHistory().apply {
+            add(ConverseRole.user, MultimodalContent(text = "   ", binaryContent = mutableListOf(image)))
+        }
+
+        val result = ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+            history = history,
+            currentUserPrompt = "Describe it."
+        )
+
+        assertEquals(3, result.size)
+        assertEquals("user", result[0].role)
+        assertEquals(listOf<BinaryContent>(image), result[0].binaryContent)
+        assertEquals("assistant", result[1].role)
+        assertEquals("user", result[2].role)
+        assertEquals("Describe it.", result[2].text)
+    }
+
+    @Test
+    fun `assistant entry carrying binaryContent emits text on assistant turn and media on follow-up user turn`()
+    {
+        val image = BinaryContent.Bytes(byteArrayOf(4, 5, 6), "image/png")
+        val history = ConverseHistory().apply {
+            add(ConverseRole.user, MultimodalContent(text = "Capture page"))
+            add(ConverseRole.assistant, MultimodalContent(text = "Captured screenshot", binaryContent = mutableListOf(image)))
+        }
+
+        val result = ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+            history = history,
+            currentUserPrompt = "Explain it."
+        )
+
+        for(i in 1 until result.size)
+        {
+            assertFalse(result[i].role == result[i - 1].role, "Adjacent roles must alternate at index $i: $result")
+        }
+
+        assertEquals("user", result[0].role)
+        assertEquals("assistant", result[1].role)
+        assertEquals("Captured screenshot", result[1].text)
+        assertTrue(result[1].binaryContent.isEmpty())
+        assertEquals("user", result[2].role)
+        assertEquals(listOf<BinaryContent>(image), result[2].binaryContent)
+        assertEquals("assistant", result[3].role)
+        assertEquals("user", result[4].role)
+        assertEquals("Explain it.", result[4].text)
     }
 }

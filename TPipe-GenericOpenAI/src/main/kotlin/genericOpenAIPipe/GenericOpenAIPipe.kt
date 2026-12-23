@@ -1281,10 +1281,53 @@ class GenericOpenAIPipe : Pipe()
         return executeMessages(messages, content.text.length)
     }
 
+    private fun convertBinaryContentToBlocks(binaries: List<com.TTT.Pipe.BinaryContent>): List<ContentBlock>
+    {
+        val blocks = mutableListOf<ContentBlock>()
+        for(binary in binaries)
+        {
+            when(binary)
+            {
+                is com.TTT.Pipe.BinaryContent.Base64String ->
+                {
+                    blocks.add(ContentBlock.ImageUrlBlock(
+                        url = "data:${binary.mimeType};base64,${binary.data}",
+                        detail = "auto",
+                        mimeType = binary.mimeType
+                    ))
+                }
+                is com.TTT.Pipe.BinaryContent.Bytes ->
+                {
+                    val base64 = java.util.Base64.getEncoder().encodeToString(binary.data)
+                    blocks.add(ContentBlock.ImageUrlBlock(
+                        url = "data:${binary.mimeType};base64,$base64",
+                        detail = "auto",
+                        mimeType = binary.mimeType
+                    ))
+                }
+                is com.TTT.Pipe.BinaryContent.CloudReference ->
+                {
+                    blocks.add(ContentBlock.ImageUrlBlock(
+                        url = binary.uri,
+                        detail = "auto",
+                        mimeType = binary.mimeType
+                    ))
+                }
+                is com.TTT.Pipe.BinaryContent.TextDocument ->
+                {
+                    blocks.add(ContentBlock.TextBlock(binary.content))
+                }
+            }
+        }
+
+        return blocks
+    }
+
     /**
      * Builds the ordered [ChatMessage] list for [content], emitting multi-turn messages
-     * when [content.context.converseHistory] is populated and attaching any binary blocks
-     * to the final `"user"` message.
+     * when [content.context.converseHistory] is populated, preserving historical binary
+     * attachments on their originating `"user"` turns, and attaching any non-duplicate
+     * current-turn binary blocks to the final `"user"` message.
      */
     fun buildMessagesForContent(content: MultimodalContent): List<ChatMessage>
     {
@@ -1294,40 +1337,6 @@ class GenericOpenAIPipe : Pipe()
             messages.add(ChatMessage(role = "system", content = MessageContent.TextContent(systemPrompt)))
         }
 
-        val binaryBlocks = mutableListOf<ContentBlock>()
-        for(binary in content.binaryContent)
-        {
-            when(binary)
-            {
-                is com.TTT.Pipe.BinaryContent.Base64String ->
-                {
-                    binaryBlocks.add(ContentBlock.ImageUrlBlock(
-                        url = "data:${binary.mimeType};base64,${binary.data}",
-                        detail = "auto"
-                    ))
-                }
-                is com.TTT.Pipe.BinaryContent.Bytes ->
-                {
-                    val base64 = java.util.Base64.getEncoder().encodeToString(binary.data)
-                    binaryBlocks.add(ContentBlock.ImageUrlBlock(
-                        url = "data:${binary.mimeType};base64,$base64",
-                        detail = "auto"
-                    ))
-                }
-                is com.TTT.Pipe.BinaryContent.CloudReference ->
-                {
-                    binaryBlocks.add(ContentBlock.ImageUrlBlock(
-                        url = binary.uri,
-                        detail = "auto"
-                    ))
-                }
-                is com.TTT.Pipe.BinaryContent.TextDocument ->
-                {
-                    binaryBlocks.add(ContentBlock.TextBlock(binary.content))
-                }
-            }
-        }
-
         if(ConverseHistoryMessageBuilder.hasStructuredHistory(content))
         {
             val turns = ConverseHistoryMessageBuilder.buildMultiTurnMessages(
@@ -1335,13 +1344,26 @@ class GenericOpenAIPipe : Pipe()
                 currentUserPrompt = content.text,
                 strictAlternation = true
             )
+            // Deduplicate PumpStation's latestContent.binaryContent when it already sits in history.
+            val lastHistoryBinaries = turns.lastOrNull { it.binaryContent.isNotEmpty() }?.binaryContent.orEmpty()
+            val allHistoryBinaryRefs = turns.flatMap { it.binaryContent }
+            val trailingBinaries = content.binaryContent.filterNot { candidate ->
+                allHistoryBinaryRefs.any { it === candidate } || lastHistoryBinaries.any { it == candidate }
+            }
+            val trailingBinaryBlocks = convertBinaryContentToBlocks(trailingBinaries)
+
             turns.forEachIndexed { idx, turn ->
-                val isLastUser = idx == turns.lastIndex && turn.role == "user" && binaryBlocks.isNotEmpty()
-                val msgContent: MessageContent = if(isLastUser)
+                val turnBlocks = convertBinaryContentToBlocks(turn.binaryContent).toMutableList()
+                if(idx == turns.lastIndex && turn.role == "user" && trailingBinaryBlocks.isNotEmpty())
+                {
+                    turnBlocks.addAll(trailingBinaryBlocks)
+                }
+
+                val msgContent: MessageContent = if(turnBlocks.isNotEmpty())
                 {
                     val combined = mutableListOf<ContentBlock>()
                     if(turn.text.isNotEmpty()) combined.add(ContentBlock.TextBlock(turn.text))
-                    combined.addAll(binaryBlocks)
+                    combined.addAll(turnBlocks)
                     MessageContent.MultimodalContent(combined)
                 }
 
@@ -1353,17 +1375,21 @@ class GenericOpenAIPipe : Pipe()
             }
         }
 
-        else if(binaryBlocks.isNotEmpty())
-        {
-            val blocks = mutableListOf<ContentBlock>()
-            if(content.text.isNotEmpty()) blocks.add(ContentBlock.TextBlock(content.text))
-            blocks.addAll(binaryBlocks)
-            messages.add(ChatMessage(role = "user", content = MessageContent.MultimodalContent(blocks)))
-        }
-
         else
         {
-            messages.add(ChatMessage(role = "user", content = MessageContent.TextContent(content.text)))
+            val binaryBlocks = convertBinaryContentToBlocks(content.binaryContent)
+            if(binaryBlocks.isNotEmpty())
+            {
+                val blocks = mutableListOf<ContentBlock>()
+                if(content.text.isNotEmpty()) blocks.add(ContentBlock.TextBlock(content.text))
+                blocks.addAll(binaryBlocks)
+                messages.add(ChatMessage(role = "user", content = MessageContent.MultimodalContent(blocks)))
+            }
+
+            else
+            {
+                messages.add(ChatMessage(role = "user", content = MessageContent.TextContent(content.text)))
+            }
         }
 
         return messages

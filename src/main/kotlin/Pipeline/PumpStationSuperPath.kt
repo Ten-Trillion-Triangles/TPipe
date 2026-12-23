@@ -750,9 +750,23 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
             return invokeInner(customTarget, content.text, station, history, summary)
         }
 
-        // 2. Envelope op.
+        // 2. Envelope op (with synonym normalization and safe args recovery).
         val envelope = extractJson<JsonObject>(content.text)
-        val op = stringOf(envelope?.get(SUPER_OP))?.trim()?.lowercase()
+        val rawOp = stringOf(envelope?.get(SUPER_OP))?.trim()?.lowercase()
+        val op = when(rawOp)
+        {
+            OP_LIST, "ls", "show" -> OP_LIST
+            OP_DESCRIBE, "schema", "help" -> OP_DESCRIBE
+            OP_INVOKE, "call", "run", "exec", "execute" -> OP_INVOKE
+            else -> rawOp
+        }
+
+        val targetName = stringOf(
+            envelope?.get(SUPER_PATH_NAME)
+                ?: envelope?.get("tool")
+                ?: envelope?.get("name")
+                ?: envelope?.get("target")
+        )
 
         when (op)
         {
@@ -764,42 +778,40 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
 
             OP_DESCRIBE ->
             {
-                val rawName = stringOf(envelope?.get(SUPER_PATH_NAME))
-                val target = findByName(rawName)
+                val target = findByName(targetName)
                 if (target != null)
                 {
                     val decision = evaluateVisibility(target, station, externalContext)
                     if (!decision.visible)
                     {
                         emitRouted(station, RES_DENIED, target, success = false)
-                        return deniedOrStealthReply(target, rawName, decision.reason, currentVisiblePaths())
+                        return deniedOrStealthReply(target, targetName, decision.reason, currentVisiblePaths())
                     }
                     emitRouted(station, OP_DESCRIBE, target, success = true)
                     return describeReply(target)
                 }
                 // Unknown target — teach the LLM via history.
                 emitRouted(station, RES_UNKNOWN, null, success = false)
-                return unknownTargetReply(rawName, currentVisiblePaths())
+                return unknownTargetReply(targetName, currentVisiblePaths())
             }
 
             OP_INVOKE ->
             {
-                val rawName = stringOf(envelope?.get(SUPER_PATH_NAME))
-                val target = findByName(rawName)
+                val target = findByName(targetName)
                 if (target != null)
                 {
                     val decision = evaluateVisibility(target, station, externalContext)
                     if (!decision.visible)
                     {
                         emitRouted(station, RES_DENIED, target, success = false)
-                        return deniedOrStealthReply(target, rawName, decision.reason, currentVisiblePaths())
+                        return deniedOrStealthReply(target, targetName, decision.reason, currentVisiblePaths())
                     }
-                    val args = envelope?.get(SUPER_ARGS)?.toString() ?: "{}"
+                    val args = extractInvokeArgs(envelope)
                     emitRouted(station, OP_INVOKE, target, success = true)
                     return invokeInner(target, args, station, history, summary)
                 }
                 emitRouted(station, RES_UNKNOWN, null, success = false)
-                return unknownTargetReply(rawName, currentVisiblePaths())
+                return unknownTargetReply(targetName, currentVisiblePaths())
             }
 
             // 3. No valid op → schema sniffing.
@@ -1038,11 +1050,76 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         summary: String
     ): MultimodalContent
     {
-        val inputContent = MultimodalContent(text = input)
+        val effectiveInput = if(station.failurePolicy.normalizePathInputParameters)
+        {
+            normalizeJsonInputForSchema(input, target.pathSchema).first
+        }
+
+        else
+        {
+            input
+        }
+
+        val inputContent = MultimodalContent(text = effectiveInput)
         val result = target.execute(inputContent, station, history, summary)
         result.metadata["routedVia"] = "$pathName/${target.pathName}"
         result.metadata["superPathOp"] = OP_INVOKE
         return result
+    }
+
+    /**
+     * Extracts target arguments from a `SuperPath` `op="invoke"` envelope:
+     * 1. Looks up `args` (or synonyms `arguments`, `input`, `inputData`, `params`).
+     * 2. Unwraps stringified JSON object arguments into a proper JSON object string.
+     * 3. When no explicit args object is present (or it is empty), folds remaining
+     *    non-envelope sibling keys so flattened `op="invoke"` calls never silently drop args.
+     */
+    private fun extractInvokeArgs(envelope: JsonObject?): String
+    {
+        if(envelope == null)
+        {
+            return "{}"
+        }
+
+        val argsElement = envelope[SUPER_ARGS]
+            ?: envelope["arguments"]
+            ?: envelope["input"]
+            ?: envelope["inputData"]
+            ?: envelope["params"]
+
+        if(argsElement is JsonObject && argsElement.isNotEmpty())
+        {
+            return argsElement.toString()
+        }
+
+        if(argsElement is JsonPrimitive && argsElement.isString)
+        {
+            val parsedObj = tryParseJsonObjectString(argsElement.content)
+            if(parsedObj != null)
+            {
+                return parsedObj.toString()
+            }
+        }
+
+        val envelopeKeys = setOf(
+            SUPER_OP,
+            SUPER_PATH_NAME,
+            "tool",
+            "name",
+            "target",
+            SUPER_ARGS,
+            "arguments",
+            "input",
+            "inputData",
+            "params"
+        )
+        val flattenedExtras = envelope.filterKeys { key -> key !in envelopeKeys }
+        if(flattenedExtras.isNotEmpty())
+        {
+            return JsonObject(flattenedExtras).toString()
+        }
+
+        return "{}"
     }
 
     /**
@@ -1079,8 +1156,18 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
             return exact
         }
 
-        val canonicalKey = _pathAliases[normalizeKey(trimmed)] ?: return null
-        return _containedPaths.firstOrNull { normalizeKey(it.pathName) == canonicalKey }
+        val canonicalKey = _pathAliases[normalizeKey(trimmed)]
+        if(canonicalKey != null)
+        {
+            return _containedPaths.firstOrNull { normalizeKey(it.pathName) == canonicalKey }
+        }
+
+        val normalizedQuery = normalizePathIdentifier(trimmed)
+        val sepMatches = _containedPaths.filter {
+            normalizePathIdentifier(it.pathName) == normalizedQuery ||
+                getAliasesFor(it.pathName).any { alias -> normalizePathIdentifier(alias) == normalizedQuery }
+        }
+        return if(sepMatches.size == 1) sepMatches[0] else null
     }
 
     /**

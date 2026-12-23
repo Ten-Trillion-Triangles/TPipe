@@ -110,6 +110,16 @@ fun extractAllJsonObjects(input: String): List<JsonElement>
         allowTrailingComma = true
     }
 
+    val braceRepaired = repairExtraClosingBraces(input)
+    if(braceRepaired != input)
+    {
+        val (repairedResults, _) = extractElementsFromText(braceRepaired, json)
+        if(repairedResults.isNotEmpty())
+        {
+            return repairedResults
+        }
+    }
+
     val (results, hadFailedCandidate) = extractElementsFromText(input, json)
     if(input.contains("DSML") && (results.isEmpty() || hadFailedCandidate))
     {
@@ -127,6 +137,120 @@ fun extractAllJsonObjects(input: String): List<JsonElement>
     }
 
     return results
+}
+
+
+/**
+ * Extracts top-level JSON objects and arrays from [input] in document order
+ * (`sortedBy { it.first }`), preserving original sequence when multiple sibling
+ * JSON payloads are concatenated back-to-back.
+ *
+ * @param input Input string that may contain one or more JSON objects or arrays.
+ * @return Non-overlapping [JsonElement]s ordered by start offset in [input].
+ */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun extractAllJsonObjectsInOrder(input: String): List<JsonElement>
+{
+    val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        isLenient = true
+        encodeDefaults = true
+        explicitNulls = false
+        coerceInputValues = true
+        allowSpecialFloatingPointValues = true
+        allowStructuredMapKeys = true
+        allowComments = true
+        useArrayPolymorphism = true
+        decodeEnumsCaseInsensitive = true
+        useAlternativeNames = true
+        allowTrailingComma = true
+    }
+
+    val (results, hadFailedCandidate) = extractElementsInOrder(input, json)
+    if(hadFailedCandidate || results.isEmpty())
+    {
+        val braceRepaired = repairExtraClosingBraces(input)
+        if(braceRepaired != input)
+        {
+            val (repairedResults, repairedFailed) = extractElementsInOrder(braceRepaired, json)
+            if(repairedResults.isNotEmpty() && (!repairedFailed || repairedResults.size >= results.size))
+            {
+                return repairedResults
+            }
+        }
+    }
+
+    if(input.contains("DSML") && (results.isEmpty() || hadFailedCandidate))
+    {
+        val stripped = stripDsmlMarkup(input)
+        val (recovered, _) = extractElementsInOrder(stripped, json)
+        if(recovered.isNotEmpty())
+        {
+            return recovered
+        }
+    }
+
+    return results
+}
+
+
+/**
+ * Scans [source] for non-overlapping top-level `{...}` and `[...]` boundaries in
+ * ascending start-offset order (document order).
+ */
+private fun extractElementsInOrder(source: String, json: Json): Pair<List<JsonElement>, Boolean>
+{
+    val results = mutableListOf<JsonElement>()
+    val processedRanges = mutableSetOf<IntRange>()
+    var hadFailedCandidate = false
+
+    val objectBoundaries = findJsonBoundaries(source, '{', '}')
+    val arrayBoundaries = findJsonBoundaries(source, '[', ']')
+    val ordered = (objectBoundaries + arrayBoundaries)
+        .sortedWith(compareBy<IntRange> { it.first }.thenByDescending { it.last - it.first })
+
+    for(range in ordered)
+    {
+        if(overlapsWithProcessed(range, processedRanges))
+        {
+            continue
+        }
+
+        val candidate = source.substring(range)
+        try
+        {
+            results.add(json.parseToJsonElement(candidate))
+            processedRanges.add(range)
+        }
+
+        catch(_: Exception)
+        {
+            try
+            {
+                val repaired = repairJsonStructural(candidate)
+                results.add(json.parseToJsonElement(repaired))
+                processedRanges.add(range)
+            }
+
+            catch(_: Exception)
+            {
+                val fallback = tryFallbackExtraction(candidate)
+                if(fallback != null)
+                {
+                    results.add(fallback)
+                    processedRanges.add(range)
+                }
+
+                else
+                {
+                    hadFailedCandidate = true
+                }
+            }
+        }
+    }
+
+    return results to hadFailedCandidate
 }
 
 /**

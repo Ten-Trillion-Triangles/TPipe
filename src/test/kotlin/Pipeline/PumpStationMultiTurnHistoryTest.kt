@@ -3,9 +3,12 @@ package com.TTT.Pipeline
 import com.TTT.Context.ConverseData
 import com.TTT.Context.ConverseHistoryMessageBuilder
 import com.TTT.Context.ConverseRole
+import com.TTT.Pipe.BinaryContent
 import com.TTT.Pipe.MultimodalContent
 import com.TTT.Pipe.Pipe
+import com.TTT.Pipe.TokenBudgetSettings
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -65,5 +68,121 @@ class PumpStationMultiTurnHistoryTest
         assertTrue(capturedPrompt.contains("[CONVERSATION HISTORY]"))
         assertTrue(capturedPrompt.contains("Original Task"))
         assertTrue(capturedPrompt.contains("Step 1 done"))
+    }
+
+    @Test
+    fun `single-path executePath preserves binaryContent in turnHistory and rawTurnHistory`() = runBlocking {
+        val image = BinaryContent.Bytes(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47), "image/png", "shot.png")
+        val station = pumpStation("SinglePathMediaStation") {
+            dispatchAgent = Pipeline().apply {
+                add(object : Pipe()
+                {
+                    override suspend fun generateText(promptInjector: String): String = "{}"
+
+                    override fun truncateModuleContext(): Pipe = this
+                })
+            }
+            path("browser_screenshot") {
+                description = "Take screenshot"
+                setExecutionFunction { _, _, _, _ ->
+                    MultimodalContent(text = "Browser screenshot captured", binaryContent = mutableListOf(image))
+                }
+            }
+        }
+
+        val path = station.getPath("browser_screenshot")!!
+        val result = station.invokePathInternal(path, MultimodalContent(text = "go"))
+        assertEquals(listOf<BinaryContent>(image), result.binaryContent)
+
+        val historyEntry = station.turnHistory.history.last()
+        val rawEntry = station.rawTurnHistory.history.last()
+        assertEquals(listOf<BinaryContent>(image), historyEntry.content.binaryContent)
+        assertEquals(listOf<BinaryContent>(image), rawEntry.content.binaryContent)
+    }
+
+    @Test
+    fun `MultiPath run keeps screenshot binaryContent across follow-up text-only tool turn`() = runBlocking {
+        val pngBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+        val image = BinaryContent.Bytes(pngBytes, "image/png", "wiki.png")
+        val capturedInputs = mutableListOf<MultimodalContent>()
+        val replies = mutableListOf(
+            """{"paths":[{"pathName":"screenshot","pathSelectionRationale":"capture"}],"batchRationale":"step1"}""",
+            """{"paths":[{"pathName":"close_session","pathSelectionRationale":"cleanup"}],"batchRationale":"step2"}""",
+            """{"paths":[{"pathName":"respond","pathSelectionRationale":"done"}],"batchRationale":"step3"}"""
+        )
+        val dispatchPipe = Pipeline().apply {
+            add(object : Pipe()
+            {
+                override suspend fun generateContent(content: MultimodalContent): MultimodalContent
+                {
+                    capturedInputs.add(content)
+                    return MultimodalContent(text = replies.removeAt(0))
+                }
+
+                override suspend fun generateText(promptInjector: String): String = "{}"
+
+                override fun truncateModuleContext(): Pipe = this
+            })
+        }
+
+        val station = pumpStation("MultiPathMediaStation") {
+            pathExecutionShape = PathExecutionShape.MultiPath
+            dispatchAgent = dispatchPipe
+            recordMultiPathCallAttribution = true
+            path("screenshot") {
+                description = "Capture screenshot"
+                setExecutionFunction { _, _, _, _ ->
+                    MultimodalContent(text = "Browser screenshot captured", binaryContent = mutableListOf(image))
+                }
+            }
+            path("close_session") {
+                description = "Close browser session"
+                setExecutionFunction { _, _, _, _ ->
+                    MultimodalContent(text = "Session closed")
+                }
+            }
+            path("respond") {
+                description = "Final answer"
+                setExecutionFunction { _, _, _, _ ->
+                    MultimodalContent(text = "done").apply { passPipeline = true }
+                }
+            }
+        }
+
+        station.executeLocal(MultimodalContent(text = "Open wikipedia and explain screenshot"))
+        assertTrue(capturedInputs.size >= 3, "Expected at least 3 dispatch turns, got ${capturedInputs.size}")
+
+        val turn1Messages = ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+            history = capturedInputs[1].context.converseHistory,
+            currentUserPrompt = capturedInputs[1].text
+        )
+        assertEquals(1, turn1Messages.count { it.binaryContent.isNotEmpty() }, "Turn 1 must carry the screenshot once in history")
+
+        val turn2Messages = ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+            history = capturedInputs[2].context.converseHistory,
+            currentUserPrompt = capturedInputs[2].text
+        )
+        assertEquals(1, turn2Messages.count { it.binaryContent.isNotEmpty() }, "Turn 2 must still carry the screenshot after close_session")
+        assertEquals(listOf<BinaryContent>(image), turn2Messages.first { it.binaryContent.isNotEmpty() }.binaryContent)
+    }
+
+    @Test
+    fun `saveSnapshot with populated memoryActionResult serializes cleanly via kotlinx Json`()
+    {
+        val station = PumpStation()
+        station.taskState.memoryActionResult = MemoryActionResult(
+            memoryMode = PumpStationMemoryManagementMode.Compaction,
+            memoryStrategy = PumpStationCompactionStrategy.Whole,
+            loreBookActive = false,
+            summaryActive = true,
+            compactionPercent = 0.75,
+            budgetSettings = TokenBudgetSettings(contextWindowSize = 128_000, maxTokens = 8_192)
+        )
+
+        val snapshot = station.saveSnapshot()
+        val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+        val encoded = json.encodeToString(PumpStationSnapshot.serializer(), snapshot)
+        assertTrue(encoded.contains("Compaction"))
+        assertTrue(encoded.contains("128000"))
     }
 }

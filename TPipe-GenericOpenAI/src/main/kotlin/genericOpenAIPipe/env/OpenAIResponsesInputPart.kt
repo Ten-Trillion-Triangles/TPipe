@@ -54,6 +54,7 @@ sealed class OpenAIResponsesInputPart
     @Serializable
     @SerialName("input_image")
     data class InputImagePart(
+        @SerialName("image_url")
         val imageUrl: String,
         val detail: String? = "auto"
     ) : OpenAIResponsesInputPart()

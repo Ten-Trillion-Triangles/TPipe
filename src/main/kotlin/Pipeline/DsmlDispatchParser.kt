@@ -1,6 +1,7 @@
 package com.TTT.Pipeline
 
 import com.TTT.Util.extractJson
+import com.TTT.Util.repairJsonStructural
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -87,6 +88,39 @@ internal fun parseDsmlDispatchRequests(text: String): List<PathRequest>
             continue
         }
 
+        val unwrappedPathName = if(invokeName.equals("paths", ignoreCase = true) || invokeName.equals("path", ignoreCase = true))
+        {
+            (params["pathName"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+        }
+
+        else
+        {
+            null
+        }
+        if(unwrappedPathName != null)
+        {
+            val rationale = (params["pathSelectionRationale"] as? JsonPrimitive)?.contentOrNull
+            val gateway = (params["gatewayRequest"] as? JsonPrimitive)?.contentOrNull
+            val inputDataObj = params["inputData"] as? JsonObject
+            val resolvedInput = inputDataObj ?: JsonObject(
+                params.filterKeys { key ->
+                    key != "pathName" &&
+                        key != "pathSelectionRationale" &&
+                        key != "gatewayRequest" &&
+                        key != "inputData"
+                }
+            )
+            requests.add(
+                PathRequest(
+                    pathName = unwrappedPathName,
+                    pathSelectionRationale = rationale,
+                    gatewayRequest = gateway,
+                    inputData = resolvedInput
+                )
+            )
+            continue
+        }
+
         val inputDataObj = params["inputData"] as? JsonObject
         if(inputDataObj != null)
         {
@@ -161,5 +195,13 @@ private fun tryParseJsonElement(text: String): JsonElement? = try
 
 catch(_: Exception)
 {
-    null
+    try
+    {
+        DSML_LENIENT_JSON.parseToJsonElement(repairJsonStructural(text))
+    }
+
+    catch(_: Exception)
+    {
+        null
+    }
 }

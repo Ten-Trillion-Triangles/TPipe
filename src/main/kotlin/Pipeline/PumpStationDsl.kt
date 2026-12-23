@@ -666,6 +666,11 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         get() = failurePolicy.includeRejectedDispatchOutputInRepairPrompt
         set(value) { failurePolicy.includeRejectedDispatchOutputInRepairPrompt = value }
 
+    /** Whether path input parameters are normalized against `pathSchema` before execution. */
+    var normalizePathInputParameters: Boolean
+        get() = failurePolicy.normalizePathInputParameters
+        set(value) { failurePolicy.normalizePathInputParameters = value }
+
     /**
      * Failure recovery policy for common failure modes.
      */

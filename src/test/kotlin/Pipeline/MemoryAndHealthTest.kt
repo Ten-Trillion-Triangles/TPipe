@@ -270,6 +270,37 @@ class MemoryAndHealthTest
         assertEquals(HealthStatus.Healthy, completed.single().status)
         assertFalse(station.healthCheckInFlightInternal.get())
     }
+
+    @Test
+    fun testParseHealthReportKeepsNumericMetricsWhenNonNumericEntriesPresent()
+    {
+        val station = PumpStation().setDispatchAgent(Pipeline())
+        val raw = """{"status":"Healthy","warnings":[],"suggestions":[],"metrics":{"tool":"web_browser","loop":false,"count":2}}"""
+
+        val report = station.parseHealthReport(MultimodalContent(text = raw))
+
+        assertEquals(HealthStatus.Healthy, report.status)
+        assertEquals(emptyList(), report.warnings)
+        assertEquals(emptyList(), report.suggestions)
+        assertEquals(mapOf("count" to 2.0), report.metrics)
+    }
+
+    @Test
+    fun testParseHealthReportExtractsJsonWhenProseContainsBraces()
+    {
+        val station = PumpStation().setDispatchAgent(Pipeline())
+        val raw = """
+            Checking {"paths":[]} output before verdict:
+            {"status":"Degraded","warnings":["loop"],"suggestions":["stop"],"terminateHarness":false}
+        """.trimIndent()
+
+        val report = station.parseHealthReport(MultimodalContent(text = raw))
+
+        assertEquals(HealthStatus.Degraded, report.status)
+        assertEquals(listOf("loop"), report.warnings)
+        assertEquals(listOf("stop"), report.suggestions)
+        assertFalse(report.terminateHarness)
+    }
 }
 
 /**

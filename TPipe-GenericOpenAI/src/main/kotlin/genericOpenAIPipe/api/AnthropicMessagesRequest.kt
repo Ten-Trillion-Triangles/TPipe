@@ -304,19 +304,66 @@ sealed class AnthropicContentBlock {
         @SerialName("cache_control")
         val cacheControl: AnthropicCacheControl? = null
     ) : AnthropicContentBlock()
+
+    /**
+     * Document content block for PDF input.
+     *
+     * @property source Document source (base64 or URL)
+     * @property cacheControl Optional explicit cache control breakpoint.
+     */
+    @Serializable
+    @SerialName("document")
+    data class DocumentBlock(
+        val source: DocumentSource,
+        @SerialName("cache_control")
+        val cacheControl: AnthropicCacheControl? = null
+    ) : AnthropicContentBlock()
 }
 
 /**
  * Source of an image for multi-modal content blocks.
  *
+ * Nullable fields default to `null` so `encodeDefaults = false` omits unused
+ * fields on the wire (`url` for `base64`, `media_type`/`data` for `url`).
+ *
  * @property type Image source type ("base64" or "url")
- * @property mediaType MIME type of the image (e.g., "image/jpeg", "image/png")
- * @property data Image data (base64 encoded string or URL)
+ * @property mediaType MIME type of the image for base64 sources (e.g., "image/jpeg", "image/png")
+ * @property data Base64 encoded image data for base64 sources
+ * @property url HTTP/HTTPS URL for url sources
  */
 @Serializable
 data class ImageSource(
     val type: String,
     @SerialName("media_type")
-    val mediaType: String,
-    val data: String
+    val mediaType: String? = null,
+    val data: String? = null,
+    val url: String? = null
+)
+{
+    constructor(type: String, mediaType: String, data: String) : this(
+        type = type,
+        mediaType = mediaType,
+        data = data,
+        url = null
+    )
+}
+
+/**
+ * Source of a document (e.g., PDF) for Anthropic document content blocks.
+ *
+ * Nullable fields default to `null` so `encodeDefaults = false` omits unused
+ * fields on the wire (`url` for `base64`, `media_type`/`data` for `url`).
+ *
+ * @property type Document source type ("base64" or "url")
+ * @property mediaType MIME type of the document for base64 sources (e.g., "application/pdf")
+ * @property data Base64 encoded document data for base64 sources
+ * @property url HTTP/HTTPS URL for url sources
+ */
+@Serializable
+data class DocumentSource(
+    val type: String,
+    @SerialName("media_type")
+    val mediaType: String? = null,
+    val data: String? = null,
+    val url: String? = null
 )

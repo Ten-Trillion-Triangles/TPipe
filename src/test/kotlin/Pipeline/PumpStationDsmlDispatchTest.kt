@@ -164,4 +164,70 @@ class PumpStationDsmlDispatchTest
         val raw = """{"pathName":"fs_read_range","inputData":{"path":"AGENTS.md"}}"""
         assertNull(station.parseDispatchOutputMulti(MultimodalContent(text = raw)))
     }
+
+    @Test
+    fun `parseDispatchOutputMulti unwraps DSML invoke name paths with pathName and inputData`()
+    {
+        val station = createMultiStation()
+        val raw = """
+            <｜DSML｜ calls>
+            <｜DSML｜ invoke name="paths">
+            <｜DSML｜ parameter name="inputData" string="false">{"path": "tests/e2e/fixtures.ts"}</｜DSML｜ parameter>
+            <｜DSML｜ parameter name="pathName" string="true">fs_read_range</｜DSML｜ parameter>
+            <｜DSML｜ parameter name="pathSelectionRationale" string="true">Read shared selectors</｜DSML｜ parameter>
+            </｜DSML｜ invoke>
+            <｜DSML｜ invoke name="paths">
+            <｜DSML｜ parameter name="inputData" string="false">{"op": "invoke", "pathName": "fs.stat", "args": {"path": "README.md"}}</｜DSML｜ parameter>
+            <｜DSML｜ parameter name="pathName" string="true">workspace_files</｜DSML｜ parameter>
+            <｜DSML｜ parameter name="pathSelectionRationale" string="true">Stat readme</｜DSML｜ parameter>
+            </｜DSML｜ invoke>
+            </｜DSML｜ calls>
+        """.trimIndent()
+
+        val parsed = station.parseDispatchOutputMulti(MultimodalContent(text = raw))
+        assertNotNull(parsed)
+        assertEquals(2, parsed.paths.size)
+
+        val first = parsed.paths[0]
+        assertEquals("fs_read_range", first.pathName)
+        assertEquals("tests/e2e/fixtures.ts", first.inputData["path"]?.jsonPrimitive?.content)
+        assertEquals("Read shared selectors", first.pathSelectionRationale)
+
+        val second = parsed.paths[1]
+        assertEquals("workspace_files", second.pathName)
+        assertEquals("invoke", second.inputData["op"]?.jsonPrimitive?.content)
+        assertEquals("fs.stat", second.inputData["pathName"]?.jsonPrimitive?.content)
+        assertEquals("Stat readme", second.pathSelectionRationale)
+    }
+
+    @Test
+    fun `parseDispatchOutputMulti unwraps DSML invoke name paths or path with inline params`()
+    {
+        val station = createMultiStation()
+        val raw = """
+            <｜DSML｜ calls>
+            <｜DSML｜ invoke name="path">
+            <｜DSML｜ parameter name="pathName" string="true">fs_read_range</｜DSML｜ parameter>
+            <｜DSML｜ parameter name="path" string="true">src/App.kt</｜DSML｜ parameter>
+            <｜DSML｜ parameter name="startLine" string="false">1</｜DSML｜ parameter>
+            <｜DSML｜ parameter name="pathSelectionRationale" string="true">Inspect app</｜DSML｜ parameter>
+            <｜DSML｜ parameter name="gatewayRequest" string="true">gw-1</｜DSML｜ parameter>
+            </｜DSML｜ invoke>
+            </｜DSML｜ calls>
+        """.trimIndent()
+
+        val parsed = station.parseDispatchOutputMulti(MultimodalContent(text = raw))
+        assertNotNull(parsed)
+        assertEquals(1, parsed.paths.size)
+
+        val req = parsed.paths[0]
+        assertEquals("fs_read_range", req.pathName)
+        assertEquals("Inspect app", req.pathSelectionRationale)
+        assertEquals("gw-1", req.gatewayRequest)
+        assertEquals("src/App.kt", req.inputData["path"]?.jsonPrimitive?.content)
+        assertEquals(1, req.inputData["startLine"]?.jsonPrimitive?.int)
+        assertNull(req.inputData["pathName"])
+        assertNull(req.inputData["pathSelectionRationale"])
+        assertNull(req.inputData["gatewayRequest"])
+    }
 }

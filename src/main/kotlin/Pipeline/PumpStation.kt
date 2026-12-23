@@ -171,6 +171,7 @@ enum class PathRiskLevel
  * @param memoryMode Current mode this harness is set to.
  * @param memoryStrategy
  */
+@kotlinx.serialization.Serializable
 data class MemoryActionResult(
     var memoryMode: PumpStationMemoryManagementMode,
     var memoryStrategy: PumpStationCompactionStrategy,
@@ -4997,6 +4998,11 @@ private fun pathKey(name: String): String = name.lowercase()
         {
             val resultContent = MultimodalContent()
             resultContent.addText(transformed.toString())
+            if(transformed.binaryContent.isNotEmpty())
+            {
+                resultContent.binaryContent.addAll(transformed.binaryContent)
+            }
+
             resultContent.metadata["pathName"] = pathName
             resultContent.metadata["turnIndex"] = taskState.turnIndex
             val turnEntry = ConverseData(role = ConverseRole.assistant, content = resultContent)
@@ -6813,6 +6819,8 @@ private fun pathKey(name: String): String = name.lowercase()
         drained.sortBy { it.seq }
         var merged = 0
         val mergedContents = mutableMapOf<Long, MultimodalContent>()
+        val drainedAsyncBinaries = mutableListOf<com.TTT.Pipe.BinaryContent>()
+        var sawAsyncPath = false
         kotlinx.coroutines.runBlocking {
             historyMutex.withLock {
                 for (entry in drained)
@@ -6829,6 +6837,7 @@ private fun pathKey(name: String): String = name.lowercase()
                     var publishedContent = content
                     if (entry.source == "asyncPath")
                     {
+                        sawAsyncPath = true
                         content.metadata["asyncPathSeq"] = entry.seq
                         if (entry.passPipeline) content.passPipeline = true
                         if (entry.terminatePipeline) content.terminatePipeline = true
@@ -6842,6 +6851,7 @@ private fun pathKey(name: String): String = name.lowercase()
                         )
                         taskState.lastPathResult = publishedContent
                         taskState.latestContent = publishedContent
+                        drainedAsyncBinaries.addAll(publishedContent.binaryContent)
                         mergedContents[entry.seq] = publishedContent
                     }
                     val shouldAppend = when (entry.source)
@@ -6877,6 +6887,30 @@ private fun pathKey(name: String): String = name.lowercase()
                     rawTurnHistory.add(turnEntry)
                     mergedContents[entry.seq] = publishedContent
                     merged++
+                }
+
+                if(sawAsyncPath && drainedAsyncBinaries.isNotEmpty())
+                {
+                    val latest = taskState.latestContent
+                    if(latest != null)
+                    {
+                        val aggregatedLatest = latest.copy(
+                            binaryContent = drainedAsyncBinaries.toMutableList()
+                        ).apply {
+                            repeatPipe = latest.repeatPipe
+                            passPipeline = latest.passPipeline
+                            interuptPipeline = latest.interuptPipeline
+                            skipReasoningPipe = latest.skipReasoningPipe
+                            currentPipe = latest.currentPipe
+                            metadata.putAll(latest.metadata)
+                            val jumpTarget = latest.getJumpToPipe()
+                            if(jumpTarget.isNotEmpty())
+                            {
+                                if(jumpTarget == "skip-to-next-pipe") skipToNextPipe() else jumpToPipe(jumpTarget)
+                            }
+                        }
+                        taskState.latestContent = aggregatedLatest
+                    }
                 }
             }
         }
@@ -7402,9 +7436,31 @@ private fun pathKey(name: String): String = name.lowercase()
             policy.retainRejectedDispatchOutputInTurnHistory
         this.failurePolicy.includeRejectedDispatchOutputInRepairPrompt =
             policy.includeRejectedDispatchOutputInRepairPrompt
+        this.failurePolicy.normalizePathInputParameters =
+            policy.normalizePathInputParameters
         this.requirePathSelectionRationale = policy.requirePathSelectionRationale
         return this
     }
+
+    /**
+     * Enables or disables schema-aware path input parameter normalization prior to execution.
+     *
+     * @param enabled True to normalize parameter keys and scalar types against `pathSchema`.
+     * @return This [PumpStation] instance for method chaining.
+     */
+    fun setNormalizePathInputParameters(enabled: Boolean): PumpStation
+    {
+        this.failurePolicy.normalizePathInputParameters = enabled
+        return this
+    }
+
+    /**
+     * Returns whether schema-aware path input parameter normalization is enabled.
+     *
+     * @return True when [PumpStationFailurePolicy.normalizePathInputParameters] is enabled.
+     */
+    fun getNormalizePathInputParameters(): Boolean =
+        this.failurePolicy.normalizePathInputParameters
 
 //---------------------------------------Harness Agent List Setters------------------------------------------------
 

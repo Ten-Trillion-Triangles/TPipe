@@ -25,7 +25,8 @@ class PumpStationFailurePolicyParityTest
                 "stopHarnessOnInvalidPathRequest",
                 "requirePathSelectionRationale",
                 "retainRejectedDispatchOutputInTurnHistory",
-                "includeRejectedDispatchOutputInRepairPrompt"
+                "includeRejectedDispatchOutputInRepairPrompt",
+                "normalizePathInputParameters"
             ),
             (0 until descriptor.elementsCount).map(descriptor::getElementName)
         )
@@ -50,6 +51,7 @@ class PumpStationFailurePolicyParityTest
         assertFalse(legacy.repairInvalidDispatchJson)
         assertTrue(legacy.retainRejectedDispatchOutputInTurnHistory)
         assertTrue(legacy.includeRejectedDispatchOutputInRepairPrompt)
+        assertTrue(legacy.normalizePathInputParameters)
     }
 
     @Test
