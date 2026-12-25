@@ -6364,6 +6364,27 @@ abstract class Pipe : P2PInterface, ProviderInterface
     }
 
     /**
+     * Recursively disables tracing on this pipe and all child pipes (validator, transformation,
+     * branch, reasoning) while removing [traceIdToRemove] from [activeTraceIds] with cycle protection.
+     */
+    internal fun disableTracingRecursively(
+        traceIdToRemove: String? = null,
+        visitedPipes: MutableSet<String> = mutableSetOf()
+    )
+    {
+        if (pipeId in visitedPipes) return
+        visitedPipes.add(pipeId)
+        this.tracingEnabled = false
+        if (traceIdToRemove != null)
+        {
+            removeTraceId(traceIdToRemove)
+        }
+        listOfNotNull(validatorPipe, transformationPipe, branchPipe, reasoningPipe).forEach { childPipe ->
+            childPipe.disableTracingRecursively(traceIdToRemove, visitedPipes)
+        }
+    }
+
+    /**
      * Internal method to add trace events during pipe execution.
      */
     protected fun trace(eventType: TraceEventType, phase: TracePhase, content: MultimodalContent? = null, metadata: Map<String, Any> = emptyMap(), error: Throwable? = null)

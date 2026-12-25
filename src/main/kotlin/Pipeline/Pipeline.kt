@@ -938,6 +938,20 @@ class Pipeline : P2PInterface
     }
 
     /**
+     * Internal helper used by parent orchestrators (such as [PumpStation]) to disable tracing
+     * on this pipeline and its child pipes without touching the global [PipeTracer] singleton
+     * or expanding [Pipeline]'s public API surface.
+     */
+    internal fun disableTracingInternal()
+    {
+        this.tracingEnabled = false
+        this.traceConfig = this.traceConfig.copy(enabled = false)
+        pipes.forEach { pipe ->
+            pipe.disableTracingRecursively(pipelineId)
+        }
+    }
+
+    /**
      * Gets the trace report for this pipeline in the specified format.
      * @param format The output format for the trace report
      * @return The formatted trace report as a string
