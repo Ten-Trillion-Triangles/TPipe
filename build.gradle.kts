@@ -210,8 +210,8 @@ publishing {
             artifactId = "TPipe"
             version = (project.findProperty("publishVersion") as String?) ?: project.version.toString()
             pom {
-                name.set("TPipe (Community)")
-                description.set("TPipe - Agent Operating Environment for LLM orchestration - Community tier")
+                name.set("TPipe (Startup)")
+                description.set("TPipe - Agent Operating Environment for LLM orchestration - Startup tier")
                 packaging = "jar"
             }
             from(components["shadow"])
