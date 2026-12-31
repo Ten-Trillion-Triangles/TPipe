@@ -628,8 +628,8 @@ content.force(PumpStationForceTarget.Lorebook)
 |--------|-------------------|-------|
 | `Judge` | The `FlagTriggered` skip and the first-turn skip | Next turn — the judge phase runs before path execution |
 | `HealthCheck` | `healthAgentTurnInterval`, `healthAgentErrorRatioThreshold` | Next turn — the health phase runs before path execution |
-| `Lorebook` | The shared memory-update interval and context pressure | Same turn — the phase runs after path execution |
-| `Summary` | The shared memory-update interval and context pressure | Same turn — the phase runs after path execution |
+| `Lorebook` | `lorebookTurnInterval` (falling back to `backgroundTurnInterval`) and context pressure | Same turn — the phase runs after path execution |
+| `Summary` | `summaryTurnInterval` (falling back to `backgroundTurnInterval`) and context pressure | Same turn — the phase runs after path execution |
 | `Compaction` | The context fill-ratio threshold | Same turn — the phase runs after path execution |
 | `ForegroundAgents` | `foregroundTurnInterval` | Same turn — the phase runs after path execution |
 | `BackgroundAgents` | `backgroundTurnInterval` | Same turn — the phase runs after path execution |

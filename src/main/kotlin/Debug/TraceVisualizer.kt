@@ -152,6 +152,8 @@ class TraceVisualizer
                 TraceEventType.PUMP_STATION_JUDGE_COMPLETED -> "✅"
                 TraceEventType.PUMP_STATION_JUDGE_SKIPPED -> "⏭"
                 TraceEventType.PUMP_STATION_DISPATCH_STARTED -> "🧭"
+                TraceEventType.PUMP_STATION_DISPATCH_REPAIR_STARTED -> "🔄"
+                TraceEventType.PUMP_STATION_DISPATCH_AUTO_REPAIRED -> "🔧"
                 TraceEventType.PUMP_STATION_DISPATCH_COMPLETED -> "🛤"
                 TraceEventType.PUMP_STATION_PATH_SAFETY_STARTED -> "🛡"
                 TraceEventType.PUMP_STATION_PATH_SAFETY_COMPLETED -> "🛡"
@@ -1146,11 +1148,12 @@ class TraceVisualizer
                 it.eventType == TraceEventType.PUMP_STATION_POST_GOAL_COMPLETED
         }
         val goalPassed = goalEvents.count { it.metadata["passed"] == true }
-        val goalFailed = goalEvents.size - goalPassed
+        val goalFailed = goalEvents.count { it.metadata["passed"] == false }
         val goalCard = when
         {
             goalFailed > 0 -> "<span class='ps-kpi-value ps-status-failed'>✗ $goalFailed fail</span><span class='ps-kpi-sub'>${goalPassed} passed</span>"
             goalPassed > 0 -> "<span class='ps-kpi-value ps-status-completed'>✓ Pass</span><span class='ps-kpi-sub'>${goalPassed} goal checks</span>"
+            goalEvents.isNotEmpty() -> "<span class='ps-kpi-value'>—</span><span class='ps-kpi-sub'>${goalEvents.size} goal checks</span>"
             else -> "<span class='ps-kpi-value'>—</span><span class='ps-kpi-sub'>no goal</span>"
         }
 
@@ -1177,17 +1180,15 @@ class TraceVisualizer
             "<span class='ps-kpi-sub'>${hiddenCount} hidden</span>"
 
         val errorEvents = trace.filter {
-            it.eventType == TraceEventType.PUMP_STATION_FAILED ||
-            it.eventType == TraceEventType.PUMP_STATION_PATH_FAILED ||
-            it.eventType == TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED ||
-            it.eventType == TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED
+            it.eventType.name.startsWith("PUMP_STATION_") &&
+                EventPriorityMapper.getPriority(it.eventType) == TraceEventPriority.CRITICAL
         }
         val errorCount = errorEvents.size
         val lastErrorType = errorEvents.lastOrNull()?.eventType?.name?.removePrefix("PUMP_STATION_") ?: "None"
         val errorsCard = "<span class='ps-kpi-value'>${errorCount}</span>" +
             "<span class='ps-kpi-sub'>${lastErrorType}</span>"
 
-        val loreCard = "<span class='ps-kpi-value'>${goalPassed + goalFailed}</span>" +
+        val loreCard = "<span class='ps-kpi-value'>${goalEvents.size}</span>" +
             "<span class='ps-kpi-sub'>goal evals</span>"
 
         return """
@@ -1293,17 +1294,17 @@ class TraceVisualizer
             }?.metadata?.get("riskLevel")?.toString() ?: "?"
             val isHidden = pathName in hiddenPaths
             val statusClass = if (isHidden) "ps-path-hidden" else "ps-path-active"
-            val riskClass = "ps-risk-${lastRisk.lowercase()}"
+            val riskClass = "ps-risk-${lastRisk.lowercase().filter { it.isLetterOrDigit() || it == '-' }}"
             "<div class='ps-path-card $statusClass'>" +
-                "<div class='ps-path-name'>$pathName</div>" +
+                "<div class='ps-path-name'>${escapeHtml(pathName)}</div>" +
                 "<div class='ps-path-meta'>" +
-                "<span class='ps-badge $riskClass'>$lastRisk</span>" +
+                "<span class='ps-badge $riskClass'>${escapeHtml(lastRisk)}</span>" +
                 "<span class='ps-call-count'>$calls calls</span>" +
                 (if (isHidden) "<span class='ps-badge ps-hidden-badge'>HIDDEN</span>" else "") +
                 "</div></div>"
         }.joinToString("")
 
-        val reserveNames = reserveReveals.joinToString("<br>") { "✓ $it" }.ifEmpty { "<em>none revealed</em>" }
+        val reserveNames = reserveReveals.joinToString("<br>") { "✓ ${escapeHtml(it)}" }.ifEmpty { "<em>none revealed</em>" }
 
         return """
             <div class="ps-paths-section">
@@ -1329,7 +1330,17 @@ class TraceVisualizer
         val byTurn = trace.groupBy { it.metadata["turnIndex"]?.toString()?.toIntOrNull() ?: -1 }
             .filterKeys { it >= 0 }
             .toSortedMap()
-        if (byTurn.isEmpty()) return "<div class='ps-empty'>No turn-keyed events found in trace.</div>"
+        if (byTurn.isEmpty())
+        {
+            if (trace.isEmpty()) return "<div class='ps-empty'>No turn-keyed events found in trace.</div>"
+            val fallbackCard = buildPumpStationTurnCard(-1, trace, true)
+            return """
+                <div class="ps-turns-section">
+                    <h2>Turn timeline (untagged events)</h2>
+                    $fallbackCard
+                </div>
+            """.trimIndent()
+        }
 
         val cards = byTurn.entries.mapIndexed { index, (turn, events) ->
             buildPumpStationTurnCard(turn, events, index == 0)
@@ -1352,21 +1363,23 @@ class TraceVisualizer
         val phasePills = buildPumpStationPhaseRibbon(events)
         val keyFacts = buildPumpStationKeyFacts(events)
         val backgroundStrip = buildPumpStationBackgroundStrip(events)
+        val backgroundBlock = if (backgroundStrip.isNotEmpty()) "<div class=\"ps-turn-bg\">$backgroundStrip</div>" else ""
         val details = buildPumpStationTurnDetails(events)
         val tokenSummary = buildPumpStationTokenSummary(events)
         val nestedP2P = buildPumpStationNestedP2PBlock(events)
         val openAttr = if (expanded) " open" else ""
+        val turnHeading = if (turnIndex >= 0) "Turn $turnIndex" else "Untagged events"
 
         return """
             <details class="ps-turn-card"$openAttr>
                 <summary class="ps-turn-summary">
-                    <span class="ps-turn-num">Turn $turnIndex</span>
+                    <span class="ps-turn-num">$turnHeading</span>
                     <span class="ps-turn-phases">$phasePills</span>
                 </summary>
                 <div class="ps-turn-body">
                     <div class="ps-turn-facts">$keyFacts</div>
                     $tokenSummary
-                    <div class="ps-turn-bg">$backgroundStrip</div>
+                    $backgroundBlock
                     $nestedP2P
                     <div class="ps-turn-details">$details</div>
                 </div>
@@ -1395,7 +1408,7 @@ class TraceVisualizer
             val label = phaseShortName(event.eventType)
             val detail = event.metadata["selectedPathName"]?.toString()?.takeIf { it.isNotBlank() }
                 ?: event.metadata["pathName"]?.toString()?.takeIf { it.isNotBlank() } ?: ""
-            val fullLabel = if (detail.isNotBlank()) "$label→$detail" else label
+            val fullLabel = escapeHtml(if (detail.isNotBlank()) "$label→$detail" else label)
             val statusClass = when
             {
                 event.eventType.name.contains("FAILED") || event.eventType.name.contains("TRIPPED") -> "ps-phase-failed"
@@ -1412,10 +1425,10 @@ class TraceVisualizer
             }
             if (popupAttr != null)
             {
-                val originalCount = event.metadata["originalCount"] ?: "n/a"
-                val finalCount = event.metadata["finalCount"] ?: "n/a"
-                val tokensRemoved = event.metadata["tokensRemoved"] ?: "n/a"
-                val enabledFlags = event.metadata["enabledFlags"] ?: "n/a"
+                val originalCount = escapeHtml(event.metadata["originalCount"]?.toString() ?: "n/a")
+                val finalCount = escapeHtml(event.metadata["finalCount"]?.toString() ?: "n/a")
+                val tokensRemoved = escapeHtml(event.metadata["tokensRemoved"]?.toString() ?: "n/a")
+                val enabledFlags = escapeHtml(event.metadata["enabledFlags"]?.toString() ?: "n/a")
                 val title = if (popupAttr == "dry-run") "SafePrune Dry-Run Report" else "SafePrune Applied Report"
                 "<span class='ps-phase-wrap' tabindex='0'>$pillContent<span class='ps-safe-prune-popup'><strong>$title</strong><dl>" +
                     "<dt>Original</dt><dd>$originalCount entries</dd>" +
@@ -1440,40 +1453,40 @@ class TraceVisualizer
         val facts = mutableListOf<String>()
 
         events.firstOrNull { it.eventType == TraceEventType.PUMP_STATION_JUDGE_COMPLETED }?.let { e ->
-            val complete = e.metadata["isComplete"] ?: "?"
-            val term = e.metadata["shouldTerminate"] ?: "?"
-            val cls = if (complete == true) "ps-fact-success" else "ps-fact-info"
+            val complete = escapeHtml(e.metadata["isComplete"]?.toString() ?: "?")
+            val term = escapeHtml(e.metadata["shouldTerminate"]?.toString() ?: "?")
+            val cls = if (e.metadata["isComplete"] == true) "ps-fact-success" else "ps-fact-info"
             facts += "<div class='ps-fact $cls'>" +
                 "<span class='ps-fact-label'>Judge:</span>" +
                 "<span class='ps-fact-value'>isComplete=$complete, terminate=$term</span></div>"
         }
 
         events.firstOrNull { it.eventType == TraceEventType.PUMP_STATION_DISPATCH_COMPLETED }?.let { e ->
-            val path = e.metadata["selectedPathName"]?.toString()?.ifBlank { "(none)" } ?: "(none)"
+            val path = escapeHtml(e.metadata["selectedPathName"]?.toString()?.ifBlank { "(none)" } ?: "(none)")
             facts += "<div class='ps-fact ps-fact-info'>" +
                 "<span class='ps-fact-label'>Dispatch:</span>" +
                 "<span class='ps-fact-value'>→ $path</span></div>"
         }
 
         events.firstOrNull { it.eventType == TraceEventType.PUMP_STATION_PATH_COMPLETED }?.let { e ->
-            val name = e.metadata["pathName"] ?: "?"
-            val risk = e.metadata["riskLevel"] ?: "?"
+            val name = escapeHtml(e.metadata["pathName"]?.toString() ?: "?")
+            val risk = escapeHtml(e.metadata["riskLevel"]?.toString() ?: "?")
             facts += "<div class='ps-fact ps-fact-success'>" +
                 "<span class='ps-fact-label'>Path ✓</span>" +
                 "<span class='ps-fact-value'>$name [$risk]</span></div>"
         }
 
         events.firstOrNull { it.eventType == TraceEventType.PUMP_STATION_PATH_FAILED }?.let { e ->
-            val name = e.metadata["pathName"] ?: "?"
-            val err = e.metadata["errorMessage"] ?: ""
+            val name = escapeHtml(e.metadata["pathName"]?.toString() ?: "?")
+            val err = escapeHtml(e.metadata["errorMessage"]?.toString() ?: "")
             facts += "<div class='ps-fact ps-fact-failed'>" +
                 "<span class='ps-fact-label'>Path ✗</span>" +
                 "<span class='ps-fact-value'>$name — $err</span></div>"
         }
 
         events.firstOrNull { it.eventType == TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED }?.let { e ->
-            val guard = e.metadata["guard"] ?: "?"
-            val path = e.metadata["pathName"] ?: "?"
+            val guard = escapeHtml(e.metadata["guard"]?.toString() ?: "?")
+            val path = escapeHtml(e.metadata["pathName"]?.toString() ?: "?")
             facts += "<div class='ps-fact ps-fact-warning'>" +
                 "<span class='ps-fact-label'>⚠ Loop guard</span>" +
                 "<span class='ps-fact-value'>$guard on $path</span></div>"
@@ -1525,7 +1538,7 @@ class TraceVisualizer
                     "status=${event.metadata["status"] ?: "?"}"
                 else -> ""
             }
-            val fullLabel = if (detail.isNotBlank()) "$label $detail" else label
+            val fullLabel = escapeHtml(if (detail.isNotBlank()) "$label $detail" else label)
             val statusClass = when
             {
                 event.eventType == TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED -> "ps-bg-blowout"
@@ -1542,14 +1555,15 @@ class TraceVisualizer
     /**
      * Build the expandable details panel for a turn card. Lists each event with its full
      * metadata as key/value rows, indented under the event label. Content-bearing events
-     * (Path / Judge / Dispatch / ForegroundAgent / Intervention / NestedP2P) get an
+     * (Path / Judge / Dispatch / ForegroundAgent / Intervention / NestedP2P / AsyncTurn) get an
      * additional [buildPumpStationEventExtras] block that surfaces the agent's text
-     * content, model reasoning, and token-usage chips inside a `<details>` toggle.
+     * content, model reasoning, and token-usage chips inside a `<details>` toggle, and any event
+     * carrying a non-empty [TraceEvent.contextSnapshot] gets a sibling `<details>` snapshot toggle.
      */
     private fun buildPumpStationTurnDetails(events: List<TraceEvent>): String
     {
         val rows = events.joinToString("") { event ->
-            val label = phaseShortName(event.eventType)
+            val label = escapeHtml(phaseShortName(event.eventType))
             // Surface the agent's final response as a dedicated "Result:" line in the turn
             // details card, parsed out of the `contentPreview` metadata field. The upstream
             // value is the `MultimodalContent.toString()` rendering which prefixes the body
@@ -1563,6 +1577,7 @@ class TraceVisualizer
             val metaRows = event.metadata.entries
                 .filter { it.key != "turnIndex" && it.key != "phase" && it.key != "runId" }
                 .flatMap { (k, v) ->
+                    val escapedKey = escapeHtml(k)
                     // Envelope keys (steering, interrupt, etc.) carry a
                     // Map<String, Any> as the metadata value. Render the
                     // envelope's sub-fields as separate labeled rows so
@@ -1574,44 +1589,48 @@ class TraceVisualizer
                     if (v is Map<*, *>)
                     {
                         listOf(
-                            "<div class='ps-meta-row'><span class='ps-meta-key'>$k:</span>" +
+                            "<div class='ps-meta-row'><span class='ps-meta-key'>$escapedKey:</span>" +
                                 "<span class='ps-meta-val'>{envelope: ${v.size} field(s)}</span></div>"
                         ) + v.entries.map { (subK, subV) ->
                             "<div class='ps-meta-row ps-meta-row-envelope'>" +
-                                "<span class='ps-meta-key'>&nbsp;&nbsp;$k.$subK:</span>" +
+                                "<span class='ps-meta-key'>&nbsp;&nbsp;$escapedKey.${escapeHtml(subK.toString())}:</span>" +
                                 "<span class='ps-meta-val'>${escapeHtml(subV.toString())}</span></div>"
                         }
                     }
                     else
                     {
                         listOf(
-                            "<div class='ps-meta-row'><span class='ps-meta-key'>$k:</span>" +
+                            "<div class='ps-meta-row'><span class='ps-meta-key'>$escapedKey:</span>" +
                                 "<span class='ps-meta-val'>${escapeHtml(v.toString())}</span></div>"
                         )
                     }
                 }
                 .joinToString("")
+            val metaBlock = if (metaRows.isNotEmpty()) "<div class='ps-detail-meta'>$metaRows</div>" else ""
             val extras = buildPumpStationEventExtras(event)
+            val contextSnapshotBlock = buildPumpStationContextSnapshotBlock(event)
             "<div class='ps-detail-row'>" +
                 "<div class='ps-detail-label'>$label <span class='ps-detail-type'>(${event.eventType.name})</span></div>" +
                 resultLine +
-                "<div class='ps-detail-meta'>$metaRows</div>" +
+                metaBlock +
                 extras +
+                contextSnapshotBlock +
                 "</div>"
         }
         return "<div class='ps-details-table'>$rows</div>"
     }
 
+    private fun clipPumpStationPreview(text: String, maxChars: Int = 8 * 1024): String
+    {
+        return if (text.length > maxChars) text.substring(0, maxChars) + "..." else text
+    }
+
     /**
      * Build the per-turn content / token-extras block. Returns a `<details>` toggle for any
      * content-bearing event (Path / Judge / Dispatch / ForegroundAgent / Intervention /
-     * NestedP2P) so the harness agent's [MultimodalContent] is visible without dumping it
-     * into the inline metadata stream. The block contains:
-     *  - a row of token-usage chips ("in 1,240" / "out 412" / "total 1,652"), only when at
-     *    least one token field is non-null
-     *  - a `<pre>` block with the agent's text content (HTML-escaped to defang XSS)
-     *  - a nested `<details>` for model reasoning when present
-     *  - a "binary content (N items)" note when binary content is present
+     * NestedP2P / AsyncTurn) so the harness agent's [MultimodalContent] is visible without dumping it
+     * into the inline metadata stream. Falls back to [TraceEvent.content] when metadata previews
+     * were stripped (`includeMetadata = false, includeContext = true` at VERBOSE/DEBUG).
      *
      * Returns an empty string for events that do not carry a content payload.
      */
@@ -1619,11 +1638,20 @@ class TraceVisualizer
     {
         if (!isPumpStationContentEvent(event.eventType)) return ""
         val meta = event.metadata
-        val contentPreview = meta["contentPreview"]?.toString()
-        val contentLength = meta["contentLength"]?.toString()?.toIntOrNull() ?: 0
-        val modelReasoning = meta["modelReasoning"]?.toString()
-        val modelReasoningLen = meta["modelReasoningLen"]?.toString()?.toIntOrNull() ?: 0
-        val binaryCount = meta["binaryCount"]?.toString()?.toIntOrNull() ?: 0
+        val fallbackContent = event.content
+        val contentPreview = meta["contentPreview"]?.toString()?.takeIf { it.isNotEmpty() }
+            ?: fallbackContent?.text?.takeIf { it.isNotEmpty() }?.let { clipPumpStationPreview(it) }
+        val contentLength = meta["contentLength"]?.toString()?.toIntOrNull()
+            ?: fallbackContent?.let { it.text.length + it.modelReasoning.length }
+            ?: 0
+        val modelReasoning = meta["modelReasoning"]?.toString()?.takeIf { it.isNotEmpty() }
+            ?: fallbackContent?.modelReasoning?.takeIf { it.isNotEmpty() }?.let { clipPumpStationPreview(it) }
+        val modelReasoningLen = meta["modelReasoningLen"]?.toString()?.toIntOrNull()
+            ?: fallbackContent?.modelReasoning?.length
+            ?: 0
+        val binaryCount = meta["binaryCount"]?.toString()?.toIntOrNull()
+            ?: fallbackContent?.binaryContent?.size
+            ?: 0
         val inputTokens = readTokenField(meta, "inputTokens")
         val outputTokens = readTokenField(meta, "outputTokens")
         val totalTokens = readTokenField(meta, "totalTokens")
@@ -1661,6 +1689,83 @@ class TraceVisualizer
     }
 
     /**
+     * Build the expandable per-event context snapshot block when [TraceEvent.contextSnapshot]
+     * carries lorebook entries, context elements, or turn history. Rendered as a sibling of
+     * `.ps-event-extras` inside `.ps-detail-row` so downstream HTML parsers looking for direct
+     * `<pre>` children of `.ps-event-extras-body` stay unaffected.
+     */
+    private fun buildPumpStationContextSnapshotBlock(event: TraceEvent): String
+    {
+        val snapshot = event.contextSnapshot ?: return ""
+        val loreCount = snapshot.loreBookKeys.size
+        val elemCount = snapshot.contextElements.size
+        val turnCount = snapshot.converseHistory.history.size
+        if (loreCount == 0 && elemCount == 0 && turnCount == 0) return ""
+
+        val summaryParts = buildList {
+            if (loreCount > 0) add("$loreCount lorebook")
+            if (elemCount > 0) add("$elemCount element${if (elemCount == 1) "" else "s"}")
+            if (turnCount > 0) add("$turnCount turn${if (turnCount == 1) "" else "s"}")
+        }.joinToString(", ")
+
+        val body = buildString {
+            if (loreCount > 0)
+            {
+                append("<div class='ps-ctx-group'><div class='ps-ctx-group-title'>Lorebook ($loreCount)</div>")
+                for ((key, entry) in snapshot.loreBookKeys)
+                {
+                    append(
+                        "<div class='ps-ctx-item'>" +
+                            "<span class='ps-ctx-key'>${escapeHtml(key)}</span>" +
+                            "<span class='ps-ctx-badge'>w=${entry.weight}</span>" +
+                            "<pre class='ps-ctx-pre'>${escapeHtml(clipPumpStationPreview(entry.value, 2048))}</pre>" +
+                            "</div>"
+                    )
+                }
+                append("</div>")
+            }
+            if (elemCount > 0)
+            {
+                append("<div class='ps-ctx-group'><div class='ps-ctx-group-title'>Context elements ($elemCount)</div>")
+                snapshot.contextElements.forEachIndexed { idx, elem ->
+                    append(
+                        "<div class='ps-ctx-item'>" +
+                            "<span class='ps-ctx-key'>#${idx + 1}</span>" +
+                            "<pre class='ps-ctx-pre'>${escapeHtml(clipPumpStationPreview(elem, 2048))}</pre>" +
+                            "</div>"
+                    )
+                }
+                append("</div>")
+            }
+            if (turnCount > 0)
+            {
+                append("<div class='ps-ctx-group'><div class='ps-ctx-group-title'>Turn history ($turnCount)</div>")
+                snapshot.converseHistory.history.forEachIndexed { idx, turn ->
+                    val roleLabel = escapeHtml(turn.role.name)
+                    val textPreview = escapeHtml(clipPumpStationPreview(turn.content.text, 2048))
+                    val reasoningNote = if (turn.content.modelReasoning.isNotEmpty())
+                        " <span class='ps-ctx-badge'>reasoning ${formatCount(turn.content.modelReasoning.length)}c</span>"
+                    else ""
+                    append(
+                        "<div class='ps-ctx-item'>" +
+                            "<span class='ps-ctx-key'>#${idx + 1} [$roleLabel]</span>$reasoningNote" +
+                            "<pre class='ps-ctx-pre'>$textPreview</pre>" +
+                            "</div>"
+                    )
+                }
+                append("</div>")
+            }
+        }
+
+        return """
+            <details class="ps-context-snapshot">
+                <summary class="ps-context-snapshot-summary">Context snapshot ($summaryParts)</summary>
+                <div class="ps-context-snapshot-body">$body</div>
+            </details>
+        """.trimIndent()
+    }
+
+    /**
      * Build the per-turn nested P2P block. Surfaces all [PUMP_STATION_NESTED_P2P_COMPLETED]
      * events for the turn as a numbered sub-list with the same per-event extras treatment.
      * Returns an empty string when no nested P2P calls fired in the turn.
@@ -1672,7 +1777,7 @@ class TraceVisualizer
         val rows = nested.mapIndexed { idx, ev ->
             val path = ev.metadata["pathName"]?.toString().orEmpty()
             val agent = ev.metadata["agentName"]?.toString() ?: "(unknown)"
-            val label = if (path.isNotEmpty()) "path=$path, agent=$agent" else "agent=$agent"
+            val label = escapeHtml(if (path.isNotEmpty()) "path=$path, agent=$agent" else "agent=$agent")
             "<li class='ps-nested-p2p-item'>" +
                 "<div class='ps-nested-p2p-label'>${idx + 1}. $label</div>" +
                 buildPumpStationEventExtras(ev) +
@@ -1815,6 +1920,7 @@ class TraceVisualizer
             TraceEventType.PUMP_STATION_DISPATCH_COMPLETED,
             TraceEventType.PUMP_STATION_FOREGROUND_AGENT_COMPLETED,
             TraceEventType.PUMP_STATION_INTERVENTION_COMPLETED,
+            TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED,
             TraceEventType.PUMP_STATION_NESTED_P2P_COMPLETED -> true
             else -> false
         }
@@ -1850,12 +1956,17 @@ class TraceVisualizer
         val totalEvents = trace.size
 
         val failedEvent = trace.lastOrNull { it.eventType == TraceEventType.PUMP_STATION_FAILED }
-        val exitReason = failedEvent?.metadata?.get("exitReason")?.toString() ?: "—"
-        val lastError = failedEvent?.metadata?.get("errorMessage")?.toString() ?: "—"
-        val errorType = failedEvent?.metadata?.get("error")?.toString() ?: "—"
+        val completedEvent = trace.lastOrNull { it.eventType == TraceEventType.PUMP_STATION_COMPLETED }
+        val exitReason = escapeHtml(
+            failedEvent?.metadata?.get("exitReason")?.toString()?.takeIf { it.isNotBlank() }
+                ?: completedEvent?.metadata?.get("exitReason")?.toString()?.takeIf { it.isNotBlank() }
+                ?: "—"
+        )
+        val lastError = escapeHtml(failedEvent?.metadata?.get("errorMessage")?.toString()?.takeIf { it.isNotBlank() } ?: "—")
+        val errorType = escapeHtml(failedEvent?.metadata?.get("error")?.toString()?.takeIf { it.isNotBlank() } ?: "—")
 
         val lastSuccess = trace.lastOrNull { it.eventType == TraceEventType.PUMP_STATION_PATH_COMPLETED }
-        val lastSuccessPath = lastSuccess?.metadata?.get("pathName")?.toString() ?: "—"
+        val lastSuccessPath = escapeHtml(lastSuccess?.metadata?.get("pathName")?.toString()?.takeIf { it.isNotBlank() } ?: "—")
 
         return """
             <div class="ps-outcome">
@@ -1866,7 +1977,7 @@ class TraceVisualizer
                     <div><span class="ps-outcome-label">Total events:</span> $totalEvents</div>
                     <div><span class="ps-outcome-label">Exit reason:</span> $exitReason</div>
                     <div><span class="ps-outcome-label">Error type:</span> $errorType</div>
-                    <div><span class="ps-outcome-label">Last error:</span> ${escapeHtml(lastError)}</div>
+                    <div><span class="ps-outcome-label">Last error:</span> $lastError</div>
                     <div><span class="ps-outcome-label">Last successful path:</span> $lastSuccessPath</div>
                 </div>
             </div>
@@ -1984,6 +2095,20 @@ class TraceVisualizer
         .ps-event-reasoning-summary::-webkit-details-marker { display: none; }
         .ps-event-reasoning-text { background: #eef2ff; border-color: rgba(99,102,241,0.18); }
         .ps-binary-note { font-size: 0.72rem; color: #475569; margin-top: 6px; font-style: italic; }
+        /* Per-event context snapshot — collapsible block rendered when includeContext captures a non-empty snapshot */
+        .ps-context-snapshot { margin-top: 6px; margin-bottom: 4px; background: #faf5ff; border: 1px solid rgba(139,92,246,0.28); border-radius: 8px; }
+        .ps-context-snapshot[open] { box-shadow: inset 0 0 0 1px rgba(139,92,246,0.22); }
+        .ps-context-snapshot-summary { cursor: pointer; padding: 6px 12px; font-size: 0.76rem; color: #5b21b6; font-weight: 500; list-style: none; }
+        .ps-context-snapshot-summary::-webkit-details-marker { display: none; }
+        .ps-context-snapshot-summary::before { content: "▶ "; font-size: 0.6rem; color: #7c3aed; }
+        .ps-context-snapshot[open] .ps-context-snapshot-summary::before { content: "▼ "; }
+        .ps-context-snapshot-body { padding: 8px 12px 12px; border-top: 1px dashed rgba(139,92,246,0.25); display: flex; flex-direction: column; gap: 10px; }
+        .ps-ctx-group-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #6d28d9; margin-bottom: 4px; }
+        .ps-ctx-item { margin-bottom: 6px; }
+        .ps-ctx-item:last-child { margin-bottom: 0; }
+        .ps-ctx-key { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; font-weight: 600; color: #3b0764; margin-right: 6px; }
+        .ps-ctx-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 0.68rem; background: rgba(139,92,246,0.14); color: #5b21b6; font-family: 'JetBrains Mono', monospace; }
+        .ps-ctx-pre { margin: 4px 0 0; background: white; border: 1px solid rgba(139,92,246,0.2); border-radius: 6px; padding: 6px 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; line-height: 1.45; color: #1e293b; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
         /* Token chip row — per-event usage */
         .ps-token-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
         .ps-token-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
@@ -2022,9 +2147,12 @@ class TraceVisualizer
         if (trace.isEmpty()) return "<html><body><h1>PumpStation Trace</h1><p>(empty trace)</p></body></html>"
 
         val status = derivePumpStationStatus(trace)
-        val runId = trace.firstOrNull()?.metadata?.get("runId")?.toString() ?: "unknown"
+        val rawRunId = trace.firstOrNull()?.metadata?.get("runId")?.toString()?.takeIf { it.isNotBlank() }
+            ?: trace.firstOrNull()?.pipeId?.takeIf { it.isNotBlank() }
+            ?: "unknown"
+        val escapedRunId = escapeHtml(rawRunId)
         val durationMs = pumpStationDurationMs(trace)
-        val tokenCard = buildContainerTokenCard(trace)
+        val tokenCard = buildContainerTokenCard(trace).orEmpty()
         val stateRibbon = buildPumpStationStateRibbon(trace)
         val sparkline = buildPumpStationSparkline(trace)
         val pathInventory = buildPumpStationPathInventory(trace)
@@ -2037,7 +2165,7 @@ class TraceVisualizer
             <html>
             <head>
                 <meta charset="UTF-8">
-                <title>PumpStation Trace — $runId</title>
+                <title>PumpStation Trace — $escapedRunId</title>
                 <style>$css</style>
             </head>
             <body>
@@ -2045,7 +2173,7 @@ class TraceVisualizer
                     <div class="ps-header">
                         <span class="ps-title">⛽ PumpStation Trace</span>
                         <span class="ps-status ps-status-$status">${status.uppercase()}</span>
-                        <span class="ps-run-id">$runId</span>
+                        <span class="ps-run-id">$escapedRunId</span>
                         <span class="ps-duration">⏱ ${durationMs}ms</span>
                         $tokenCard
                     </div>
@@ -2569,6 +2697,8 @@ class TraceVisualizer
         TraceEventType.PUMP_STATION_JUDGE_COMPLETED -> "Judge✓"
         TraceEventType.PUMP_STATION_JUDGE_SKIPPED -> "Judge⊘"
         TraceEventType.PUMP_STATION_DISPATCH_STARTED -> "Dispatch→"
+        TraceEventType.PUMP_STATION_DISPATCH_REPAIR_STARTED -> "DispatchRepair"
+        TraceEventType.PUMP_STATION_DISPATCH_AUTO_REPAIRED -> "DispatchAutoRepaired"
         TraceEventType.PUMP_STATION_DISPATCH_COMPLETED -> "Dispatch✓"
         TraceEventType.PUMP_STATION_PATH_SAFETY_STARTED -> "Safety→"
         TraceEventType.PUMP_STATION_PATH_SAFETY_COMPLETED -> "Safety✓"

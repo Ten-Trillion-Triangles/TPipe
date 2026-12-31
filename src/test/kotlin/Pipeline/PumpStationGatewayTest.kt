@@ -90,6 +90,8 @@ class PumpStationGatewayTest
 
         assertTrue("ForegroundTurnInterval" in names, "the foreground interval must be settable")
         assertTrue("BackgroundTurnInterval" in names, "the background interval must be settable")
+        assertTrue("LorebookTurnInterval" in names, "the lorebook interval must be settable")
+        assertTrue("SummaryTurnInterval" in names, "the summary interval must be settable")
         assertTrue("MaxConcurrentForegroundAgents" in names, "the foreground concurrency must be settable")
         assertTrue("MaxConcurrentBackgroundAgents" in names, "the background concurrency must be settable")
         assertTrue("CompactionThreshold" in names, "the compaction threshold must be settable")
@@ -239,6 +241,53 @@ class PumpStationGatewayTest
         )
 
         assertEquals(10, actions.size, "every reconfiguration kind must be expressible")
+    }
+
+    @Test
+    fun `gateway stage SetSetting updates lorebookTurnInterval and summaryTurnInterval and rejects mismatched types`() = runBlocking {
+        val gatePipe = Pipeline().apply {
+            add(object : com.TTT.Pipe.Pipe()
+            {
+                override suspend fun generateText(promptInjector: String): String =
+                    """{"complete":true,"reason":"advance","instruction":""}"""
+
+                override fun truncateModuleContext(): com.TTT.Pipe.Pipe = this
+            })
+        }
+
+        val station = pumpStation("gw-memory-intervals") {
+            maxTurns = 2
+            dispatchAgent = Pipeline().apply {
+                add(object : com.TTT.Pipe.Pipe()
+                {
+                    override suspend fun generateText(promptInjector: String): String =
+                        """{"pathName":"p1","pathSchema":"{}","pathSelectionRationale":"go"}"""
+
+                    override fun truncateModuleContext(): com.TTT.Pipe.Pipe = this
+                })
+            }
+            path("p1") {
+                description = "work"
+                setExecutionFunction { _, _, _, _ -> MultimodalContent(text = "ok") }
+            }
+            gateway("gate") {
+                agent = gatePipe
+            }
+            gatewayStage("initial") {
+                gateway = "gate"
+                setSetting(PumpStationGatewaySetting.LorebookTurnInterval, PumpStationGatewaySettingValue.IntValue(20))
+                setSetting(PumpStationGatewaySetting.SummaryTurnInterval, PumpStationGatewaySettingValue.IntValue(0))
+            }
+            gatewayStage("bad-type") {
+                gateway = "gate"
+                setSetting(PumpStationGatewaySetting.LorebookTurnInterval, PumpStationGatewaySettingValue.StringValue("bad"))
+            }
+        }
+
+        station.executeLocal(MultimodalContent(text = "start"))
+
+        assertEquals(20, station.getLorebookTurnInterval())
+        assertEquals(0, station.getSummaryTurnInterval())
     }
 
     @Test
@@ -468,6 +517,7 @@ class PumpStationGatewayTest
     fun `the gateway reads the summarized history by default`() = runBlocking {
         val pipe = GatewayTestPipe(completeVerdict)
         val station = gatewayStation(pipe)
+            .setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
         station.turnHistory.add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "CURATED-MARKER")))
         station.rawTurnHistory.add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "FULL-MARKER")))
 
@@ -487,7 +537,7 @@ class PumpStationGatewayTest
                 name = "todo-check",
                 historySource = PumpStationGatewayHistorySource.Full
             )
-        )
+        ).setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
         station.turnHistory.add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "CURATED-MARKER")))
         station.rawTurnHistory.add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "FULL-MARKER")))
 
@@ -533,7 +583,7 @@ class PumpStationGatewayTest
         val station = gatewayStation(
             pipe,
             config = PumpStationGatewayConfig(name = "todo-check", userPrompt = instruction)
-        )
+        ).setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
 
         station.executeLocal(MultimodalContent(text = "task"))
 
@@ -581,7 +631,7 @@ class PumpStationGatewayTest
                 userPrompt = instruction,
                 userPromptPlacement = PumpStationGatewayPromptPlacement.AfterHistory
             )
-        )
+        ).setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
 
         station.executeLocal(MultimodalContent(text = "task"))
 

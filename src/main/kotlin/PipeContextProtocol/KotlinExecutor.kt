@@ -5,6 +5,7 @@ import com.TTT.PipeContextProtocol.scripting.KotlinOutcomeMapper
 import com.TTT.PipeContextProtocol.scripting.KotlinScriptFailureKind
 import com.TTT.PipeContextProtocol.scripting.KotlinScriptInvocation
 import com.TTT.PipeContextProtocol.scripting.KotlinScriptOutcome
+import com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver
 import com.TTT.PipeContextProtocol.scripting.PcpKotlinDialectV1
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,7 +45,26 @@ class KotlinExecutor : PcpExecutor
      * @param context Application PCP context and context-level options.
      * @return Public Kotlin transport result with unchanged serialization shape.
      */
-    override suspend fun execute(request: PcPRequest, context: PcpContext): PcpRequestResult
+    override suspend fun execute(request: PcPRequest, context: PcpContext): PcpRequestResult =
+        execute(request = request, context = context, onOutputChunk = null)
+
+    /**
+     * Executes a PCP Kotlin request with optional live `print`/`println` output streaming
+     * and per-call extra host bindings.
+     *
+     * @param request Kotlin source and request-level options.
+     * @param context Application PCP context and context-level options.
+     * @param onOutputChunk Optional callback enabling live `print`/`println` streaming.
+     * @param extraBindings Optional per-call live host objects exposed when their keys appear
+     *   in `exposedBindings` and `allowHostApplicationAccess` is true.
+     * @return Public Kotlin transport result with unchanged serialization shape.
+     */
+    suspend fun execute(
+        request: PcPRequest,
+        context: PcpContext,
+        onOutputChunk: ((stream: String, chunk: String) -> Unit)? = null,
+        extraBindings: Map<String, Any> = emptyMap()
+    ): PcpRequestResult
     {
         val startTime = System.currentTimeMillis()
         val script = request.argumentsOrFunctionParams.joinToString("\n")
@@ -61,17 +81,19 @@ class KotlinExecutor : PcpExecutor
             )
         }
 
-        val bindings = snapshotBindings(mergedOptions, context)
+        val bindings = snapshotBindings(mergedOptions, context, extraBindings)
         val contextClassLoader = Thread.currentThread().contextClassLoader
             ?: KotlinExecutor::class.java.classLoader
             ?: ClassLoader.getSystemClassLoader()
         val timeoutMs = mergedOptions.timeoutMs.toLong()
+        val outputReceiver = onOutputChunk?.let { KotlinScriptOutputReceiver(it) }
         val invocation = KotlinScriptInvocation(
             source = script,
             sourceName = "pcp-script.tpipe.kts",
             bindings = bindings,
             contextClassLoader = contextClassLoader,
-            dialect = PcpKotlinDialectV1
+            dialect = PcpKotlinDialectV1,
+            outputReceiver = outputReceiver
         )
 
         return try
@@ -87,7 +109,7 @@ class KotlinExecutor : PcpExecutor
             {
                 PcpRequestResult(
                     success = false,
-                    output = "",
+                    output = outputReceiver?.capturedStdout().orEmpty(),
                     executionTimeMs = System.currentTimeMillis() - startTime,
                     transport = Transport.Kotlin,
                     error = "Kotlin script timed out after ${timeoutMs}ms"
@@ -105,7 +127,7 @@ class KotlinExecutor : PcpExecutor
         {
             PcpRequestResult(
                 success = false,
-                output = "",
+                output = outputReceiver?.capturedStdout().orEmpty(),
                 executionTimeMs = System.currentTimeMillis() - startTime,
                 transport = Transport.Kotlin,
                 error = "Kotlin execution failed: ${exception.message}"
@@ -158,7 +180,11 @@ class KotlinExecutor : PcpExecutor
         return outcomeHolder[0]
     }
 
-    private fun snapshotBindings(options: KotlinContext, context: PcpContext): Map<String, Any>
+    private fun snapshotBindings(
+        options: KotlinContext,
+        context: PcpContext,
+        extraBindings: Map<String, Any> = emptyMap()
+    ): Map<String, Any>
     {
         val bindings = LinkedHashMap<String, Any>()
         if(options.allowTpipeIntrospection)
@@ -170,9 +196,8 @@ class KotlinExecutor : PcpExecutor
         if(options.allowHostApplicationAccess)
         {
             options.exposedBindings.keys.forEach { bindingName ->
-                customBindings[bindingName]?.let { bindingValue ->
-                    bindings[bindingName] = bindingValue
-                }
+                val bindingValue = extraBindings[bindingName] ?: customBindings[bindingName]
+                bindingValue?.let { bindings[bindingName] = it }
             }
         }
         return bindings.toMap()

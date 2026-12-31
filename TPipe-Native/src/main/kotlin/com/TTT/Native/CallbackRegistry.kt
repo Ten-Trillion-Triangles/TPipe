@@ -142,6 +142,7 @@ object CallbackRegistry
         STRING_NOARGS_CALLBACK(35),          // const char* fn(uint64_t user_data) — for () -> String tasks
         STRING_CONTENT_CALLBACK(36),         // tpipe_handle_t fn(uint64_t user_data, const char*, size_t) — PCP return object
         STRING_HANDLE_STRING_CALLBACK(37),   // const char* fn(uint64_t user_data, const char* msg, size_t msg_len, tpipe_handle_t target)
+        HANDLE_STRING_CALLBACK(38),          // const char* fn(uint64_t user_data, tpipe_handle_t target) — for (Handle) -> String? lambdas
         GENERIC(99);                // void fn(uint64_t user_data, void*, size_t)
 
         companion object {
@@ -172,12 +173,13 @@ object CallbackRegistry
         if(function == 0L) return 0L
         if(resultDeallocator != 0L &&
             kind != CallbackKind.STRING_STRING_CALLBACK &&
-            kind != CallbackKind.STRING_HANDLE_STRING_CALLBACK
+            kind != CallbackKind.STRING_HANDLE_STRING_CALLBACK &&
+            kind != CallbackKind.HANDLE_STRING_CALLBACK
         )
         {
             TpipeNative.setLastError(
                 -5,
-                "A result deallocator is valid only for STRING_STRING_CALLBACK or STRING_HANDLE_STRING_CALLBACK",
+                "A result deallocator is valid only for STRING_STRING_CALLBACK, STRING_HANDLE_STRING_CALLBACK, or HANDLE_STRING_CALLBACK",
             )
             return 0L
         }

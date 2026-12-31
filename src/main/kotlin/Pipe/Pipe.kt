@@ -479,7 +479,11 @@ data class TokenUsage(
     var outputTokens: Int = 0,
     var childPipeTokens: MutableMap<String, TokenUsage> = mutableMapOf(),
     var totalInputTokens: Int = 0,
-    var totalOutputTokens: Int = 0
+    var totalOutputTokens: Int = 0,
+    var cacheReadInputTokens: Int = 0,
+    var cacheCreationInputTokens: Int = 0,
+    var totalCacheReadInputTokens: Int = 0,
+    var totalCacheCreationInputTokens: Int = 0
 ) {
     /**
      * Adds or updates a child pipe entry and recalculates aggregate totals.
@@ -510,6 +514,9 @@ data class TokenUsage(
         
         //Calculate total output tokens from this pipe plus all child pipe totals.
         totalOutputTokens = outputTokens + childPipeTokens.values.sumOf { it.totalOutputTokens }
+
+        totalCacheReadInputTokens = cacheReadInputTokens + childPipeTokens.values.sumOf { it.totalCacheReadInputTokens }
+        totalCacheCreationInputTokens = cacheCreationInputTokens + childPipeTokens.values.sumOf { it.totalCacheCreationInputTokens }
     }
 
     /**
@@ -1134,10 +1141,60 @@ object PipeTimeoutManager
 //======================================================================
 
 /**
+ * Builds a clean, prompt-facing JSON example for PumpStation dispatch requests,
+ * excluding the legacy [PathRequest.pathSchema] field and omitting `gatewayRequest`
+ * unless at least one LLM-requestable gateway is registered.
+ *
+ * @param multiPath True when the station dispatches a [com.TTT.Pipeline.PathRequestList].
+ * @param includeRationale True when `pathSelectionRationale` is required on each path entry.
+ * @param llmRequestableGateways Sorted list of gateway names the dispatch LLM may request.
+ * @return Pretty-printed JSON example string for prompt injection and `jsonOutput` binding.
+ */
+internal fun buildDispatchRequestExampleJson(
+    multiPath: Boolean,
+    includeRationale: Boolean,
+    llmRequestableGateways: List<String> = emptyList()
+): String
+{
+    val entry = kotlinx.serialization.json.buildJsonObject {
+        put("pathName", kotlinx.serialization.json.JsonPrimitive("example_string"))
+        put("inputData", kotlinx.serialization.json.buildJsonObject { })
+        if(includeRationale)
+        {
+            put("pathSelectionRationale", kotlinx.serialization.json.JsonPrimitive("example_string"))
+        }
+
+        if(llmRequestableGateways.isNotEmpty())
+        {
+            val gatewayHint = "<optional: one of ${llmRequestableGateways.joinToString(", ")}>"
+            put("gatewayRequest", kotlinx.serialization.json.JsonPrimitive(gatewayHint))
+        }
+    }
+
+    val root = if(multiPath)
+    {
+        kotlinx.serialization.json.buildJsonObject {
+            put("paths", kotlinx.serialization.json.buildJsonArray { add(entry) })
+            put("batchRationale", kotlinx.serialization.json.JsonPrimitive("example_string"))
+        }
+    }
+
+    else
+    {
+        entry
+    }
+
+    return kotlinx.serialization.json.Json { prettyPrint = true }.encodeToString(
+        kotlinx.serialization.json.JsonObject.serializer(),
+        root
+    )
+}
+
+/**
  * Builds the default path-injection text that is appended to the dispatch LLM's
  * system prompt when [Pipe.autoInjectPathDataFromPumpStation] is enabled. The injection
  * instructs the LLM to emit a [com.TTT.Pipeline.PathRequest] JSON object that names
- * exactly one visible path and supplies its [com.TTT.Pipeline.PathRequest.pathSchema]-conforming
+ * exactly one visible path and supplies its `inputSchema`-conforming
  * [com.TTT.Pipeline.PathRequest.inputData].
  *
  * When [requireRationale] is true, an additional rule (numbered 7) is appended instructing the LLM to
@@ -1149,13 +1206,16 @@ object PipeTimeoutManager
  * @param pathRequestSchema the JSON-schema example for PathRequest to bind against.
  * @param requireRationale whether to append the rule 7 rationale directive. Mirrors
  *                         [com.TTT.Pipeline.PumpStationFailurePolicy.requirePathSelectionRationale].
+ * @param multiPath whether to emit the MultiPath [com.TTT.Pipeline.PathRequestList] protocol.
+ * @param llmRequestableGateways sorted gateway names that the dispatch LLM may request via `gatewayRequest`.
  * @return the assembled injection text (caller appends to systemPrompt).
  */
 internal fun buildDefaultPathInjection(
     pathDescriptorJson: String,
     pathRequestSchema: String,
     requireRationale: Boolean,
-    multiPath: Boolean = false
+    multiPath: Boolean = false,
+    llmRequestableGateways: List<String> = emptyList()
 ): String
 {
     val rationaleDirective: String = if(requireRationale)
@@ -1172,12 +1232,26 @@ internal fun buildDefaultPathInjection(
         ""
     }
 
+    val gatewayDirective: String = if(llmRequestableGateways.isNotEmpty())
+    {
+        val gatewayRuleNum = if(requireRationale) 8 else 7
+        """
+            |$gatewayRuleNum. `gatewayRequest` is OPTIONAL; omit it unless you are explicitly
+            |   requesting one of these registered gateways: ${llmRequestableGateways.joinToString(", ")}.
+            |"""
+    }
+    else
+    {
+        ""
+    }
+
     if(multiPath)
     {
         return buildMultiPathInjection(
             pathDescriptorJson = pathDescriptorJson,
             pathRequestSchema = pathRequestSchema,
-            rationaleDirective = rationaleDirective
+            rationaleDirective = rationaleDirective,
+            gatewayDirective = gatewayDirective
         )
     }
 
@@ -1224,7 +1298,7 @@ internal fun buildDefaultPathInjection(
             |4. For PCP paths: you MUST follow the PCP function's parameter schema exactly
             |5. You MUST NOT change the name of the path you are calling
             |6. You MUST return valid JSON matching the PathRequest schema below
-            |${rationaleDirective}
+            |${rationaleDirective}${gatewayDirective}
             |PathRequest schema:
             |${pathRequestSchema}
             |
@@ -1249,7 +1323,8 @@ internal fun buildDefaultPathInjection(
 internal fun buildMultiPathInjection(
     pathDescriptorJson: String,
     pathRequestSchema: String,
-    rationaleDirective: String
+    rationaleDirective: String,
+    gatewayDirective: String = ""
 ): String
 {
     return """
@@ -1303,7 +1378,7 @@ internal fun buildMultiPathInjection(
             |4. For PCP paths: you MUST follow the PCP function's parameter schema exactly
             |5. You MUST NOT change the name of any path you are calling
             |6. You MUST return valid JSON matching the PathRequestList schema below
-            |${rationaleDirective}
+            |${rationaleDirective}${gatewayDirective}
             |PathRequestList schema:
             |${pathRequestSchema}
             |
@@ -1765,6 +1840,26 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     @Serializable
     protected var supportsNativeJson = true
+
+    /**
+     * When true, [applySystemPrompt] preserves [supportsNativeJson] during PumpStation
+     * dispatch schema injection instead of forcing it to `false` (opt-in so existing
+     * provider pipes do not unexpectedly flip wire `response_format` on).
+     */
+    var preserveNativeJsonOnPumpStationDispatch: Boolean = false
+
+    /**
+     * Configures whether [applySystemPrompt] preserves [supportsNativeJson] for
+     * PumpStation dispatch calls.
+     *
+     * @param enabled True to leave [supportsNativeJson] unchanged during dispatch injection.
+     * @return This [Pipe] instance for method chaining.
+     */
+    fun setPreserveNativeJsonOnPumpStationDispatch(enabled: Boolean): Pipe
+    {
+        this.preserveNativeJsonOnPumpStationDispatch = enabled
+        return this
+    }
 
     /**
      * If true, any text that isn't json will be stripped from the response of the llm. This ensures that llm's
@@ -3121,7 +3216,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
                           !pcpContext.stdioOptions.isEmpty() || 
                           pcpContext.pythonOptions.availablePackages.isNotEmpty()
 
-        val hasJsonOutput = !this.supportsNativeJson && jsonOutput.isNotEmpty()
+        val handledByPumpStationDispatch = autoInjectPathDataFromPumpStation &&
+            (getNearestPumpStationParent() is com.TTT.Pipeline.PumpStation)
+
+        val hasJsonOutput = !this.supportsNativeJson && !handledByPumpStationDispatch && jsonOutput.isNotEmpty()
         val useMergedMode = hasPcpTools && hasJsonOutput
 
         /**
@@ -3217,7 +3315,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 """.trimMargin()
             }
             
-            if(jsonOutput.isNotEmpty())
+            if(jsonOutput.isNotEmpty() && !handledByPumpStationDispatch)
             {
                 jsonRequirements += """\n\n You must return your output only in Json format. You may not generate
                     |any text that is not in json format. You may not generate any text before, or after the json output. 
@@ -3357,8 +3455,19 @@ abstract class Pipe : P2PInterface, ProviderInterface
             implementationPlan = implementationPlanOverlay
         )
 
+        val pumpStationParentForDispatch = if(autoInjectPathDataFromPumpStation)
+        {
+            getNearestPumpStationParent() as? com.TTT.Pipeline.PumpStation
+        }
+
+        else
+        {
+            null
+        }
+        val handledByPumpStationDispatch = pumpStationParentForDispatch != null
+
         val systemContextBlock = buildSystemContextBlock()
-        val hasMiddleJsonBoundary = !supportsNativeJson && jsonOutput.isNotEmpty()
+        val hasMiddleJsonBoundary = !supportsNativeJson && !handledByPumpStationDispatch && jsonOutput.isNotEmpty()
         if(systemContextInjectionPoint == SystemContextInjectionPoint.Beginning && systemContextBlock.isNotEmpty())
         {
             systemPrompt = "$systemContextBlock\n\n$systemPrompt"
@@ -3383,7 +3492,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             /**
              * Bind the chosen json output injection instructions, or the default if empty here.
              */
-            if(jsonOutput.isNotEmpty())
+            if(jsonOutput.isNotEmpty() && !handledByPumpStationDispatch)
             {
                 val defaultJsonOutput = """\n\n You must return your output only in Json format. You may not generate
                     |any text that is not in json format. You may not generate any text before, or after the json output. 
@@ -3422,7 +3531,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                           !pcpContext.stdioOptions.isEmpty() || 
                           pcpContext.pythonOptions.availablePackages.isNotEmpty()
 
-        val hasJsonOutput = !this.supportsNativeJson && jsonOutput.isNotEmpty()
+        val hasJsonOutput = !this.supportsNativeJson && !handledByPumpStationDispatch && jsonOutput.isNotEmpty()
         val useMergedMode = hasPcpTools && hasJsonOutput
 
         /**
@@ -3584,7 +3693,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
         // Inject path descriptors from parent PumpStation when harness mode is enabled
         if(autoInjectPathDataFromPumpStation)
         {
-            val parentStation = getNearestPumpStationParent() as? com.TTT.Pipeline.PumpStation
+            val parentStation = pumpStationParentForDispatch
             if(parentStation != null)
             {
                 val pathDescriptorList = parentStation.getVisiblePathDescriptorsForDispatch()
@@ -3597,24 +3706,24 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 // (parseDispatchOutput vs parseDispatchOutputMulti).
                 val multiPath = parentStation.pathExecutionShapeInternal ==
                     com.TTT.Pipeline.PathExecutionShape.MultiPath
+                val requireRationale = parentStation.failurePolicy.requirePathSelectionRationale
+                val llmRequestableGateways = parentStation.getGateways().values
+                    .filter { it.llmRequestable }
+                    .map { it.name }
+                    .sorted()
 
-                val schemaClass = if(multiPath)
-                {
-                    com.TTT.Pipeline.PathRequestList::class
-                }
-
-                else
-                {
-                    PathRequest::class
-                }
-
-                val pathRequestSchema = examplePromptFor(schemaClass)
+                val pathRequestSchema = buildDispatchRequestExampleJson(
+                    multiPath = multiPath,
+                    includeRationale = requireRationale,
+                    llmRequestableGateways = llmRequestableGateways
+                )
 
                 val defaultPathInjection = buildDefaultPathInjection(
                     pathDescriptorJson = pathDescriptorJson,
                     pathRequestSchema = pathRequestSchema,
-                    requireRationale = parentStation.failurePolicy.requirePathSelectionRationale,
-                    multiPath = multiPath
+                    requireRationale = requireRationale,
+                    multiPath = multiPath,
+                    llmRequestableGateways = llmRequestableGateways
                 )
 
                 systemPrompt = systemPrompt + defaultPathInjection
@@ -3622,7 +3731,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 // Bind output to the dispatch contract schema. In SinglePath mode this
                 // is PathRequest; in MultiPath mode this is PathRequestList.
                 jsonOutput = pathRequestSchema
-                supportsNativeJson = false
+                if(!preserveNativeJsonOnPumpStationDispatch)
+                {
+                    supportsNativeJson = false
+                }
             }
         }
 
@@ -3810,7 +3922,8 @@ abstract class Pipe : P2PInterface, ProviderInterface
      * @param content The multimodal content to be used as input.
      * @return This Pipe object for method chaining.
      */
-    fun setMultimodalInput(content: MultimodalContent): Pipe {
+    fun setMultimodalInput(content: MultimodalContent): Pipe 
+    {
         this.multimodalInput = content
         return this
     }
@@ -4059,7 +4172,11 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     fun enableHarnessMode() : Pipe
     {
-        supportsNativeJson = false
+        if(!preserveNativeJsonOnPumpStationDispatch)
+        {
+            supportsNativeJson = false
+        }
+
         autoInjectPathDataFromPumpStation = true
         return this
     }
@@ -6247,6 +6364,27 @@ abstract class Pipe : P2PInterface, ProviderInterface
     }
 
     /**
+     * Recursively disables tracing on this pipe and all child pipes (validator, transformation,
+     * branch, reasoning) while removing [traceIdToRemove] from [activeTraceIds] with cycle protection.
+     */
+    internal fun disableTracingRecursively(
+        traceIdToRemove: String? = null,
+        visitedPipes: MutableSet<String> = mutableSetOf()
+    )
+    {
+        if (pipeId in visitedPipes) return
+        visitedPipes.add(pipeId)
+        this.tracingEnabled = false
+        if (traceIdToRemove != null)
+        {
+            removeTraceId(traceIdToRemove)
+        }
+        listOfNotNull(validatorPipe, transformationPipe, branchPipe, reasoningPipe).forEach { childPipe ->
+            childPipe.disableTracingRecursively(traceIdToRemove, visitedPipes)
+        }
+    }
+
+    /**
      * Internal method to add trace events during pipe execution.
      */
     protected fun trace(eventType: TraceEventType, phase: TracePhase, content: MultimodalContent? = null, metadata: Map<String, Any> = emptyMap(), error: Throwable? = null)
@@ -7283,9 +7421,22 @@ abstract class Pipe : P2PInterface, ProviderInterface
      * @param content Multimodal content containing text and/or binary data
      * @return Returns the generated multimodal content from the api call
      */
-    open suspend fun generateContent(content: MultimodalContent): MultimodalContent {
-        // Default implementation falls back to text-only generation
-        val textResult = generateText(content.text)
+    open suspend fun generateContent(content: MultimodalContent): MultimodalContent
+    {
+        // Default implementation falls back to text-only generation, embedding
+        // structured converseHistory when a custom Pipe does not override generateContent.
+        val promptText = if(content.context.converseHistory.history.isNotEmpty() &&
+            !content.text.contains("[CONVERSATION HISTORY]"))
+        {
+            val historyBlock = "[CONVERSATION HISTORY]\n${serializeConverseHistory(content.context.converseHistory)}\n[/CONVERSATION HISTORY]"
+            if(content.text.isNotBlank()) "$historyBlock\n\n${content.text}" else historyBlock
+        }
+
+        else
+        {
+            content.text
+        }
+        val textResult = generateText(promptText)
         return MultimodalContent(text = textResult)
     }
 
@@ -7500,6 +7651,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
          */
         if(tokenBudgetSettings != null) autoTruncateContext = false
 
+        val incomingConverseHistory = inputContent.context.converseHistory.let {
+            it.copy(history = it.history.toMutableList())
+        }
+
         //Initialize comprehensive token tracking if enabled.
         if(comprehensiveTokenTracking)
         {
@@ -7519,9 +7674,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
          *
          * @see [allowEmptyUserPrompt] [allowEmptyContentObject]
          */
-        if(inputContent.isEmpty() || userPrompt.isEmpty())
+        val hasStructuredHistory = incomingConverseHistory.history.isNotEmpty()
+        if((inputContent.isEmpty() && !hasStructuredHistory) || userPrompt.isEmpty())
         {
-            if(userPrompt.isEmpty() && inputContent.text.isEmpty() && !allowEmptyUserPrompt && !allowEmptyContentObject)
+            if(userPrompt.isEmpty() && inputContent.text.isEmpty() && !hasStructuredHistory && !allowEmptyUserPrompt && !allowEmptyContentObject)
             {
                 inputContent.terminate()
                 trace(TraceEventType.PIPE_FAILURE, TracePhase.INITIALIZATION,
@@ -7530,7 +7686,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 throw Exception("Empty user prompt, or content object was passed into this pipe.")
             }
 
-            if(inputContent.isEmpty() && !allowEmptyContentObject)
+            if(inputContent.isEmpty() && !hasStructuredHistory && !allowEmptyContentObject)
             {
                 inputContent.terminate()
                 trace(TraceEventType.PIPE_FAILURE, TracePhase.INITIALIZATION,
@@ -7720,12 +7876,13 @@ abstract class Pipe : P2PInterface, ProviderInterface
                     preValidationFunction?.invoke(contextWindow, inputContent) ?: contextWindow
                 }
 
+                contextWindow = deferredContextResult.await()
+
                 if(tracingEnabled)
                 {
                     var contextWindowJson = ""
                     contextWindowJson = serialize(contextWindow)
 
-                    contextWindow = deferredContextResult.await()
                     trace(TraceEventType.VALIDATION_SUCCESS, TracePhase.PRE_VALIDATION,
                         metadata = mapOf("contextWindow" to contextWindowJson))
                 }
@@ -7773,7 +7930,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             }
             else
             {
-                inputContent
+                inputContent.deepCopy()
             }
 
             //Bind to prevent nullptr leakage.
@@ -7928,7 +8085,20 @@ abstract class Pipe : P2PInterface, ProviderInterface
              * native functions. This allows the transformation function, and validator function to apply modifications
              * to the context
              */
-            processedContent.context = contextWindow
+            val effectiveContext = if(incomingConverseHistory.history.isNotEmpty() && contextWindow.converseHistory.isEmpty())
+            {
+                contextWindow.copy().apply {
+                    loreBookKeys = contextWindow.loreBookKeys.toMutableMap()
+                    contextElements = contextWindow.contextElements.toMutableList()
+                    converseHistory = incomingConverseHistory
+                }
+            }
+
+            else
+            {
+                contextWindow
+            }
+            processedContent.context = effectiveContext
             processedContent.miniBankContext = miniContextBank
 
 
@@ -8098,8 +8268,11 @@ abstract class Pipe : P2PInterface, ProviderInterface
             //Perform comprehensive output token tracking if enabled.
             if(comprehensiveTokenTracking)
             {
-                //Store the output token count in our usage tracking.
-                pipeTokenUsage.outputTokens = outputTokens
+                //Store the output token count in our usage tracking if provider didn't already report it.
+                if(pipeTokenUsage.outputTokens <= 0)
+                {
+                    pipeTokenUsage.outputTokens = outputTokens
+                }
 
                 //Recalculate totals to include any child pipe usage.
                 pipeTokenUsage.recalculateTotals()
@@ -9428,7 +9601,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
             TodoInjectionPoint.AfterUserPrompt ->
             {
-                content.text = "${content.text}\n\n$block"
+                content.text = if(content.text.isEmpty()) block else "${content.text}\n\n$block"
             }
 
             TodoInjectionPoint.BeforeUserPromptWithConverse ->
@@ -9627,6 +9800,13 @@ abstract class Pipe : P2PInterface, ProviderInterface
             //Use minibank context for token counting.
             val miniBankJson = serialize(miniContextBank)
             totalTokens += Dictionary.countTokens(miniBankJson, truncationSettings)
+        }
+
+        if(content.context.converseHistory.history.isNotEmpty() &&
+            contextWindow.converseHistory.isEmpty() &&
+            !content.text.contains("[CONVERSATION HISTORY]"))
+        {
+            totalTokens += Dictionary.countTokens(serializeConverseHistory(content.context.converseHistory), truncationSettings)
         }
 
         //Count tokens from any binary content (images, files, etc.).

@@ -7,7 +7,6 @@ import com.TTT.Enums.MemoryWriteKind
 import com.TTT.Enums.PumpStationForceTarget
 import com.TTT.P2P.P2PInterface
 import com.TTT.Pipe.MultimodalContent
-import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 
 /**
@@ -293,7 +292,9 @@ data class HealthContext(
     val reservePathNames: List<String>,
     val contextFillPercent: Double,
     val turnHistorySummary: List<String>,
-    val recentErrors: List<String>
+    val recentErrors: List<String>,
+    val recentOutcomeDigest: List<String> = emptyList(),
+    val triggerReason: String? = null
 )
 
 /**
@@ -308,6 +309,29 @@ data class HealthReport(
     val suggestedNextPath: String? = null,
     val terminateHarness: Boolean = false
 )
+
+/**
+ * Structured error payload thrown by a path (via [PathExecutionStructuredException])
+ * so [PumpStation] can preserve clean error codes, retryability, and messages
+ * when appending failure notices to `turnHistory`.
+ */
+@kotlinx.serialization.Serializable
+data class PathStructuredError(
+    val code: String,
+    val message: String,
+    val pathName: String? = null,
+    val retryable: Boolean = true,
+    val details: Map<String, String> = emptyMap()
+)
+
+/**
+ * Exception carrying a [PathStructuredError] from a path implementation into
+ * [PumpStation.invokePathInternal].
+ */
+class PathExecutionStructuredException(
+    val structuredError: PathStructuredError,
+    cause: Throwable? = null
+) : RuntimeException(structuredError.message, cause)
 
 /**
  * Result returned by pathLimitExceededFunction when maxTotalPathCallsPerPath is exceeded.
@@ -442,7 +466,9 @@ data class JudgeCompleted(
     val result: MultimodalContent? = null,
     val inputTokens: Int? = null,
     val outputTokens: Int? = null,
-    val totalTokens: Int? = null
+    val totalTokens: Int? = null,
+    val cacheReadInputTokens: Int? = null,
+    val cacheCreationInputTokens: Int? = null
 ) : PumpStationEvent
 
 /**
@@ -495,6 +521,35 @@ data class DispatchStarted(
 ) : PumpStationEvent
 
 /**
+ * Emitted immediately before a dispatch repair retry attempt executes after
+ * malformed dispatch output failed to parse.
+ */
+@kotlinx.serialization.Serializable
+data class DispatchRepairStarted(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Dispatch,
+    val attempt: Int,
+    val maxAttempts: Int,
+    val multiPath: Boolean
+) : PumpStationEvent
+
+/**
+ * Emitted when deterministic dispatch auto-repair or safe path resolution recovers
+ * a malformed dispatch request without paying for an additional LLM retry turn.
+ */
+@kotlinx.serialization.Serializable
+data class DispatchAutoRepaired(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Dispatch,
+    val rulesApplied: List<String>,
+    val multiPath: Boolean
+) : PumpStationEvent
+
+/**
  * Dispatch phase completed with selected path information.
  *
  * [result] carries the dispatch agent's raw [MultimodalContent] response; the visualizer uses
@@ -513,7 +568,9 @@ data class DispatchCompleted(
     val result: MultimodalContent? = null,
     val inputTokens: Int? = null,
     val outputTokens: Int? = null,
-    val totalTokens: Int? = null
+    val totalTokens: Int? = null,
+    val cacheReadInputTokens: Int? = null,
+    val cacheCreationInputTokens: Int? = null
 ) : PumpStationEvent
 
 /**
@@ -567,7 +624,8 @@ data class PathStarted(
     override val timestamp: Long = System.currentTimeMillis(),
     override val phase: PumpStationPhase = PumpStationPhase.PathExecution,
     val pathName: String,
-    val riskLevel: PathRiskLevel
+    val riskLevel: PathRiskLevel,
+    val inputPreview: String? = null
 ) : PumpStationEvent
 
 /**
@@ -790,7 +848,12 @@ data class HealthCheckCompleted(
     override val phase: PumpStationPhase = PumpStationPhase.HealthCheck,
     val status: HealthStatus,
     val warnings: Int,
-    val terminateHarness: Boolean
+    val terminateHarness: Boolean,
+    val warningMessages: List<String> = emptyList(),
+    val suggestions: List<String> = emptyList(),
+    val inputTokens: Int? = null,
+    val outputTokens: Int? = null,
+    val totalTokens: Int? = null
 ) : PumpStationEvent
 
 /**
@@ -846,7 +909,7 @@ data class MemoryUpdateCompleted(
     override val timestamp: Long = System.currentTimeMillis(),
     override val phase: PumpStationPhase = PumpStationPhase.MemoryUpdate,
     val memoryMode: PumpStationMemoryManagementMode,
-    @Contextual val result: MemoryActionResult
+    val result: MemoryActionResult
 ) : PumpStationEvent
 
 /**
@@ -1418,7 +1481,8 @@ data class PendingTurnEntry(
     val outputTokens: Int? = null,
     val totalTokens: Int? = null,
     val passPipeline: Boolean = false,
-    val terminatePipeline: Boolean = false
+    val terminatePipeline: Boolean = false,
+    val callSummary: String? = null
 )
 
 /**
@@ -1553,10 +1617,22 @@ data class PumpStationFailurePolicy(
      * If true, malformed dispatch output is echoed in the immediate repair
      * prompt. This is independent of turn-history retention and event output.
      */
-    var includeRejectedDispatchOutputInRepairPrompt: Boolean = true
+    var includeRejectedDispatchOutputInRepairPrompt: Boolean = true,
+    /**
+     * If true, path input parameters are normalized against the target path's JSON
+     * schema before invocation (snake_case/camelCase key mapping, safe required-key
+     * alias recovery, unambiguous fuzzy matching, and explicit string-to-scalar coercion).
+     */
+    var normalizePathInputParameters: Boolean = true,
+    /**
+     * If true, unambiguous fuzzy parameter matching also allows trailing whole-token
+     * (suffix) matches such as `name` -> `symbolName`. When false (default), only
+     * leading whole-token (prefix) matches and tight Levenshtein matches are used.
+     */
+    var allowFuzzySuffixParamMatch: Boolean = false
 )
 {
-    /** Preserves the original JVM constructor descriptor for existing clients. */
+    /** Preserves the original 6-argument JVM constructor descriptor for existing clients. */
     @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     constructor(
         repairInvalidDispatchJson: Boolean = true,
@@ -1573,10 +1649,61 @@ data class PumpStationFailurePolicy(
         stopHarnessOnInvalidPathRequest,
         requirePathSelectionRationale,
         retainRejectedDispatchOutputInTurnHistory = true,
-        includeRejectedDispatchOutputInRepairPrompt = true
+        includeRejectedDispatchOutputInRepairPrompt = true,
+        normalizePathInputParameters = true,
+        allowFuzzySuffixParamMatch = false
     )
 
-    /** Preserves the original data-class copy descriptors for existing clients. */
+    /** Preserves the 8-argument JVM constructor descriptor for existing clients. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    constructor(
+        repairInvalidDispatchJson: Boolean = true,
+        maxDispatchRepairAttempts: Int = 1,
+        stashOversizedOutputs: Boolean = true,
+        callInterventionOnPathFailure: Boolean = true,
+        stopHarnessOnInvalidPathRequest: Boolean = false,
+        requirePathSelectionRationale: Boolean = true,
+        retainRejectedDispatchOutputInTurnHistory: Boolean = true,
+        includeRejectedDispatchOutputInRepairPrompt: Boolean = true
+    ) : this(
+        repairInvalidDispatchJson,
+        maxDispatchRepairAttempts,
+        stashOversizedOutputs,
+        callInterventionOnPathFailure,
+        stopHarnessOnInvalidPathRequest,
+        requirePathSelectionRationale,
+        retainRejectedDispatchOutputInTurnHistory = retainRejectedDispatchOutputInTurnHistory,
+        includeRejectedDispatchOutputInRepairPrompt = includeRejectedDispatchOutputInRepairPrompt,
+        normalizePathInputParameters = true,
+        allowFuzzySuffixParamMatch = false
+    )
+
+    /** Preserves the 9-argument JVM constructor descriptor for existing clients. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    constructor(
+        repairInvalidDispatchJson: Boolean = true,
+        maxDispatchRepairAttempts: Int = 1,
+        stashOversizedOutputs: Boolean = true,
+        callInterventionOnPathFailure: Boolean = true,
+        stopHarnessOnInvalidPathRequest: Boolean = false,
+        requirePathSelectionRationale: Boolean = true,
+        retainRejectedDispatchOutputInTurnHistory: Boolean = true,
+        includeRejectedDispatchOutputInRepairPrompt: Boolean = true,
+        normalizePathInputParameters: Boolean = true
+    ) : this(
+        repairInvalidDispatchJson,
+        maxDispatchRepairAttempts,
+        stashOversizedOutputs,
+        callInterventionOnPathFailure,
+        stopHarnessOnInvalidPathRequest,
+        requirePathSelectionRationale,
+        retainRejectedDispatchOutputInTurnHistory = retainRejectedDispatchOutputInTurnHistory,
+        includeRejectedDispatchOutputInRepairPrompt = includeRejectedDispatchOutputInRepairPrompt,
+        normalizePathInputParameters = normalizePathInputParameters,
+        allowFuzzySuffixParamMatch = false
+    )
+
+    /** Preserves the original 6-argument data-class copy descriptor for existing clients. */
     @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     fun copy(
         repairInvalidDispatchJson: Boolean = this.repairInvalidDispatchJson,
@@ -1593,7 +1720,58 @@ data class PumpStationFailurePolicy(
         stopHarnessOnInvalidPathRequest = stopHarnessOnInvalidPathRequest,
         requirePathSelectionRationale = requirePathSelectionRationale,
         retainRejectedDispatchOutputInTurnHistory = this.retainRejectedDispatchOutputInTurnHistory,
-        includeRejectedDispatchOutputInRepairPrompt = this.includeRejectedDispatchOutputInRepairPrompt
+        includeRejectedDispatchOutputInRepairPrompt = this.includeRejectedDispatchOutputInRepairPrompt,
+        normalizePathInputParameters = this.normalizePathInputParameters,
+        allowFuzzySuffixParamMatch = this.allowFuzzySuffixParamMatch
+    )
+
+    /** Preserves the 8-argument data-class copy descriptor for existing clients. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        repairInvalidDispatchJson: Boolean = this.repairInvalidDispatchJson,
+        maxDispatchRepairAttempts: Int = this.maxDispatchRepairAttempts,
+        stashOversizedOutputs: Boolean = this.stashOversizedOutputs,
+        callInterventionOnPathFailure: Boolean = this.callInterventionOnPathFailure,
+        stopHarnessOnInvalidPathRequest: Boolean = this.stopHarnessOnInvalidPathRequest,
+        requirePathSelectionRationale: Boolean = this.requirePathSelectionRationale,
+        retainRejectedDispatchOutputInTurnHistory: Boolean = this.retainRejectedDispatchOutputInTurnHistory,
+        includeRejectedDispatchOutputInRepairPrompt: Boolean = this.includeRejectedDispatchOutputInRepairPrompt
+    ): PumpStationFailurePolicy = copy(
+        repairInvalidDispatchJson = repairInvalidDispatchJson,
+        maxDispatchRepairAttempts = maxDispatchRepairAttempts,
+        stashOversizedOutputs = stashOversizedOutputs,
+        callInterventionOnPathFailure = callInterventionOnPathFailure,
+        stopHarnessOnInvalidPathRequest = stopHarnessOnInvalidPathRequest,
+        requirePathSelectionRationale = requirePathSelectionRationale,
+        retainRejectedDispatchOutputInTurnHistory = retainRejectedDispatchOutputInTurnHistory,
+        includeRejectedDispatchOutputInRepairPrompt = includeRejectedDispatchOutputInRepairPrompt,
+        normalizePathInputParameters = this.normalizePathInputParameters,
+        allowFuzzySuffixParamMatch = this.allowFuzzySuffixParamMatch
+    )
+
+    /** Preserves the 9-argument data-class copy descriptor for existing clients. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        repairInvalidDispatchJson: Boolean = this.repairInvalidDispatchJson,
+        maxDispatchRepairAttempts: Int = this.maxDispatchRepairAttempts,
+        stashOversizedOutputs: Boolean = this.stashOversizedOutputs,
+        callInterventionOnPathFailure: Boolean = this.callInterventionOnPathFailure,
+        stopHarnessOnInvalidPathRequest: Boolean = this.stopHarnessOnInvalidPathRequest,
+        requirePathSelectionRationale: Boolean = this.requirePathSelectionRationale,
+        retainRejectedDispatchOutputInTurnHistory: Boolean = this.retainRejectedDispatchOutputInTurnHistory,
+        includeRejectedDispatchOutputInRepairPrompt: Boolean = this.includeRejectedDispatchOutputInRepairPrompt,
+        normalizePathInputParameters: Boolean = this.normalizePathInputParameters
+    ): PumpStationFailurePolicy = copy(
+        repairInvalidDispatchJson = repairInvalidDispatchJson,
+        maxDispatchRepairAttempts = maxDispatchRepairAttempts,
+        stashOversizedOutputs = stashOversizedOutputs,
+        callInterventionOnPathFailure = callInterventionOnPathFailure,
+        stopHarnessOnInvalidPathRequest = stopHarnessOnInvalidPathRequest,
+        requirePathSelectionRationale = requirePathSelectionRationale,
+        retainRejectedDispatchOutputInTurnHistory = retainRejectedDispatchOutputInTurnHistory,
+        includeRejectedDispatchOutputInRepairPrompt = includeRejectedDispatchOutputInRepairPrompt,
+        normalizePathInputParameters = normalizePathInputParameters,
+        allowFuzzySuffixParamMatch = this.allowFuzzySuffixParamMatch
     )
 }
 
@@ -1645,7 +1823,7 @@ data class PumpStationTaskState(
     var lastPathResult: MultimodalContent?,
     var lastError: PumpStationError?,
     var exitReason: PumpStationExitReason?,
-    @Contextual var memoryActionResult: MemoryActionResult?,
+    var memoryActionResult: MemoryActionResult?,
     // Path execution context — set while a path is being executed, used to annotate
     // nested P2P events that originate from inside the path with the path's name.
     var currentPathName: String? = null,

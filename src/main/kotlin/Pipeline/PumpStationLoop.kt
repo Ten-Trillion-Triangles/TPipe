@@ -4,6 +4,7 @@ import com.TTT.Context.ContextAccessDeniedException
 import com.TTT.Context.ContextAccess
 import com.TTT.Context.ContextAccessScope
 import com.TTT.Context.ConverseData
+import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ConverseRole
 import com.TTT.Context.LoreBook
 import com.TTT.Enums.MemoryWriteKind
@@ -32,6 +33,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
@@ -142,12 +151,24 @@ internal fun PumpStation.refreshPipelinesPrompts()
     val judgePrompt = customJudgeSystemPrompt ?: buildJudgeSystemPrompt()
     val dispatchPrompt = customDispatchSystemPrompt ?: buildDispatchSystemPrompt()
     val goalPrompt = customGoalSystemPrompt ?: buildGoalSystemPrompt()
+    val healthPrompt = customHealthSystemPrompt ?: buildHealthSystemPrompt()
+    val lorebookPrompt = customLorebookSystemPrompt ?: buildLorebookSystemPrompt()
 
     applyPromptsToPipeline(judgeAgent, judgePrompt, buildJudgeFooter())
     applyPromptsToPipeline(dispatchAgent, dispatchPrompt, buildDispatchFooter())
     if(goalAgent is Pipeline)
     {
         applyPromptsToPipeline(goalAgent as Pipeline, goalPrompt, null)
+    }
+
+    if(healthAgentInternal is Pipeline && !healthCheckInFlightInternal.get())
+    {
+        applyPromptsToPipeline(healthAgentInternal as Pipeline, healthPrompt, null)
+    }
+
+    if(lorebookAgentInternal is Pipeline)
+    {
+        applyPromptsToPipeline(lorebookAgentInternal as Pipeline, lorebookPrompt, null)
     }
 }
 
@@ -187,6 +208,8 @@ internal fun PumpStation.defaultPromptFor(agent: P2PInterface): String
         judgeAgent -> DEFAULT_JUDGE_PROMPT
         dispatchAgent -> DEFAULT_DISPATCH_PROMPT
         goalAgent -> DEFAULT_GOAL_PROMPT
+        healthAgentInternal -> DEFAULT_HEALTH_PROMPT
+        lorebookAgentInternal -> DEFAULT_LOREBOOK_PROMPT
         else -> "You are an agent in an agentic harness."
     }
 }
@@ -558,6 +581,7 @@ internal suspend fun PumpStation.runJudgePhase(): JudgeVerdict
     // Judge LLM call
     val result = runAgent(judgeAgent, input)
     val judgeUsage = agentTokenUsage(judgeAgent)
+    val judgeCache = agentCacheUsage(judgeAgent)
 
     // Post-judge hook
     val postResult = postJudgeFunctionInternal?.invoke(result, this) ?: result
@@ -581,7 +605,9 @@ internal suspend fun PumpStation.runJudgePhase(): JudgeVerdict
         result = postResult,
         inputTokens = judgeUsage?.first,
         outputTokens = judgeUsage?.second?.first,
-        totalTokens = judgeUsage?.second?.second
+        totalTokens = judgeUsage?.second?.second,
+        cacheReadInputTokens = judgeCache?.first,
+        cacheCreationInputTokens = judgeCache?.second
     ))
     recordAndCheckKillSwitch(judgeAgent)
     return verdict
@@ -603,7 +629,8 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
     val input = preValidationDispatchFunctionInternal?.invoke(baseInput, contextWindow, miniBank, this)
         ?.let { baseInput.copy(miniBankContext = it) } ?: baseInput
 
-    var result = runAgent(dispatchAgent, input)
+    var currentDispatchInput = input
+    var result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
 
     // Flag check at the DITL hook point: the universal loop-control contract.
     // If the dispatch agent signaled halt on its response, we don't fire the
@@ -612,6 +639,7 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
     if (dispatchFlags.shouldHalt)
 {
         taskState.lastError = PumpStationError.P2PRequestInvalid
+        taskState.exitReason = PumpStationExitReason.Error
         return null
     }
 
@@ -625,7 +653,7 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
     }
 
     var repairAttempts = 0
-    val dispatchUsage = agentTokenUsage(dispatchAgent)
+    var dispatchUsage = agentTokenUsage(dispatchAgent)
     recordAndCheckKillSwitch(dispatchAgent)
 
     while (repairAttempts <= failurePolicy.maxDispatchRepairAttempts)
@@ -634,11 +662,24 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         if (flags.shouldHalt)
 {
             taskState.lastError = PumpStationError.P2PRequestInvalid
+            taskState.exitReason = PumpStationExitReason.Error
             return null
         }
-        val pathRequest = parseDispatchOutput(result)
+        val parseResult = parseDispatchOutputDetailed(result)
+        val pathRequest = (parseResult as? DispatchParseResult.Success)?.value
+        val parseDiagnostic = (parseResult as? DispatchParseResult.Failure)?.diagnostic
         if (pathRequest != null)
 {
+            val autoRepairs = (parseResult as DispatchParseResult.Success).repairsApplied
+            if(autoRepairs.isNotEmpty())
+            {
+                emitEventInternal(DispatchAutoRepaired(
+                    runId = taskState.runId,
+                    turnIndex = taskState.turnIndex,
+                    rulesApplied = autoRepairs,
+                    multiPath = false
+                ))
+            }
             // Empty pathName is treated as a harness error, not a "I'm done" sentinel.
             // The dispatch LLM MUST always pick a path from the visible list. Returning
             // empty pathName silently would let the loop spin without progress; instead we
@@ -668,32 +709,41 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
                     errorMessage = "Dispatch returned a valid PathRequest with empty pathName. " +
                         "Hint appended to turn history."
                 ))
-                if (failurePolicy.stopHarnessOnInvalidPathRequest)
+                consecutiveDispatchFailureCount += 1
+                val limit = maxConsecutiveDispatchFailuresInternal
+                if (failurePolicy.stopHarnessOnInvalidPathRequest || (limit != null && consecutiveDispatchFailureCount >= limit))
 {
                     taskState.lastError = PumpStationError.DispatchJsonRepairFailed
+                    taskState.exitReason = PumpStationExitReason.Error
+                    consecutiveDispatchFailureCount = 0
                 }
-                emitEventInternal(DispatchCompleted(
-                    runId = taskState.runId,
-                    turnIndex = taskState.turnIndex,
-                    selectedPathName = null,
-                    pathRequest = pathRequest,
-                    result = result,
-                    inputTokens = dispatchUsage?.first,
-                    outputTokens = dispatchUsage?.second?.first,
-                    totalTokens = dispatchUsage?.second?.second
-                ))
-                return null
-            }
             emitEventInternal(DispatchCompleted(
                 runId = taskState.runId,
                 turnIndex = taskState.turnIndex,
-                selectedPathName = pathRequest.pathName,
+                selectedPathName = null,
                 pathRequest = pathRequest,
                 result = result,
                 inputTokens = dispatchUsage?.first,
                 outputTokens = dispatchUsage?.second?.first,
-                totalTokens = dispatchUsage?.second?.second
+                totalTokens = dispatchUsage?.second?.second,
+                cacheReadInputTokens = agentCacheUsage(dispatchAgent)?.first,
+                cacheCreationInputTokens = agentCacheUsage(dispatchAgent)?.second
             ))
+            return null
+        }
+        consecutiveDispatchFailureCount = 0
+        emitEventInternal(DispatchCompleted(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            selectedPathName = pathRequest.pathName,
+            pathRequest = pathRequest,
+            result = result,
+            inputTokens = dispatchUsage?.first,
+            outputTokens = dispatchUsage?.second?.first,
+            totalTokens = dispatchUsage?.second?.second,
+            cacheReadInputTokens = agentCacheUsage(dispatchAgent)?.first,
+            cacheCreationInputTokens = agentCacheUsage(dispatchAgent)?.second
+        ))
             // Soft-nudge: if the policy requires a rationale and the dispatch LLM
             // emitted null/blank rationale, append a Hint to turn history so the
             // next dispatch LLM sees the field it forgot.
@@ -707,8 +757,22 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         if (repairAttempts >= failurePolicy.maxDispatchRepairAttempts) break
         repairAttempts++
 
-        val repairPrompt = buildRepairPrompt(result)
-        result = runAgent(dispatchAgent, repairPrompt)
+        emitEventInternal(DispatchRepairStarted(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            attempt = repairAttempts,
+            maxAttempts = failurePolicy.maxDispatchRepairAttempts,
+            multiPath = false
+        ))
+        currentDispatchInput = buildPrefixPreservingRepairContent(
+            currentDispatchInput,
+            result,
+            multiPath = false,
+            diagnostic = parseDiagnostic
+        )
+        result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
+        dispatchUsage = agentTokenUsage(dispatchAgent)
+        recordAndCheckKillSwitch(dispatchAgent)
     }
 
     // Repair exhausted
@@ -720,7 +784,9 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         result = result,
         inputTokens = dispatchUsage?.first,
         outputTokens = dispatchUsage?.second?.first,
-        totalTokens = dispatchUsage?.second?.second
+        totalTokens = dispatchUsage?.second?.second,
+        cacheReadInputTokens = agentCacheUsage(dispatchAgent)?.first,
+        cacheCreationInputTokens = agentCacheUsage(dispatchAgent)?.second
     ))
     emitEventInternal(PathFailed(
         runId = taskState.runId,
@@ -730,9 +796,13 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         error = PumpStationError.DispatchJsonRepairFailed,
         errorMessage = "Repair exhausted after $repairAttempts attempts"
     ))
-    if (failurePolicy.stopHarnessOnInvalidPathRequest)
+    consecutiveDispatchFailureCount += 1
+    val limit = maxConsecutiveDispatchFailuresInternal
+    if (failurePolicy.stopHarnessOnInvalidPathRequest || (limit != null && consecutiveDispatchFailureCount >= limit))
 {
         taskState.lastError = PumpStationError.DispatchJsonRepairFailed
+        taskState.exitReason = PumpStationExitReason.Error
+        consecutiveDispatchFailureCount = 0
     }
     return null
 }
@@ -750,7 +820,7 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
  * Phase 2 will replace this null-return pattern with structured concurrency
  * (coroutineScope / async / awaitAll) and proper halt-flag aggregation.
  */
-internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
+internal suspend fun PumpStation.runDispatchPhaseMulti(): Boolean
 {
     taskState.phase = PumpStationPhase.Dispatch
     emitEventInternal(DispatchStarted(
@@ -762,13 +832,15 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
     val input = preValidationDispatchFunctionInternal?.invoke(baseInput, contextWindow, miniBank, this)
         ?.let { baseInput.copy(miniBankContext = it) } ?: baseInput
 
-    var result = runAgent(dispatchAgent, input)
+    var currentDispatchInput = input
+    var result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
 
     val dispatchFlags = checkMultimodalFlags(result, "Dispatch")
     if (dispatchFlags.shouldHalt)
 {
         taskState.lastError = PumpStationError.P2PRequestInvalid
-        return null
+        taskState.exitReason = PumpStationExitReason.Error
+        return false
     }
 
     postGenerateFunctionInternal?.invoke(result, this)?.let { returnedAgent ->
@@ -776,7 +848,7 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
     }
 
     var repairAttempts = 0
-    val dispatchUsage = agentTokenUsage(dispatchAgent)
+    var dispatchUsage = agentTokenUsage(dispatchAgent)
     recordAndCheckKillSwitch(dispatchAgent)
 
     while (repairAttempts <= failurePolicy.maxDispatchRepairAttempts)
@@ -785,14 +857,41 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
         if (flags.shouldHalt)
 {
             taskState.lastError = PumpStationError.P2PRequestInvalid
-            return null
+            taskState.exitReason = PumpStationExitReason.Error
+            return false
         }
-        val pathRequestList = parseDispatchOutputMulti(result)
+        val parseResult = parseDispatchOutputMultiDetailed(result)
+        val pathRequestList = (parseResult as? DispatchParseResult.Success)?.value
+        val parseDiagnostic = (parseResult as? DispatchParseResult.Failure)?.diagnostic
         pathRequestList?.paths?.forEach { request ->
             request.gatewayRequest?.takeIf { it.isNotBlank() }?.let { gatewayService.request(it) }
         }
         if (pathRequestList != null && pathRequestList.paths.isNotEmpty())
 {
+            val autoRepairs = (parseResult as DispatchParseResult.Success).repairsApplied
+            if(autoRepairs.isNotEmpty())
+            {
+                emitEventInternal(DispatchAutoRepaired(
+                    runId = taskState.runId,
+                    turnIndex = taskState.turnIndex,
+                    rulesApplied = autoRepairs,
+                    multiPath = true
+                ))
+            }
+            consecutiveDispatchFailureCount = 0
+            val callSummaries = pathRequestList.paths.map { summarizePathRequestForHistory(it) }
+            if(recordMultiPathCallAttributionInternal && asyncPathsAppendToTurnHistoryInternal)
+            {
+                val dispatchEntry = ConverseData(
+                    role = ConverseRole.assistant,
+                    content = MultimodalContent(text = formatDispatchedPathsAsHistoryJson(pathRequestList))
+                )
+                historyMutexInternal.withLock {
+                    turnHistory.add(dispatchEntry)
+                    rawTurnHistory.add(dispatchEntry)
+                }
+            }
+
             emitEventInternal(PathBatchStarted(
                 runId = taskState.runId,
                 turnIndex = taskState.turnIndex,
@@ -802,12 +901,16 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
 
             var succeededCount = 0
             var failedCount = 0
-            for (request in pathRequestList.paths)
+            var unknownCount = 0
+            var lastUnknownPathName: String? = null
+            for((index, request) in pathRequestList.paths.withIndex())
 {
-                val resolvedPath = resolvePath(request.pathName)
-                if (resolvedPath == null)
+                val resolved = resolvePathWithRepair(request)
+                if (resolved == null)
 {
                     failedCount++
+                    unknownCount++
+                    lastUnknownPathName = request.pathName
                     emitEventInternal(PathFailed(
                         runId = taskState.runId,
                         turnIndex = taskState.turnIndex,
@@ -816,15 +919,50 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
                         error = PumpStationError.UnknownPath,
                         errorMessage = "Path '${request.pathName}' not found in batch"
                     ))
+                    val errorNotice = buildLlmErrorMessage(
+                        PumpStationError.UnknownPath,
+                        mapOf(
+                            "pathName" to request.pathName,
+                            "availablePaths" to getVisiblePathNames(),
+                            "suggestions" to suggestSimilarPathNames(request.pathName)
+                        )
+                    )
+                    pendingAsyncResultsInternal.trySend(
+                        PendingTurnEntry(
+                            seq = asyncSeqCounterInternal.incrementAndGet(),
+                            turnIndex = taskState.turnIndex,
+                            pathName = request.pathName,
+                            agentName = null,
+                            source = "unknownPath",
+                            result = MultimodalContent(text = errorNotice),
+                            inputTokens = null,
+                            outputTokens = null,
+                            totalTokens = null,
+                            passPipeline = false,
+                            terminatePipeline = false,
+                            callSummary = callSummaries[index]
+                        )
+                    )
                     continue
                 }
-                val pathInput = buildPathInput(resolvedPath, request)
+                if(resolved.repairRule != null)
+                {
+                    emitEventInternal(DispatchAutoRepaired(
+                        runId = taskState.runId,
+                        turnIndex = taskState.turnIndex,
+                        rulesApplied = listOf(resolved.repairRule),
+                        multiPath = true
+                    ))
+                }
+                val resolvedPath = resolved.path
+                val pathInput = buildPathInput(resolvedPath, resolved.effectiveRequest)
                 try
 {
                     launchAsyncPath(
                         resolvedPath,
                         pathInput,
-                        deferParentPublication = true
+                        deferParentPublication = true,
+                        callSummary = callSummaries[index]
                     )
                     succeededCount++
                 }
@@ -839,6 +977,34 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
                         error = classifyPathException(e),
                         errorMessage = e.message
                     ))
+                }
+            }
+
+            if(succeededCount > 0)
+            {
+                consecutiveUnknownPathCount = 0
+            }
+
+            else if(unknownCount > 0)
+            {
+                consecutiveUnknownPathCount += 1
+                val limit = maxConsecutiveUnknownPathsInternal
+                if(limit != null && consecutiveUnknownPathCount >= limit)
+                {
+                    val observed = consecutiveUnknownPathCount
+                    consecutiveUnknownPathCount = 0
+                    emitEventInternal(LoopGuardTripped(
+                        runId = taskState.runId,
+                        turnIndex = taskState.turnIndex,
+                        guard = "maxConsecutiveUnknownPaths",
+                        pathName = lastUnknownPathName ?: "(unknown)",
+                        detail = "consecutive=$observed, limit=$limit",
+                        metric = "consecutive",
+                        observed = observed,
+                        limit = limit
+                    ))
+                    taskState.lastError = PumpStationError.LoopGuardTriggered
+                    taskState.exitReason = PumpStationExitReason.LoopGuardTripped
                 }
             }
 
@@ -858,7 +1024,9 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
                 result = result,
                 inputTokens = dispatchUsage?.first,
                 outputTokens = dispatchUsage?.second?.first,
-                totalTokens = dispatchUsage?.second?.second
+                totalTokens = dispatchUsage?.second?.second,
+                cacheReadInputTokens = agentCacheUsage(dispatchAgent)?.first,
+                cacheCreationInputTokens = agentCacheUsage(dispatchAgent)?.second
             ))
 
             // Wait / join (Group W): when the developer opted into the
@@ -878,15 +1046,29 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
                 )
             }
 
-            return null
+            return true
         }
 
         if (!failurePolicy.repairInvalidDispatchJson) break
         if (repairAttempts >= failurePolicy.maxDispatchRepairAttempts) break
         repairAttempts++
 
-        val repairPrompt = buildMultiPathRepairPrompt(result)
-        result = runAgent(dispatchAgent, repairPrompt)
+        emitEventInternal(DispatchRepairStarted(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            attempt = repairAttempts,
+            maxAttempts = failurePolicy.maxDispatchRepairAttempts,
+            multiPath = true
+        ))
+        currentDispatchInput = buildPrefixPreservingRepairContent(
+            currentDispatchInput,
+            result,
+            multiPath = true,
+            diagnostic = parseDiagnostic
+        )
+        result = runAgent(dispatchAgent, cloneDispatchInput(currentDispatchInput))
+        dispatchUsage = agentTokenUsage(dispatchAgent)
+        recordAndCheckKillSwitch(dispatchAgent)
     }
 
     emitEventInternal(PathBatchFailed(
@@ -895,21 +1077,97 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
         errorMessage = "Multi-path repair exhausted after $repairAttempts attempts",
         repairAttempts = repairAttempts
     ))
-    if (failurePolicy.stopHarnessOnInvalidPathRequest)
+    consecutiveDispatchFailureCount += 1
+    val limit = maxConsecutiveDispatchFailuresInternal
+    if (failurePolicy.stopHarnessOnInvalidPathRequest || (limit != null && consecutiveDispatchFailureCount >= limit))
 {
         taskState.lastError = PumpStationError.DispatchJsonRepairFailed
+        taskState.exitReason = PumpStationExitReason.Error
+        consecutiveDispatchFailureCount = 0
     }
-    return null
+    return false
 }
+
+/**
+ * Formats a concise, non-sensitive structural diagnostic line describing where a JSON
+ * parse failed and whether the output was actually truncated.
+ */
+private fun formatJsonDiagnosticSummary(diagnostic: com.TTT.Util.JsonParseDiagnostic): String
+{
+    val locationPart = when
+    {
+        diagnostic.offset != null && diagnostic.line != null && diagnostic.column != null ->
+            "at offset ${diagnostic.offset} (line ${diagnostic.line}, column ${diagnostic.column})"
+        diagnostic.offset != null -> "at offset ${diagnostic.offset}"
+        else -> "(exact offset unavailable)"
+    }
+    val truncationVerdict = if(diagnostic.likelyTruncated)
+    {
+        "Output appears truncated before closing JSON structure (total ${diagnostic.totalLength} chars)."
+    }
+
+    else
+    {
+        "Output was NOT truncated (total ${diagnostic.totalLength} chars); structural syntax error $locationPart."
+    }
+
+    return "$truncationVerdict Parser detail: ${diagnostic.message}"
+}
+
+
+/**
+ * Builds a bounded diagnostic echo of [rawText] centered around [diagnostic]'s failure offset
+ * (or the tail when truncated) so the repair LLM sees the real syntax error instead of only
+ * the first [budget] characters of a large payload.
+ */
+private fun buildDiagnosticOutputWindow(
+    rawText: String,
+    diagnostic: com.TTT.Util.JsonParseDiagnostic,
+    budget: Int
+): String
+{
+    val safeBudget = budget.coerceAtLeast(1)
+    if(rawText.length <= safeBudget)
+    {
+        return rawText
+    }
+
+    val errorOffset = diagnostic.offset
+    if(errorOffset != null && !diagnostic.likelyTruncated)
+    {
+        val half = safeBudget / 2
+        val start = (errorOffset - half).coerceAtLeast(0)
+        val end = (start + safeBudget).coerceAtMost(rawText.length)
+        val adjustedStart = (end - safeBudget).coerceAtLeast(0)
+        val splitPoint = errorOffset.coerceIn(adjustedStart, end)
+        val prefixEllipsis = if(adjustedStart > 0) "...[truncated ${adjustedStart} chars before] " else ""
+        val suffixEllipsis = if(end < rawText.length) " ...[truncated ${rawText.length - end} chars after]" else ""
+        return prefixEllipsis +
+            rawText.substring(adjustedStart, splitPoint) +
+            " <<<ERROR HERE>>> " +
+            rawText.substring(splitPoint, end) +
+            suffixEllipsis
+    }
+
+    val start = (rawText.length - safeBudget).coerceAtLeast(0)
+    return "...[truncated ${start} chars before] " + rawText.substring(start)
+}
+
 
 /**
  * Build a repair prompt asking the dispatch agent to fix its malformed JSON.
  */
-internal fun PumpStation.buildRepairPrompt(badOutput: MultimodalContent): MultimodalContent
+internal fun PumpStation.buildRepairPrompt(
+    badOutput: MultimodalContent,
+    diagnostic: com.TTT.Util.JsonParseDiagnostic? = null
+): MultimodalContent
 {
+    val effectiveDiagnostic = diagnostic ?: com.TTT.Util.diagnoseJsonParseFailure(badOutput.text)
+    val diagnosticLine = formatJsonDiagnosticSummary(effectiveDiagnostic)
     val previousOutput = if (failurePolicy.includeRejectedDispatchOutputInRepairPrompt)
     {
-        "Previous output: ${badOutput.text.take(maxRepairPromptTokensInternal)}"
+        val window = buildDiagnosticOutputWindow(badOutput.text, effectiveDiagnostic, maxRepairPromptTokensInternal)
+        "Previous output: $window"
     }
     else
     {
@@ -917,6 +1175,7 @@ internal fun PumpStation.buildRepairPrompt(badOutput: MultimodalContent): Multim
     }
     val repairText = """
 [Harness Notice] Your previous dispatch output was not parseable as a PathRequest JSON.
+$diagnosticLine
 $previousOutput
 
 Please retry with a valid PathRequest JSON object. The schema is:
@@ -932,11 +1191,17 @@ Please retry with a valid PathRequest JSON object. The schema is:
  * Multi-path variant of [buildRepairPrompt]. Targets the [PathRequestList]
  * schema when the station is in [PathExecutionShape.MultiPath] mode.
  */
-internal fun PumpStation.buildMultiPathRepairPrompt(badOutput: MultimodalContent): MultimodalContent
+internal fun PumpStation.buildMultiPathRepairPrompt(
+    badOutput: MultimodalContent,
+    diagnostic: com.TTT.Util.JsonParseDiagnostic? = null
+): MultimodalContent
 {
+    val effectiveDiagnostic = diagnostic ?: com.TTT.Util.diagnoseJsonParseFailure(badOutput.text)
+    val diagnosticLine = formatJsonDiagnosticSummary(effectiveDiagnostic)
     val previousOutput = if (failurePolicy.includeRejectedDispatchOutputInRepairPrompt)
     {
-        "Previous output: ${badOutput.text.take(maxRepairPromptTokensInternal)}"
+        val window = buildDiagnosticOutputWindow(badOutput.text, effectiveDiagnostic, maxRepairPromptTokensInternal)
+        "Previous output: $window"
     }
     else
     {
@@ -944,17 +1209,130 @@ internal fun PumpStation.buildMultiPathRepairPrompt(badOutput: MultimodalContent
     }
     val repairText = """
 [Harness Notice] Your previous dispatch output was not parseable as a PathRequestList JSON.
+$diagnosticLine
 $previousOutput
 
 Please retry with a valid PathRequestList JSON object. The schema is:
 {
   "paths": [
-    {"pathName": "...", "pathSchema": "...", "pathSelectionRationale": "..."}
+    {"pathName": "...", "inputData": { ... path-specific input fields ... }, "pathSelectionRationale": "..."}
   ],
   "batchRationale": "..."
 }
 """.trimIndent()
     return MultimodalContent(text = repairText)
+}
+
+/**
+ * Returns an isolated shallow-to-history copy of [content] so a dispatch agent that
+ * mutates its input's `context` or `text` cannot corrupt `currentDispatchInput` across
+ * repair retries.
+ */
+private fun cloneDispatchInput(content: MultimodalContent): MultimodalContent
+{
+    val copiedHistory = ConverseHistory().apply {
+        history.addAll(content.context.converseHistory.history)
+    }
+    val copiedContext = content.context.copy().apply {
+        loreBookKeys = content.context.loreBookKeys.toMutableMap()
+        contextElements = content.context.contextElements.toMutableList()
+        converseHistory = copiedHistory
+    }
+    return content.copy(context = copiedContext)
+}
+
+/**
+ * Build a dispatch repair input that preserves the KV-cache prefix of [baseInput].
+ *
+ * In [PumpStationHistoryTransport.ContextOnly] mode, the existing
+ * `baseInput.context.converseHistory.history` is kept verbatim as the prefix and the
+ * failed turn + rejected assistant output are appended strictly at the tail, with the
+ * repair notice placed in `text`. In text-transport modes, the repair notice is
+ * appended as a suffix to `baseInput.text` so the entire prior prompt remains intact.
+ *
+ * @param baseInput The dispatch input whose output failed to parse.
+ * @param badOutput The unparseable output returned by the dispatch agent.
+ * @param multiPath True when repairing a [PathRequestList] dispatch.
+ * @param diagnostic Optional pre-computed JSON parse diagnostic for [badOutput].
+ * @return A [MultimodalContent] preserving the cached prefix for the retry call.
+ */
+internal fun PumpStation.buildPrefixPreservingRepairContent(
+    baseInput: MultimodalContent,
+    badOutput: MultimodalContent,
+    multiPath: Boolean,
+    diagnostic: com.TTT.Util.JsonParseDiagnostic? = null
+): MultimodalContent
+{
+    val effectiveDiagnostic = diagnostic ?: com.TTT.Util.diagnoseJsonParseFailure(badOutput.text)
+    val repairNoticeText = if(multiPath)
+    {
+        buildMultiPathRepairPrompt(badOutput, effectiveDiagnostic).text
+    }
+
+    else
+    {
+        buildRepairPrompt(badOutput, effectiveDiagnostic).text
+    }
+
+    val copiedHistory = ConverseHistory().apply {
+        history.addAll(baseInput.context.converseHistory.history)
+    }
+    val copiedContext = baseInput.context.copy().apply {
+        loreBookKeys = baseInput.context.loreBookKeys.toMutableMap()
+        contextElements = baseInput.context.contextElements.toMutableList()
+        converseHistory = copiedHistory
+    }
+
+    if(historyTransportInternal == com.TTT.Enums.PumpStationHistoryTransport.ContextOnly)
+    {
+        if(baseInput.text.isNotBlank())
+        {
+            copiedHistory.history.add(
+                ConverseData(
+                    role = ConverseRole.user,
+                    content = MultimodalContent(text = baseInput.text)
+                )
+            )
+        }
+
+        val rejectedAssistantText = if(failurePolicy.includeRejectedDispatchOutputInRepairPrompt)
+        {
+            buildDiagnosticOutputWindow(badOutput.text, effectiveDiagnostic, maxRepairPromptTokensInternal)
+                .ifBlank { "(empty output)" }
+        }
+
+        else
+        {
+            "(unparseable dispatch output omitted by policy)"
+        }
+
+        copiedHistory.history.add(
+            ConverseData(
+                role = ConverseRole.assistant,
+                content = MultimodalContent(text = rejectedAssistantText)
+            )
+        )
+
+        return baseInput.copy(
+            text = repairNoticeText,
+            context = copiedContext
+        )
+    }
+
+    val combinedText = if(baseInput.text.isBlank())
+    {
+        repairNoticeText
+    }
+
+    else
+    {
+        "${baseInput.text}\n\n$repairNoticeText"
+    }
+
+    return baseInput.copy(
+        text = combinedText,
+        context = copiedContext
+    )
 }
 
 /**
@@ -1060,10 +1438,11 @@ internal suspend fun PumpStation.runPathFlow(request: PathRequest): MultimodalCo
  * caught and reported as [PathFailed] events so they don't escape into the
  * harness's exception boundary.
  */
-private fun PumpStation.launchAsyncPath(
+private suspend fun PumpStation.launchAsyncPath(
     path: PathObject,
     input: MultimodalContent,
-    deferParentPublication: Boolean = true
+    deferParentPublication: Boolean = true,
+    callSummary: String? = null
 )
 {
     val pathName = path.pathName
@@ -1084,7 +1463,8 @@ private fun PumpStation.launchAsyncPath(
     bumpInFlightPath(+1)
 
     val accessScope = ContextAccess.currentScope()
-    launchOn.launch {
+    val inheritedContext = capturedCallerCoroutineContext(kotlin.coroutines.coroutineContext)
+    launchOn.launch(inheritedContext) {
         try
         {
             val result = withCapturedContextAccessScope(accessScope) {
@@ -1109,7 +1489,8 @@ private fun PumpStation.launchAsyncPath(
                 outputTokens = null,
                 totalTokens = null,
                 passPipeline = result.passPipeline,
-                terminatePipeline = result.terminatePipeline
+                terminatePipeline = result.terminatePipeline,
+                callSummary = callSummary
             )
             pendingAsyncResultsInternal.trySend(entry)
             // Wait / join (Group W): this leg settled successfully; unblock any join.
@@ -1129,15 +1510,41 @@ private fun PumpStation.launchAsyncPath(
             {
                 throw e
             }
+            val errorCode = classifyPathException(e)
+            val errorMsg = e.message ?: e::class.simpleName ?: "Path failed"
             emitEventInternal(PathFailed(
                 runId = taskState.runId,
                 turnIndex = turnIndexSnapshot,
                 phase = PumpStationPhase.PathExecution,
                 pathName = pathName,
                 riskLevel = riskLevel,
-                error = classifyPathException(e),
-                errorMessage = e.message
+                error = errorCode,
+                errorMessage = errorMsg
             ))
+            val failureNotice = buildLlmErrorMessage(
+                errorCode,
+                mapOf(
+                    "pathName" to pathName,
+                    "input" to input.text.take(400),
+                    "exceptionMessage" to errorMsg
+                )
+            )
+            pendingAsyncResultsInternal.trySend(
+                PendingTurnEntry(
+                    seq = seq,
+                    turnIndex = turnIndexSnapshot,
+                    pathName = pathName,
+                    agentName = null,
+                    source = "asyncPathError",
+                    result = MultimodalContent(text = failureNotice),
+                    inputTokens = null,
+                    outputTokens = null,
+                    totalTokens = null,
+                    passPipeline = false,
+                    terminatePipeline = false,
+                    callSummary = callSummary
+                )
+            )
             // Wait / join (Group W): a failed leg still counts as settled, so an
             // AllPathsSettled join is not blocked by a leg that threw.
             bumpInFlightPath(-1)
@@ -1220,7 +1627,34 @@ internal fun PumpStation.buildPathInput(path: PathObject, request: PathRequest):
     val originalInputText = taskState.originalInput?.text?.takeIf { it.isNotBlank() }
     if (structuredInputPresent)
     {
-        base.text = request.inputData.toString()
+        val effectiveInputData = if(failurePolicy.normalizePathInputParameters)
+        {
+            val (normalized, rules) = normalizeJsonObjectForSchema(
+                request.inputData,
+                path.pathSchema,
+                allowSuffixMatch = failurePolicy.allowFuzzySuffixParamMatch
+            )
+            if(rules.isNotEmpty())
+            {
+                emitEventInternal(
+                    DispatchAutoRepaired(
+                        runId = taskState.runId,
+                        turnIndex = taskState.turnIndex,
+                        rulesApplied = rules,
+                        multiPath = pathExecutionShape == PathExecutionShape.MultiPath
+                    )
+                )
+            }
+
+            normalized
+        }
+
+        else
+        {
+            request.inputData
+        }
+
+        base.text = effectiveInputData.toString()
     }
     else
     {
@@ -2107,41 +2541,143 @@ internal fun PumpStation.applyCompactionResult(
  */
 internal suspend fun PumpStation.runHealthCheckPhase()
 {
-    // A forced health check bypasses the interval and error-ratio gates.
+    // A forced health check bypasses the interval, error-ratio, and custom trigger gates.
     val forced = consumeForce(PumpStationForceTarget.HealthCheck)
-    if (healthAgentInternal == null)
+    if(healthAgentInternal == null && healthAgentBuilderFunctionInternal == null)
     {
-        if (forced) emitForceSkipped(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "no health agent configured")
+        if(forced) emitForceSkipped(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "no health agent configured")
         return
     }
+
     val turnsSinceLast = taskState.turnIndex - lastHealthCheckTurnInternal
     val errorRatio = computeErrorRatio()
-    val shouldFire = forced ||
-                     (healthAgentTurnIntervalInternal != null && turnsSinceLast >= healthAgentTurnIntervalInternal!!) ||
-                     (healthAgentErrorRatioThresholdInternal != null && errorRatio >= healthAgentErrorRatioThresholdInternal!!)
-    if (!shouldFire) return
-    if (forced) emitForceApplied(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "health-check")
+    val triggerReason: String? = when
+    {
+        forced -> "forced"
+        healthAgentTurnIntervalInternal != null && turnsSinceLast >= healthAgentTurnIntervalInternal!! -> "turn_interval"
+        healthAgentErrorRatioThresholdInternal != null && errorRatio >= healthAgentErrorRatioThresholdInternal!! -> "error_ratio"
+        else -> healthTriggerFunctionInternal?.invoke(this)
+    }
+    if(triggerReason == null) return
 
-    val agent = healthAgentBuilderFunctionInternal?.invoke(this) ?: healthAgentInternal!!
-    emitEventInternal(HealthCheckStarted(
-        runId = taskState.runId,
-        turnIndex = taskState.turnIndex
-    ))
-    val healthContext = buildHealthContext()
-    val result = agent.executeLocal(healthContext)
-    val report = parseHealthReport(result)
-    if (report.terminateHarness)
+    // Deduplicate overlapping non-forced checks while an async health check is already running.
+    val acquiredFlag = healthCheckInFlightInternal.compareAndSet(false, true)
+    if(!forced && !acquiredFlag) return
+
+    try
+    {
+        if(forced) emitForceApplied(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "health-check")
+
+        val agent = healthAgentBuilderFunctionInternal?.invoke(this) ?: healthAgentInternal!!
+        if(healthAgentBuilderFunctionInternal != null)
+        {
+            agent.setParentInterface(this)
+            agent.P2PInit()
+            if(agent is Pipeline)
+            {
+                val healthPrompt = customHealthSystemPrompt ?: buildHealthSystemPrompt()
+                applyPromptsToPipeline(agent, healthPrompt, null)
+            }
+        }
+
+        val turnIndexSnapshot = taskState.turnIndex
+        lastHealthCheckTurnInternal = turnIndexSnapshot
+
+        val baseContext = buildHealthContextData(triggerReason)
+        val finalContext = preHealthContextFunctionInternal?.invoke(baseContext, this) ?: baseContext
+        val healthContextContent = MultimodalContent(text = serialize(finalContext, false))
+
+        if(healthAgentConcurrencyModeInternal == PumpStationConcurrencyMode.Async && !forced)
+        {
+            val launched = backgroundMutex.withLock {
+                val job = launchAsyncJob {
+                    try
+                    {
+                        executeHealthCheckWork(agent, healthContextContent, turnIndexSnapshot)
+                    }
+                    catch(e: kotlinx.coroutines.CancellationException)
+                    {
+                        throw e
+                    }
+                    catch(e: Throwable)
+                    {
+                        emitEventInternal(
+                            HealthCheckCompleted(
+                                runId = taskState.runId,
+                                turnIndex = turnIndexSnapshot,
+                                status = HealthStatus.Unknown,
+                                warnings = 1,
+                                terminateHarness = false,
+                                warningMessages = listOf("Async health check failed: ${e.message ?: e::class.simpleName}")
+                            )
+                        )
+                    }
+                    finally
+                    {
+                        if(acquiredFlag) healthCheckInFlightInternal.set(false)
+                    }
+                }
+                backgroundJobs += job
+                job
+            }
+            // Referenced to keep background tracking explicit.
+            launched
+        }
+        else
+        {
+            try
+            {
+                executeHealthCheckWork(agent, healthContextContent, turnIndexSnapshot)
+            }
+            finally
+            {
+                if(acquiredFlag) healthCheckInFlightInternal.set(false)
+            }
+        }
+    }
+    catch(e: Throwable)
+    {
+        if(acquiredFlag) healthCheckInFlightInternal.set(false)
+        throw e
+    }
+}
+
+private suspend fun PumpStation.executeHealthCheckWork(
+    agent: P2PInterface,
+    healthContextContent: MultimodalContent,
+    turnIndexSnapshot: Int
+)
+{
+    emitEventInternal(
+        HealthCheckStarted(
+            runId = taskState.runId,
+            turnIndex = turnIndexSnapshot
+        )
+    )
+    val result = agent.executeLocal(healthContextContent)
+    val healthUsage = agentTokenUsage(agent)
+    val rawReport = parseHealthReport(result)
+    val report = postHealthCheckFunctionInternal?.invoke(rawReport, this) ?: rawReport
+    if(report.terminateHarness)
     {
         taskState.latestContent?.terminatePipeline = true
+        pendingHealthTerminationInternal.set(true)
     }
-    lastHealthCheckTurnInternal = taskState.turnIndex
-    emitEventInternal(HealthCheckCompleted(
-        runId = taskState.runId,
-        turnIndex = taskState.turnIndex,
-        status = report.status,
-        warnings = report.warnings.size,
-        terminateHarness = report.terminateHarness
-    ))
+
+    emitEventInternal(
+        HealthCheckCompleted(
+            runId = taskState.runId,
+            turnIndex = turnIndexSnapshot,
+            status = report.status,
+            warnings = report.warnings.size,
+            terminateHarness = report.terminateHarness,
+            warningMessages = report.warnings,
+            suggestions = report.suggestions,
+            inputTokens = healthUsage?.first,
+            outputTokens = healthUsage?.second?.first,
+            totalTokens = healthUsage?.second?.second
+        )
+    )
 }
 
 /**
@@ -2159,14 +2695,19 @@ internal suspend fun PumpStation.runMemoryUpdatePhase()
 
     val lorebookForced = consumeForce(PumpStationForceTarget.Lorebook)
     val summaryForced = consumeForce(PumpStationForceTarget.Summary)
-    val needsMemory = (lorebookAgentInternal != null || summaryAgentInternal != null)
-    val intervalHit = (backgroundTurnIntervalInternal > 0 && taskState.turnIndex % backgroundTurnIntervalInternal == 0)
+    val legacyIntervalHit = (backgroundTurnIntervalInternal > 0 && taskState.turnIndex % backgroundTurnIntervalInternal == 0)
+    val lorebookIntervalHit = lorebookTurnIntervalInternal?.let { interval ->
+        interval > 0 && taskState.turnIndex > 0 && taskState.turnIndex % interval == 0
+    } ?: legacyIntervalHit
+    val summaryIntervalHit = summaryTurnIntervalInternal?.let { interval ->
+        interval > 0 && taskState.turnIndex > 0 && taskState.turnIndex % interval == 0
+    } ?: legacyIntervalHit
     val pressure = contextFillRatio() > compactionThresholdInternal
 
     // A forced run is independent per agent: the lorebook and summary agents share
-    // the interval / pressure gate, but each is forceable on its own.
-    val lorebookRuns = lorebookAgentInternal != null && (intervalHit || pressure || lorebookForced)
-    val summaryRuns = summaryAgentInternal != null && (intervalHit || pressure || summaryForced)
+    // the interval / pressure gate (unless overridden), and each is forceable on its own.
+    val lorebookRuns = lorebookAgentInternal != null && (lorebookIntervalHit || pressure || lorebookForced)
+    val summaryRuns = summaryAgentInternal != null && (summaryIntervalHit || pressure || summaryForced)
 
     // An unconfigured target is reported outside the run gate. The force is consumed
     // either way, so it must never disappear without a trace - otherwise a forced
@@ -2180,7 +2721,7 @@ internal suspend fun PumpStation.runMemoryUpdatePhase()
         emitForceSkipped(PumpStationForceTarget.Summary, PumpStationPhase.MemoryUpdate, "no summary agent configured")
     }
 
-    if (needsMemory && (intervalHit || pressure || lorebookForced || summaryForced))
+    if(lorebookRuns || summaryRuns)
     {
         // A forced agent is awaited below (bounded by the memory-update timeout) so the
         // forced run is deterministic. A background job that finalization cancels before
@@ -2391,12 +2932,15 @@ internal suspend fun PumpStation.runCompactionPhase(): CompactionResult
 
     val afterSize = turnHistory.history.size
 
-    val postCompactionResult = postCompactionFunctionInternal?.invoke(
-        taskState.latestContent ?: MultimodalContent(),
-        turnHistory,
-        this
-    )
-    collectGatewayRequests(postCompactionResult)
+    if(lastResult is CompactionResult.Applied || lastResult is CompactionResult.HandedOffToTruncation)
+    {
+        val postCompactionResult = postCompactionFunctionInternal?.invoke(
+            taskState.latestContent ?: MultimodalContent(),
+            turnHistory,
+            this
+        )
+        collectGatewayRequests(postCompactionResult)
+    }
 
     emitEventInternal(CompactionCompleted(
         runId = taskState.runId,
@@ -2902,9 +3446,9 @@ internal suspend fun PumpStation.updateSummary()
  * Build the structured JSON context for the health agent. Serializes a
  * [HealthContext] snapshot of the current harness state.
  */
-internal fun PumpStation.buildHealthContext(): MultimodalContent
+internal fun PumpStation.buildHealthContextData(triggerReason: String? = null): HealthContext
 {
-    val healthData = HealthContext(
+    return HealthContext(
         runId = taskState.runId,
         turnIndex = taskState.turnIndex,
         harnessStatus = taskState.status,
@@ -2916,9 +3460,19 @@ internal fun PumpStation.buildHealthContext(): MultimodalContent
         reservePathNames = getReservePathNames(),
         contextFillPercent = contextFillRatio(),
         turnHistorySummary = turnHistory.history.takeLast(5).mapNotNull { it.content.text },
-        recentErrors = emptyList()
+        recentErrors = snapshotRecentErrorSummaries(),
+        recentOutcomeDigest = snapshotRecentOutcomeDigests(),
+        triggerReason = triggerReason
     )
-    val json = serialize(healthData, false)
+}
+
+/**
+ * Build the structured JSON context for the health agent. Serializes a
+ * [HealthContext] snapshot of the current harness state.
+ */
+internal fun PumpStation.buildHealthContext(triggerReason: String? = null): MultimodalContent
+{
+    val json = serialize(buildHealthContextData(triggerReason), false)
     return MultimodalContent(text = json)
 }
 
@@ -2928,15 +3482,177 @@ internal fun PumpStation.buildHealthContext(): MultimodalContent
  */
 internal fun PumpStation.parseHealthReport(content: MultimodalContent): HealthReport
 {
+    val stripped = stripHealthMarkdownFences(content.text)
+    val candidates = try
+    {
+        com.TTT.Util.extractAllJsonObjects(stripped)
+            .filterIsInstance<kotlinx.serialization.json.JsonObject>()
+    }
+
+    catch(_: Exception)
+    {
+        emptyList()
+    }
+
+    val targetObj = candidates.lastOrNull { obj -> obj.containsKey("status") }
+        ?: candidates.lastOrNull { obj ->
+            obj.containsKey("warnings") ||
+                obj.containsKey("suggestions") ||
+                obj.containsKey("metrics") ||
+                obj.containsKey("terminateHarness") ||
+                obj.containsKey("suggestedNextPath")
+        }
+        ?: tryParseHealthObjectFallback(stripped)
+
+    if(targetObj != null)
+    {
+        return parseHealthReportObject(targetObj)
+    }
+
+    val preview = content.text.replace(Regex("\\s+"), " ").take(240)
+    org.slf4j.LoggerFactory.getLogger(PumpStation::class.java)
+        .warn("Unable to parse HealthReport JSON from health agent output (preview='{}'); defaulting to Unknown", preview)
+    return HealthReport(status = HealthStatus.Unknown)
+}
+
+private val HEALTH_LENIENT_JSON = kotlinx.serialization.json.Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+    allowTrailingComma = true
+    allowComments = true
+}
+
+private val HEALTH_KNOWN_KEYS = setOf(
+    "status",
+    "warnings",
+    "suggestions",
+    "metrics",
+    "suggestedNextPath",
+    "terminateHarness"
+)
+
+private fun tryParseHealthObjectFallback(stripped: String): kotlinx.serialization.json.JsonObject?
+{
+    val jsonStart = stripped.indexOf('{')
+    val jsonEnd = stripped.lastIndexOf('}')
+    if(jsonStart < 0 || jsonEnd <= jsonStart)
+    {
+        return null
+    }
+
+    val candidate = normalizeHealthStatusCase(stripped.substring(jsonStart, jsonEnd + 1))
     return try
     {
-        deserialize<HealthReport>(content.text) ?: HealthReport()
+        val parsed = HEALTH_LENIENT_JSON.parseToJsonElement(candidate) as? kotlinx.serialization.json.JsonObject
+        parsed?.takeIf { obj -> obj.keys.any { key -> key in HEALTH_KNOWN_KEYS } }
     }
-    catch (e: Exception)
+
+    catch(_: Exception)
     {
-        HealthReport()
+        null
     }
 }
+
+private fun parseHealthReportObject(obj: kotlinx.serialization.json.JsonObject): HealthReport
+{
+    val rawStatus = (obj["status"] as? kotlinx.serialization.json.JsonPrimitive)
+        ?.takeIf { it.isString }
+        ?.content
+        ?.trim()
+        ?.lowercase()
+    val status = when(rawStatus)
+    {
+        "healthy" -> HealthStatus.Healthy
+        "degraded" -> HealthStatus.Degraded
+        "critical", "unhealthy" -> HealthStatus.Critical
+        "unknown" -> HealthStatus.Unknown
+        else -> HealthStatus.Unknown
+    }
+
+    val warnings = (obj["warnings"] as? kotlinx.serialization.json.JsonArray)
+        ?.mapNotNull { el ->
+            (el as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        .orEmpty()
+
+    val suggestions = (obj["suggestions"] as? kotlinx.serialization.json.JsonArray)
+        ?.mapNotNull { el ->
+            (el as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        .orEmpty()
+
+    val metrics = buildMap<String, Double> {
+        val rawMetrics = obj["metrics"] as? kotlinx.serialization.json.JsonObject ?: return@buildMap
+        for((key, value) in rawMetrics)
+        {
+            val primitive = value as? kotlinx.serialization.json.JsonPrimitive ?: continue
+            val numeric = primitive.content.toDoubleOrNull()
+            if(numeric != null && !primitive.isString && numeric.isFinite())
+            {
+                put(key, numeric)
+            }
+
+            else if(primitive.isString)
+            {
+                val parsed = primitive.content.toDoubleOrNull()
+                if(parsed != null && parsed.isFinite())
+                {
+                    put(key, parsed)
+                }
+            }
+        }
+    }
+
+    val suggestedNextPath = (obj["suggestedNextPath"] as? kotlinx.serialization.json.JsonPrimitive)
+        ?.takeIf { it.isString }
+        ?.content
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+    val terminateHarness = (obj["terminateHarness"] as? kotlinx.serialization.json.JsonPrimitive)
+        ?.let { primitive ->
+            when
+            {
+                primitive.content.equals("true", ignoreCase = true) -> true
+                primitive.content.equals("false", ignoreCase = true) -> false
+                else -> false
+            }
+        }
+        ?: false
+
+    return HealthReport(
+        status = status,
+        warnings = warnings,
+        suggestions = suggestions,
+        metrics = metrics,
+        suggestedNextPath = suggestedNextPath,
+        terminateHarness = terminateHarness
+    )
+}
+
+private fun stripHealthMarkdownFences(raw: String): String
+{
+    val trimmed = raw.trim()
+    if(!trimmed.startsWith("```")) return trimmed
+    val firstNewline = trimmed.indexOf('\n')
+    if(firstNewline < 0) return trimmed
+    val withoutOpening = trimmed.substring(firstNewline + 1)
+    val closingFence = withoutOpening.lastIndexOf("```")
+    return if(closingFence >= 0) withoutOpening.substring(0, closingFence).trim() else withoutOpening.trim()
+}
+
+private fun normalizeHealthStatusCase(jsonText: String): String =
+    jsonText.replace(Regex(""""status"\s*:\s*"([a-zA-Z]+)"""" )) { match ->
+        val mapped = when(match.groupValues[1].lowercase())
+        {
+            "healthy" -> "Healthy"
+            "degraded" -> "Degraded"
+            "critical", "unhealthy" -> "Critical"
+            "unknown" -> "Unknown"
+            else -> match.groupValues[1]
+        }
+        """"status": "$mapped""""
+    }
 
 //=========================================Group J: Foreground/Background Agents====================================
 
@@ -2995,19 +3711,33 @@ internal suspend fun PumpStation.runForegroundAgentsPhase()
  * preserves the historical fire-and-forget semantics.
  */
 /**
+ * Extracts caller [kotlin.coroutines.CoroutineContext] elements that should propagate onto detached
+ * station coroutines without replacing the target scope's [Job] or [kotlin.coroutines.ContinuationInterceptor].
+ *
+ * @param callerContext The coroutine context active at the suspending launch site.
+ * @return A [kotlin.coroutines.CoroutineContext] retaining non-Job, non-dispatcher elements.
+ */
+private fun capturedCallerCoroutineContext(
+    callerContext: kotlin.coroutines.CoroutineContext
+): kotlin.coroutines.CoroutineContext =
+    callerContext.minusKey(Job).minusKey(kotlin.coroutines.ContinuationInterceptor)
+
+
+/**
  * Launch an async memory-update job (lorebook or summary) on the station-scoped
  * [asyncScope] so [cancelAsyncJobs] can guarantee no async coroutine outlives
  * [executeLocal]. When the station is configured with
  * [PumpStation.setAsyncJobsScopedToStation] = false, falls back to
  * [GlobalScope] (the pre-substrate behavior).
  */
-private fun PumpStation.launchAsyncJob(block: suspend () -> Unit): kotlinx.coroutines.Job
+private suspend fun PumpStation.launchAsyncJob(block: suspend () -> Unit): kotlinx.coroutines.Job
 {
     val launchOn: kotlinx.coroutines.CoroutineScope =
         if (asyncJobsScopedToStationInternal) asyncScope
         else kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.GlobalScope.coroutineContext)
     val accessScope = ContextAccess.currentScope()
-    return launchOn.launch { withCapturedContextAccessScope(accessScope, block) }
+    val inheritedContext = capturedCallerCoroutineContext(kotlin.coroutines.coroutineContext)
+    return launchOn.launch(inheritedContext) { withCapturedContextAccessScope(accessScope, block) }
 }
 
 /**
@@ -3047,6 +3777,7 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
     )
     val dispatcher = asyncScope
     val accessScope = ContextAccess.currentScope()
+    val inheritedContext = capturedCallerCoroutineContext(kotlin.coroutines.coroutineContext)
 
     for (slot in additionalHarnessAgentSlotsInternal)
 {
@@ -3062,7 +3793,7 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
             else kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.GlobalScope.coroutineContext)
 
         val slotJob = backgroundMutex.withLock {
-            val launched = launchOn.launch {
+            val launched = launchOn.launch(inheritedContext) {
                 try
                 {
                     withCapturedContextAccessScope(accessScope)
@@ -3195,6 +3926,27 @@ internal fun PumpStation.stashOutputForContext(
     return placeholder
 }
 
+internal const val MIN_BLOWOUT_STASH_BYTES: Long = 2_048L
+
+/**
+ * Returns true when [MultimodalContent] is large enough that stashing it meaningfully
+ * relieves context pressure and it has not already been replaced by a stash placeholder.
+ *
+ * @param minBytes Minimum serialized size in bytes required before blowout stashing applies.
+ * @return True if blowout stashing should replace this content with a placeholder.
+ */
+internal fun MultimodalContent.isEligibleForBlowoutStash(
+    minBytes: Long = MIN_BLOWOUT_STASH_BYTES
+): Boolean
+{
+    if(metadata.containsKey("stashId"))
+    {
+        return false
+    }
+
+    return approximateContextSize() > minBytes
+}
+
 /**
  * Stash an async path result when merging it would exceed the configured context threshold.
  */
@@ -3205,7 +3957,10 @@ internal fun PumpStation.stashAsyncPathOutputIfNeeded(
 ): MultimodalContent
 {
     val fillRatio = contextFillRatio()
-    if (!failurePolicy.stashOversizedOutputs || fillRatio <= blowoutThresholdInternal) return content
+    if (!failurePolicy.stashOversizedOutputs || fillRatio <= blowoutThresholdInternal || !content.isEligibleForBlowoutStash())
+    {
+        return content
+    }
 
     emitEventInternal(ContextBlowoutDetected(
         runId = taskState.runId,
@@ -3234,9 +3989,9 @@ internal suspend fun PumpStation.detectAndHandleContextBlowout(afterPhase: PumpS
         threshold = blowoutThresholdInternal,
         afterPhase = afterPhase
     ))
-    if (failurePolicy.stashOversizedOutputs)
+    val currentContent = taskState.latestContent ?: MultimodalContent()
+    if (failurePolicy.stashOversizedOutputs && currentContent.isEligibleForBlowoutStash())
 {
-        val currentContent = taskState.latestContent ?: MultimodalContent()
         val placeholder = stashOutputForContext(
             currentContent,
             sourcePath = taskState.selectedPathName,
@@ -3277,13 +4032,6 @@ internal suspend fun PumpStation.detectAndHandleContextBlowout(afterPhase: PumpS
     )
 
     runCompactionPhase()
-
-    val postCompactionResult = postCompactionFunctionInternal?.invoke(
-        taskState.latestContent ?: MultimodalContent(),
-        turnHistory,
-        this
-    )
-    collectGatewayRequests(postCompactionResult)
 
     onContextTruncatedInternal?.invoke(true, (1.0 - contextFillRatio()).toInt())
 
@@ -3431,11 +4179,27 @@ internal suspend fun PumpStation.runPreInitPhase(content: MultimodalContent)
         taskState.exitReason = null
         taskState.requestJudgeNextTurn = false
         taskState.currentPathName = null
+        consecutiveDispatchFailureCount = 0
+        resetHealthTelemetry()
         turnHistory.add(ConverseRole.user, content)
         rawTurnHistory.add(ConverseRole.user, content)
     }
 
-    taskState.originalInput = content
+    else if(turnHistory.history.isEmpty() && (content.text.isNotBlank() || content.binaryContent.isNotEmpty()))
+    {
+        // Anchor the initial request in turnHistory so follow-up reentries preserve index 0 for KV caching.
+        turnHistory.add(ConverseRole.user, content)
+        if(rawTurnHistory.history.isEmpty())
+        {
+            rawTurnHistory.add(ConverseRole.user, content)
+        }
+    }
+
+    if(taskState.originalInput == null || !isReentry)
+    {
+        taskState.originalInput = content
+    }
+
     taskState.latestContent = content
     collectGatewayRequests(content)
     taskState.status = PumpStationStatus.Running
@@ -3615,6 +4379,10 @@ internal suspend fun PumpStation.runTurn(): TurnResult
 
     runHealthCheckPhase()
     detectAndHandleContextBlowout(PumpStationPhase.HealthCheck)
+    if(pendingHealthTerminationInternal.compareAndSet(true, false))
+    {
+        return TurnResult.Halt(PumpStationExitReason.TerminateSignal)
+    }
 
     // Phase boundary: BeforeJudge — poll interrupt (higher priority than
     // steering) then drain steering.
@@ -3635,50 +4403,62 @@ internal suspend fun PumpStation.runTurn(): TurnResult
     injectInterruptForPhase(PumpStationPausePhase.BeforeDispatch, turnSnapshot)
     injectSteeringForPhase(PumpStationPausePhase.BeforeDispatch)
     syncSuperPathVisibilityNotices()
-    val pathRequest = when (pathExecutionShapeInternal)
+    if (pathExecutionShapeInternal == PathExecutionShape.MultiPath)
     {
-        PathExecutionShape.SinglePath -> runDispatchPhase()
-        PathExecutionShape.MultiPath -> runDispatchPhaseMulti()
-    } ?: return TurnResult.Continue
-    // Phase boundary: AfterDispatch.
-    injectInterruptForPhase(PumpStationPausePhase.AfterDispatch, turnSnapshot)
-    injectSteeringForPhase(PumpStationPausePhase.AfterDispatch)
-    detectAndHandleContextBlowout(PumpStationPhase.Dispatch)
-
-    if (!checkPauseGuards(PumpStationPausePhase.BeforePathExecution))
-{
-        return TurnResult.Halt(PumpStationExitReason.KillSwitchTripped)
-    }
-    // Phase boundary: BeforePathExecution — sequenced after the pause guard
-    // so a suspended harness does not accumulate one-shot interrupt entries
-    // on every resume cycle.
-    injectInterruptForPhase(PumpStationPausePhase.BeforePathExecution, turnSnapshot)
-    injectSteeringForPhase(PumpStationPausePhase.BeforePathExecution)
-    val pathResult = runPathFlow(pathRequest)
-    // Phase boundary: AfterPathExecution.
-    injectInterruptForPhase(PumpStationPausePhase.AfterPathExecution, turnSnapshot)
-    injectSteeringForPhase(PumpStationPausePhase.AfterPathExecution)
-    if (pathResult != null)
-    {
-        taskState.latestContent = pathResult
-    }
-    detectAndHandleContextBlowout(PumpStationPhase.PathExecution)
-    if (pathResult != null)
-    {
-        if (pathResult.passPipeline)
+        val dispatched = runDispatchPhaseMulti()
+        if (!dispatched)
         {
-            return if (goalAgent == null)
-            {
-                TurnResult.Halt(PumpStationExitReason.PassSignal)
-            }
-            else
-            {
-                runExitFlow(turnSnapshot)
-            }
+            return taskState.exitReason?.let { TurnResult.Halt(it) } ?: TurnResult.Continue
         }
-        if (pathResult.terminatePipeline)
+        detectAndHandleContextBlowout(PumpStationPhase.PathExecution)
+    }
+    else
+    {
+        val pathRequest = runDispatchPhase()
+        if (pathRequest == null)
         {
-            return TurnResult.Halt(PumpStationExitReason.TerminateSignal)
+            return taskState.exitReason?.let { TurnResult.Halt(it) } ?: TurnResult.Continue
+        }
+        // Phase boundary: AfterDispatch.
+        injectInterruptForPhase(PumpStationPausePhase.AfterDispatch, turnSnapshot)
+        injectSteeringForPhase(PumpStationPausePhase.AfterDispatch)
+        detectAndHandleContextBlowout(PumpStationPhase.Dispatch)
+
+        if (!checkPauseGuards(PumpStationPausePhase.BeforePathExecution))
+        {
+            return TurnResult.Halt(PumpStationExitReason.KillSwitchTripped)
+        }
+        // Phase boundary: BeforePathExecution — sequenced after the pause guard
+        // so a suspended harness does not accumulate one-shot interrupt entries
+        // on every resume cycle.
+        injectInterruptForPhase(PumpStationPausePhase.BeforePathExecution, turnSnapshot)
+        injectSteeringForPhase(PumpStationPausePhase.BeforePathExecution)
+        val pathResult = runPathFlow(pathRequest)
+        // Phase boundary: AfterPathExecution.
+        injectInterruptForPhase(PumpStationPausePhase.AfterPathExecution, turnSnapshot)
+        injectSteeringForPhase(PumpStationPausePhase.AfterPathExecution)
+        if (pathResult != null)
+        {
+            taskState.latestContent = pathResult
+        }
+        detectAndHandleContextBlowout(PumpStationPhase.PathExecution)
+        if (pathResult != null)
+        {
+            if (pathResult.passPipeline)
+            {
+                return if (goalAgent == null)
+                {
+                    TurnResult.Halt(PumpStationExitReason.PassSignal)
+                }
+                else
+                {
+                    runExitFlow(turnSnapshot)
+                }
+            }
+            if (pathResult.terminatePipeline)
+            {
+                return TurnResult.Halt(PumpStationExitReason.TerminateSignal)
+            }
         }
     }
     pruneTurnHistory()
@@ -3710,7 +4490,9 @@ internal suspend fun PumpStation.runTurn(): TurnResult
  */
 internal suspend fun PumpStation.pruneTurnHistory()
 {
-    while (turnHistory.history.size > maxTurnHistorySizeInternal)
+    if(maxTurnHistorySizeInternal <= 0) return
+
+    while(turnHistory.history.size > maxTurnHistorySizeInternal)
 {
         val popped = turnHistory.history.take(turnHistory.history.size - maxTurnHistorySizeInternal + 1)
         turnHistory.history.removeAll(popped.toSet())
@@ -3738,8 +4520,8 @@ internal fun PumpStation.summarizePoppedEntries(popped: List<ConverseData>): Con
  */
 internal fun PumpStation.pruneRawTurnHistory()
 {
-    val maxSize = maxRawTurnHistorySizeInternal ?: return
-    while (rawTurnHistory.history.size > maxSize)
+    val maxSize = maxRawTurnHistorySizeInternal?.takeIf { it > 0 } ?: return
+    while(rawTurnHistory.history.size > maxSize)
 {
         rawTurnHistory.history.removeAt(0)
     }
@@ -3807,6 +4589,7 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent
         PumpStationError.KillSwitchTripped,
         PumpStationError.P2PRequestInvalid,
         PumpStationError.InitNotCalled,
+        PumpStationError.DispatchJsonRepairFailed,
         // v3: CompactionInflated is set by handOffToTruncation when the retry budget is exhausted.
         // Treat it as a failure so callers see status=Failed (not Completed) when a mid-loop
         // compaction blowout happened.
@@ -3879,6 +4662,16 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent
  * Used by Judge/Dispatch/Foreground agent emission sites to record per-agent token usage
  * without forcing every harness agent to be a Pipeline.
  */
+internal fun agentCacheUsage(agent: P2PInterface?): Pair<Int, Int>?
+{
+    val pipeline = agent as? Pipeline ?: return null
+    val usage = pipeline.getTokenUsage()
+    val read = usage.totalCacheReadInputTokens
+    val create = usage.totalCacheCreationInputTokens
+    if(read <= 0 && create <= 0) return null
+    return read to create
+}
+
 internal fun agentTokenUsage(agent: P2PInterface?): Pair<Int, Pair<Int, Int>>?
 {
     val pipeline = agent as? Pipeline ?: return null
@@ -4012,4 +4805,171 @@ internal fun PumpStation.applyRationaleNudgeIfNeeded(
         )
     )
     return true
+}
+
+
+private const val HISTORY_JSON_MAX_STRING_CHARS = 1_024
+private const val HISTORY_JSON_TRUNCATED_PREFIX_CHARS = 256
+private const val HISTORY_JSON_MAX_COLLECTION_ENTRIES = 8
+private val HISTORY_DISPATCH_JSON = Json { encodeDefaults = false }
+
+
+/**
+ * Serializes a dispatched [PathRequestList] as compact, schema-valid JSON for
+ * `ConverseRole.assistant` turn history so historical assistant turns continuously
+ * reinforce the exact MultiPath JSON contract instead of pseudo-syntax summaries.
+ *
+ * Oversized string values are shortened to a bounded real prefix plus a truncation
+ * marker while preserving valid JSON types (no `<N chars>` or `<array(N)>` placeholders).
+ *
+ * @param pathRequestList Dispatched batch of path requests.
+ * @return Single-line valid `PathRequestList` JSON string.
+ */
+internal fun formatDispatchedPathsAsHistoryJson(pathRequestList: PathRequestList): String
+{
+    val root = buildJsonObject {
+        put(
+            "paths",
+            buildJsonArray {
+                for(request in pathRequestList.paths)
+                {
+                    add(buildJsonObject {
+                        put("pathName", request.pathName)
+                        if(request.inputData.isNotEmpty())
+                        {
+                            put("inputData", compactJsonElementForHistory(request.inputData))
+                        }
+
+                        if(request.pathSchema.isNotBlank())
+                        {
+                            put("pathSchema", compactStringForHistory(request.pathSchema))
+                        }
+
+                        request.pathSelectionRationale?.takeIf { it.isNotBlank() }?.let {
+                            put("pathSelectionRationale", compactStringForHistory(it))
+                        }
+
+                        request.gatewayRequest?.takeIf { it.isNotBlank() }?.let {
+                            put("gatewayRequest", compactStringForHistory(it))
+                        }
+                    })
+                }
+            }
+        )
+        pathRequestList.batchRationale?.takeIf { it.isNotBlank() }?.let {
+            put("batchRationale", compactStringForHistory(it))
+        }
+    }
+    return HISTORY_DISPATCH_JSON.encodeToString(JsonElement.serializer(), root)
+}
+
+
+private fun compactStringForHistory(raw: String): String
+{
+    if(raw.length <= HISTORY_JSON_MAX_STRING_CHARS) return raw
+    return raw.take(HISTORY_JSON_TRUNCATED_PREFIX_CHARS) + "\n... [truncated in history]"
+}
+
+
+private fun compactJsonElementForHistory(element: JsonElement): JsonElement = when(element)
+{
+    is JsonPrimitive ->
+    {
+        if(element.isString)
+        {
+            JsonPrimitive(compactStringForHistory(element.content))
+        }
+
+        else
+        {
+            element
+        }
+    }
+
+    is JsonArray -> buildJsonArray {
+        for(item in element.take(HISTORY_JSON_MAX_COLLECTION_ENTRIES))
+        {
+            add(compactJsonElementForHistory(item))
+        }
+    }
+
+    is JsonObject -> buildJsonObject {
+        for((key, value) in element)
+        {
+            put(key, compactJsonElementForHistory(value))
+        }
+    }
+}
+
+
+/**
+ * Formats a compact, deterministic call summary for a dispatched [PathRequest] so
+ * MultiPath history records show `op`, inner `pathName`, and bounded scalar arguments
+ * without duplicating oversized payloads (e.g., large file writes or artifact text).
+ *
+ * @param request Dispatched path request to summarize.
+ * @return Concise key/value summary string, or empty string when `inputData` is empty.
+ */
+internal fun summarizePathRequestForHistory(request: PathRequest): String
+{
+    val maxValueChars = 160
+    val data = request.inputData
+    if(data.isEmpty()) return ""
+
+    val parts = mutableListOf<String>()
+    val op = (data["op"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+    val innerPath = (data["pathName"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+    if(op != null) parts.add("op=$op")
+    if(innerPath != null) parts.add("pathName=$innerPath")
+
+    val nestedArgs = data["args"] as? JsonObject
+    if(nestedArgs != null)
+    {
+        for((key, value) in nestedArgs)
+        {
+            parts.add("$key=${formatJsonValueForSummary(value, maxValueChars)}")
+        }
+    }
+
+    for((key, value) in data)
+    {
+        if(key == "op" || key == "pathName" || key == "args") continue
+        parts.add("$key=${formatJsonValueForSummary(value, maxValueChars)}")
+    }
+
+    return parts.joinToString(", ")
+}
+
+
+private fun formatJsonValueForSummary(value: JsonElement, maxChars: Int): String = when(value)
+{
+    is JsonPrimitive ->
+    {
+        val raw = if(value.isString) value.content else value.toString()
+        if(raw.length > maxChars) "<${raw.length} chars>" else raw
+    }
+
+    is JsonArray -> "<array(${value.size})>"
+    is JsonObject -> "<object(${value.size})>"
+}
+
+
+/**
+ * Wraps a drained async path output with an explicit `[Path Result: ...]` header so
+ * models can unambiguously distinguish completed tool outputs from their own calls.
+ *
+ * @param pathName Originating path name.
+ * @param callSummary Optional compact summary of the call arguments.
+ * @param body Raw tool output text.
+ * @return Attributed tool-result text for conversation history.
+ */
+internal fun formatAttributedPathResult(
+    pathName: String?,
+    callSummary: String?,
+    body: String
+): String
+{
+    val label = pathName?.takeIf { it.isNotBlank() } ?: "unknown"
+    val suffix = callSummary?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+    return "[Path Result: $label$suffix]\n$body"
 }

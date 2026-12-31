@@ -12,7 +12,24 @@ class JavaScriptExecutor(
 {
     private val securityManager = JavaScriptSecurityManager()
 
-    override suspend fun execute(request: PcPRequest, context: PcpContext): PcpRequestResult = coroutineScope {
+    override suspend fun execute(request: PcPRequest, context: PcpContext): PcpRequestResult =
+        execute(request = request, context = context, onOutputChunk = null, onProcessStarted = null)
+
+    /**
+     * Executes a JavaScript script via Node.js with optional live output chunk streaming and process handle exposure.
+     *
+     * @param request The PCP request containing script source and options.
+     * @param context Context-level execution options.
+     * @param onOutputChunk Optional callback invoked incrementally with `("stdout" | "stderr", chunk)`.
+     * @param onProcessStarted Optional callback invoked immediately after the subprocess starts.
+     * @return [PcpRequestResult] with execution results or validation errors.
+     */
+    suspend fun execute(
+        request: PcPRequest,
+        context: PcpContext,
+        onOutputChunk: ((stream: String, chunk: String) -> Unit)? = null,
+        onProcessStarted: ((Process) -> Unit)? = null
+    ): PcpRequestResult = coroutineScope {
         val startTime = System.currentTimeMillis()
         val script = request.argumentsOrFunctionParams.joinToString("\n")
 
@@ -78,6 +95,8 @@ class JavaScriptExecutor(
                 )
             }
 
+            onProcessStarted?.invoke(process)
+
             // Capture both streams in parallel via the shared helper.
             // Replaces the inline parallel-async pattern that was
             // duplicated in every executor — keeping the implementation
@@ -86,7 +105,8 @@ class JavaScriptExecutor(
             val captureBuffer = SubprocessOutputCapture.capture(
                 process = process,
                 timeoutMs = mergedOptions.timeoutMs.toLong(),
-                maxInMemoryBytes = 256 * 1024
+                maxInMemoryBytes = 256 * 1024,
+                onOutputChunk = onOutputChunk
             )
 
             scriptFile?.delete()
@@ -101,16 +121,13 @@ class JavaScriptExecutor(
             }
 
             PcpRequestResult(
-                success = captureBuffer.stdout != null && process.exitValue() == 0,
+                success = !captureBuffer.timedOut && process.exitValue() == 0,
                 output = backcompatOutput,
                 executionTimeMs = System.currentTimeMillis() - startTime,
                 transport = Transport.JavaScript,
                 error = when
                 {
-                    // Timeout path takes precedence over exit code because
-                    // SIGKILL (exit 137) from destroyForcibly also produces
-                    // a non-zero exit
-                    captureBuffer.stdout == null && captureBuffer.totalBytes == 0L ->
+                    captureBuffer.timedOut ->
                         "JavaScript script timed out after ${mergedOptions.timeoutMs}ms"
                     process.exitValue() != 0 -> "JavaScript failed with exit code: ${process.exitValue()}"
                     else -> null

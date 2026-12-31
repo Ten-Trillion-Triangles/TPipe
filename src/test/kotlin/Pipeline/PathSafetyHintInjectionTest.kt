@@ -75,6 +75,9 @@ class PathSafetyHintInjectionTest
     fun `path-safety rejection hint survives buildTurnContent serialization`() = runTest {
         val station = pumpStation("hint-injection-2-${System.nanoTime()}") {
             dispatchAgent = Pipeline()
+            promptConfiguration {
+                historyTransport = com.TTT.Enums.PumpStationHistoryTransport.TextOnly
+            }
             path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 

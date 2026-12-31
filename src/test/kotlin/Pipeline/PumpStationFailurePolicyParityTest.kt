@@ -25,7 +25,9 @@ class PumpStationFailurePolicyParityTest
                 "stopHarnessOnInvalidPathRequest",
                 "requirePathSelectionRationale",
                 "retainRejectedDispatchOutputInTurnHistory",
-                "includeRejectedDispatchOutputInRepairPrompt"
+                "includeRejectedDispatchOutputInRepairPrompt",
+                "normalizePathInputParameters",
+                "allowFuzzySuffixParamMatch"
             ),
             (0 until descriptor.elementsCount).map(descriptor::getElementName)
         )
@@ -50,6 +52,8 @@ class PumpStationFailurePolicyParityTest
         assertFalse(legacy.repairInvalidDispatchJson)
         assertTrue(legacy.retainRejectedDispatchOutputInTurnHistory)
         assertTrue(legacy.includeRejectedDispatchOutputInRepairPrompt)
+        assertTrue(legacy.normalizePathInputParameters)
+        assertFalse(legacy.allowFuzzySuffixParamMatch)
     }
 
     @Test
@@ -156,6 +160,46 @@ class PumpStationFailurePolicyParityTest
 
         assertFalse(dslStation.getRetainRejectedDispatchOutputInTurnHistory())
         assertFalse(dslStation.getIncludeRejectedDispatchOutputInRepairPrompt())
+    }
+
+    @Test
+    fun fuzzySuffixToggleDefaultsFalseAndIsConfigurableViaSetterPolicyAndDsl()
+    {
+        val station = PumpStation()
+        assertFalse(station.failurePolicy.allowFuzzySuffixParamMatch)
+        assertFalse(station.getAllowFuzzySuffixParamMatch())
+
+        station.setAllowFuzzySuffixParamMatch(true)
+        assertTrue(station.getAllowFuzzySuffixParamMatch())
+
+        station.setFailurePolicy(PumpStationFailurePolicy(allowFuzzySuffixParamMatch = false))
+        assertFalse(station.getAllowFuzzySuffixParamMatch())
+
+        val dslStation = pumpStation("fuzzy-suffix-dsl") {
+            dispatchAgent = Pipeline()
+            allowFuzzySuffixParamMatch = true
+            path("noop") {
+                setExecutionFunction { _, _, _, _ -> MultimodalContent(text = "ok") }
+            }
+        }
+        assertTrue(dslStation.getAllowFuzzySuffixParamMatch())
+
+        // Verify 9-argument JVM compatibility bridge still works and defaults allowFuzzySuffixParamMatch = false.
+        val ctor9 = PumpStationFailurePolicy::class.java.getDeclaredConstructor(
+            java.lang.Boolean.TYPE,
+            Integer.TYPE,
+            java.lang.Boolean.TYPE,
+            java.lang.Boolean.TYPE,
+            java.lang.Boolean.TYPE,
+            java.lang.Boolean.TYPE,
+            java.lang.Boolean.TYPE,
+            java.lang.Boolean.TYPE,
+            java.lang.Boolean.TYPE
+        )
+        val bridged = ctor9.newInstance(true, 1, true, true, false, true, true, true, true)
+            as PumpStationFailurePolicy
+        assertTrue(bridged.normalizePathInputParameters)
+        assertFalse(bridged.allowFuzzySuffixParamMatch)
     }
 
     @Test

@@ -41,18 +41,28 @@ class AnthropicRequestSerializer : RequestSerializer
         }
         if(cacheControl != null && anthropicMessages.size >= 2)
         {
-            val penultIndex = anthropicMessages.lastIndex - 1
-            val penultMsg = anthropicMessages[penultIndex]
-            if(penultMsg.content.isNotEmpty())
-            {
-                val updatedBlocks = penultMsg.content.toMutableList()
-                val lastBlockIndex = updatedBlocks.lastIndex
-                updatedBlocks[lastBlockIndex] = when(val block = updatedBlocks[lastBlockIndex])
+            val breakpointIndices = buildList {
+                if(anthropicMessages.size >= 4)
                 {
-                    is AnthropicContentBlock.TextBlock -> block.copy(cacheControl = cacheControl)
-                    is AnthropicContentBlock.ImageBlock -> block.copy(cacheControl = cacheControl)
+                    add(anthropicMessages.lastIndex - 3)
                 }
-                anthropicMessages[penultIndex] = penultMsg.copy(content = updatedBlocks)
+                add(anthropicMessages.lastIndex - 1)
+            }
+            for(bpIndex in breakpointIndices)
+            {
+                val msg = anthropicMessages[bpIndex]
+                if(msg.content.isNotEmpty())
+                {
+                    val updatedBlocks = msg.content.toMutableList()
+                    val lastBlockIndex = updatedBlocks.lastIndex
+                    updatedBlocks[lastBlockIndex] = when(val block = updatedBlocks[lastBlockIndex])
+                    {
+                        is AnthropicContentBlock.TextBlock -> block.copy(cacheControl = cacheControl)
+                        is AnthropicContentBlock.ImageBlock -> block.copy(cacheControl = cacheControl)
+                        is AnthropicContentBlock.DocumentBlock -> block.copy(cacheControl = cacheControl)
+                    }
+                    anthropicMessages[bpIndex] = msg.copy(content = updatedBlocks)
+                }
             }
         }
         val reasoning = request.reasoning.toAnthropicReasoning(maxTokens)
@@ -147,50 +157,192 @@ private fun convertToAnthropicMessage(chatMessage: ChatMessage): AnthropicMessag
         }
     }
 
-    private fun extractContentBlocks(content: MessageContent): List<AnthropicContentBlock>
+    private fun extractContentBlocks(content: MessageContent): List<AnthropicContentBlock> =
+        extractAnthropicContentBlocks(content)
+
+    private fun extractTextContent(content: MessageContent): String? =
+        extractAnthropicTextContent(content)
+}
+
+/**
+ * Converts a [MessageContent] payload into Anthropic Messages content blocks,
+ * preserving text, image (`image/<subtype>`), and PDF (`application/pdf`) blocks.
+ */
+internal fun extractAnthropicContentBlocks(content: MessageContent): List<AnthropicContentBlock>
+{
+    return when(content)
     {
-        return when(content)
+        is MessageContent.TextContent ->
         {
-            is MessageContent.TextContent ->
-            {
-                listOf(AnthropicContentBlock.TextBlock(text = content.text))
-            }
-            is MessageContent.MultimodalContent ->
-            {
-                content.blocks.mapNotNull { block ->
-                    when(block)
-                    {
-                        is genericOpenAIPipe.env.ContentBlock.TextBlock ->
-                            AnthropicContentBlock.TextBlock(text = block.text)
-                        is genericOpenAIPipe.env.ContentBlock.ImageUrlBlock ->
-                            null
-                    }
-                }.ifEmpty {
-                    listOf(AnthropicContentBlock.TextBlock(text = ""))
+            listOf(AnthropicContentBlock.TextBlock(text = content.text))
+        }
+        is MessageContent.MultimodalContent ->
+        {
+            content.blocks.map { block ->
+                when(block)
+                {
+                    is genericOpenAIPipe.env.ContentBlock.TextBlock ->
+                        AnthropicContentBlock.TextBlock(text = block.text)
+                    is genericOpenAIPipe.env.ContentBlock.ImageUrlBlock ->
+                        convertImageUrlBlockToAnthropicBlock(block)
                 }
+            }.ifEmpty {
+                listOf(AnthropicContentBlock.TextBlock(text = ""))
             }
-            is MessageContent.PlainContent ->
-            {
-                listOf(AnthropicContentBlock.TextBlock(text = content.content))
-            }
+        }
+        is MessageContent.PlainContent ->
+        {
+            listOf(AnthropicContentBlock.TextBlock(text = content.content))
+        }
+    }
+}
+
+/**
+ * Extracts text content from a [MessageContent] for Anthropic system prompts.
+ */
+internal fun extractAnthropicTextContent(content: MessageContent): String?
+{
+    return when(content)
+    {
+        is MessageContent.TextContent -> content.text
+        is MessageContent.MultimodalContent ->
+        {
+            content.blocks
+                .filterIsInstance<genericOpenAIPipe.env.ContentBlock.TextBlock>()
+                .joinToString("\n") { it.text }
+                .takeIf { it.isNotBlank() }
+        }
+        is MessageContent.PlainContent -> content.content
+    }
+}
+
+/**
+ * Parses an OpenAI-style [genericOpenAIPipe.env.ContentBlock.ImageUrlBlock] into
+ * an Anthropic [AnthropicContentBlock.ImageBlock] or [AnthropicContentBlock.DocumentBlock].
+ *
+ * Supports:
+ * - `data:image/<subtype>;base64,<payload>` -> [AnthropicContentBlock.ImageBlock] (base64 source)
+ * - `data:application/pdf;base64,<payload>` -> [AnthropicContentBlock.DocumentBlock] (base64 source)
+ * - `http://` / `https://` URLs -> URL-backed [AnthropicContentBlock.ImageBlock] or [AnthropicContentBlock.DocumentBlock]
+ *
+ * Throws [IllegalArgumentException] on blank, malformed, or unsupported URIs and MIME types.
+ */
+internal fun convertImageUrlBlockToAnthropicBlock(
+    block: genericOpenAIPipe.env.ContentBlock.ImageUrlBlock
+): AnthropicContentBlock
+{
+    val trimmed = block.url.trim()
+    if(trimmed.isEmpty())
+    {
+        throw IllegalArgumentException("Anthropic image/document source URL must not be blank.")
+    }
+
+    if(trimmed.startsWith("data:", ignoreCase = true))
+    {
+        val commaIdx = trimmed.indexOf(',')
+        if(commaIdx < 0)
+        {
+            throw IllegalArgumentException(
+                "Malformed data URI for Anthropic multimodal block: missing comma separator."
+            )
+        }
+
+        val meta = trimmed.substring(5, commaIdx)
+        val rawPayload = trimmed.substring(commaIdx + 1)
+        val tokens = meta.split(';').map { it.trim() }
+        val mediaType = tokens.firstOrNull()?.lowercase().orEmpty()
+        val isBase64 = tokens.drop(1).any { it.equals("base64", ignoreCase = true) }
+
+        if(mediaType.isBlank())
+        {
+            throw IllegalArgumentException(
+                "Malformed data URI for Anthropic multimodal block: missing media type."
+            )
+        }
+
+        if(!isBase64)
+        {
+            throw IllegalArgumentException(
+                "Unsupported data URI encoding for Anthropic multimodal block '$mediaType': ';base64' is required."
+            )
+        }
+
+        val payload = rawPayload.filterNot { it.isWhitespace() }
+        if(payload.isEmpty())
+        {
+            throw IllegalArgumentException(
+                "Malformed data URI for Anthropic multimodal block '$mediaType': base64 payload is empty."
+            )
+        }
+
+        return when
+        {
+            mediaType.startsWith("image/") -> AnthropicContentBlock.ImageBlock(
+                source = ImageSource(
+                    type = "base64",
+                    mediaType = mediaType,
+                    data = payload
+                )
+            )
+            mediaType == "application/pdf" -> AnthropicContentBlock.DocumentBlock(
+                source = DocumentSource(
+                    type = "base64",
+                    mediaType = mediaType,
+                    data = payload
+                )
+            )
+            else -> throw IllegalArgumentException(
+                "Unsupported Anthropic data URI media type '$mediaType'. Supported media types are 'image/*' and 'application/pdf'."
+            )
         }
     }
 
-    private fun extractTextContent(content: MessageContent): String?
+    if(trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true))
     {
-        return when(content)
+        val schemeEnd = trimmed.indexOf("://") + 3
+        val remainder = trimmed.substring(schemeEnd)
+        val hostPart = remainder.substringBefore('/').substringBefore('?').substringBefore('#')
+        if(hostPart.isBlank())
         {
-            is MessageContent.TextContent -> content.text
-            is MessageContent.MultimodalContent ->
+            throw IllegalArgumentException("Malformed HTTP(S) URL for Anthropic multimodal block: missing host.")
+        }
+
+        val explicitMime = block.mimeType?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        if(explicitMime != null)
+        {
+            return when
             {
-                content.blocks
-                    .filterIsInstance<genericOpenAIPipe.env.ContentBlock.TextBlock>()
-                    .joinToString("\n") { it.text }
-                    .takeIf { it.isNotBlank() }
+                explicitMime == "application/pdf" -> AnthropicContentBlock.DocumentBlock(
+                    source = DocumentSource(type = "url", url = trimmed)
+                )
+                explicitMime.startsWith("image/") -> AnthropicContentBlock.ImageBlock(
+                    source = ImageSource(type = "url", url = trimmed)
+                )
+                else -> throw IllegalArgumentException(
+                    "Unsupported Anthropic URL media type '$explicitMime'. Supported media types are 'image/*' and 'application/pdf'."
+                )
             }
-            is MessageContent.PlainContent -> content.content
+        }
+
+        val pathOnly = trimmed.substringBefore('?').substringBefore('#')
+        return if(pathOnly.endsWith(".pdf", ignoreCase = true))
+        {
+            AnthropicContentBlock.DocumentBlock(
+                source = DocumentSource(type = "url", url = trimmed)
+            )
+        }
+
+        else
+        {
+            AnthropicContentBlock.ImageBlock(
+                source = ImageSource(type = "url", url = trimmed)
+            )
         }
     }
+
+    throw IllegalArgumentException(
+        "Unsupported Anthropic multimodal source URI scheme. Expected 'data:<mime>;base64,...', 'http://', or 'https://'."
+    )
 }
 
 /**

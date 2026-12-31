@@ -353,6 +353,100 @@ class NativeFunctionBindingTest
         }
     }
 
+    fun describeSymbolFixture(symbolName: String): String = "DESC:$symbolName"
+
+    fun describeSymbolWithFilterFixture(symbolName: String, symbolFilter: String = ""): String =
+        "DESC:$symbolName:$symbolFilter"
+
+    @Test
+    fun testFuzzyParameterRepairAndSuffixToggleInPcpHandler()
+    {
+        runBlocking {
+            FunctionRegistry.clear()
+            try
+            {
+                FunctionRegistry.registerFunction("describeSymbol", ::describeSymbolFixture)
+                FunctionRegistry.registerFunction("describeSymbolFiltered", ::describeSymbolWithFilterFixture)
+
+                val handler = PcpFunctionHandler()
+
+                // 1. Live case: symbol -> symbolName succeeds via unique prefix fuzzy match.
+                val prefixResp = handler.handleFunctionRequest(
+                    PcPRequest(
+                        tPipeContextOptions = TPipeContextOptions().apply { functionName = "describeSymbol" },
+                        callParams = mapOf("symbol" to "PumpStation")
+                    )
+                )
+                assertTrue(prefixResp.success, "Expected fuzzy prefix match to succeed, got: ${prefixResp.error}")
+                assertEquals("DESC:PumpStation", prefixResp.result)
+
+                // 2. Case/separator match: symbol_name -> symbolName succeeds.
+                val caseResp = handler.handleFunctionRequest(
+                    PcPRequest(
+                        tPipeContextOptions = TPipeContextOptions().apply { functionName = "describeSymbol" },
+                        callParams = mapOf("symbol_name" to "Manifold")
+                    )
+                )
+                assertTrue(caseResp.success, "Expected case/separator match to succeed, got: ${caseResp.error}")
+                assertEquals("DESC:Manifold", caseResp.result)
+
+                // 3. Suffix match blocked when allowFuzzySuffixParamMatch = false (default).
+                val suffixOffResult = handler.execute(
+                    PcPRequest(
+                        tPipeContextOptions = TPipeContextOptions().apply { functionName = "describeSymbol" },
+                        callParams = mapOf("name" to "PumpStation")
+                    ),
+                    nativeReturnContext("describeSymbol")
+                )
+                assertTrue(!suffixOffResult.success)
+                assertTrue(
+                    suffixOffResult.error?.contains("Missing required parameter: symbolName") == true &&
+                        suffixOffResult.error?.contains("unexpected parameter: name") == true &&
+                        suffixOffResult.error?.contains("did you mean symbolName?") == true,
+                    "Unexpected error message: ${suffixOffResult.error}"
+                )
+
+                // 4. Suffix match succeeds when allowFuzzySuffixParamMatch = true.
+                val suffixOnContext = nativeReturnContext("describeSymbol").apply {
+                    allowFuzzySuffixParamMatch = true
+                }
+                val suffixOnResult = handler.execute(
+                    PcPRequest(
+                        tPipeContextOptions = TPipeContextOptions().apply { functionName = "describeSymbol" },
+                        callParams = mapOf("name" to "PumpStation")
+                    ),
+                    suffixOnContext
+                )
+                assertTrue(suffixOnResult.success, "Expected suffix match to succeed when opted in: ${suffixOnResult.error}")
+                assertEquals("DESC:PumpStation", suffixOnResult.output)
+
+                // 5. Ambiguous required + optional params ALWAYS fail closed and include suggestions.
+                val ambigResp = handler.handleFunctionRequest(
+                    PcPRequest(
+                        tPipeContextOptions = TPipeContextOptions().apply { functionName = "describeSymbolFiltered" },
+                        callParams = mapOf("symbol" to "PumpStation")
+                    ),
+                    allowSuffixMatch = true
+                )
+                assertTrue(!ambigResp.success, "Ambiguous match between required and optional param must fail closed")
+                assertTrue(
+                    ambigResp.error?.contains("Missing required parameter: symbolName") == true &&
+                        ambigResp.error?.contains("unexpected parameter: symbol") == true,
+                    "Expected diagnostic ambiguity error, got: ${ambigResp.error}"
+                )
+            }
+            finally
+            {
+                handlerCleanup()
+            }
+        }
+    }
+
+    private fun handlerCleanup()
+    {
+        FunctionRegistry.clear()
+    }
+
     private fun nativeReturnRequest(functionName: String): PcPRequest
     {
         return PcPRequest(

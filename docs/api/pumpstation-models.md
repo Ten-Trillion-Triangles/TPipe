@@ -717,7 +717,7 @@ The full event taxonomy is documented below. Each event has a corresponding `Tra
 | Event | Data | Phase | Description |
 |-------|------|-------|-------------|
 | `HealthCheckStarted` | (no extra fields) | `HealthCheck` | Emitted at the start of `runHealthCheckPhase`. |
-| `HealthCheckCompleted` | `status: HealthStatus`, `warnings: Int`, `terminateHarness: Boolean` | `HealthCheck` | Emitted at the end of `runHealthCheckPhase`. |
+| `HealthCheckCompleted` | `status: HealthStatus`, `warnings: Int`, `terminateHarness: Boolean`, `warningMessages: List<String>`, `suggestions: List<String>`, `inputTokens: Int?`, `outputTokens: Int?`, `totalTokens: Int?` | `HealthCheck` | Emitted at the end of `runHealthCheckPhase`. |
 
 ### Foreground and Background Events
 
@@ -998,6 +998,8 @@ enum class PumpStationGatewaySetting
 {
     ForegroundTurnInterval,
     BackgroundTurnInterval,
+    LorebookTurnInterval,
+    SummaryTurnInterval,
     MaxConcurrentForegroundAgents,
     MaxConcurrentBackgroundAgents,
     CompactionThreshold,

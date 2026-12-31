@@ -186,6 +186,14 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
     private val _availabilityPredicates = mutableMapOf<String, SuperPathAvailabilityPredicate>()
 
     /**
+     * Normalized lowercase alias -> normalized lowercase canonical contained-path name.
+     * Consulted by [findByName] as a fallback after exact contained-path matching so `describe`,
+     * `invoke`, and visibility controls accept alternate names without duplicating entries in
+     * [resolveProtocolSchema] or `op=list`.
+     */
+    private val _pathAliases = mutableMapOf<String, String>()
+
+    /**
      * Normalized lowercase names of visible contained paths at the last proactive notice check.
      */
     private var lastNotifiedVisibleNames: Set<String>? = null
@@ -281,6 +289,73 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         return this
     }
 
+    /**
+     * Registers an alternate lookup [alias] for a contained path named [targetPathName].
+     * Aliases are resolved case-insensitively by `describe`, `invoke`, and visibility controls,
+     * but are omitted from [resolveProtocolSchema] (`One of: ...`) and `op=list`.
+     * Blank inputs, self-aliases, and aliases that match an existing canonical contained path
+     * are ignored so an alias never shadows a canonical path.
+     *
+     * @param alias Alternate name that should resolve to [targetPathName].
+     * @param targetPathName Canonical [PathObject.pathName] of the target contained path.
+     * @return This [SuperPath] for chaining.
+     */
+    fun registerAlias(alias: String, targetPathName: String): SuperPath
+    {
+        val aliasKey = normalizeKey(alias)
+        val targetKey = normalizeKey(targetPathName)
+        if (aliasKey.isEmpty() || targetKey.isEmpty() || aliasKey == targetKey)
+        {
+            return this
+        }
+
+        if (_containedPaths.any { normalizeKey(it.pathName) == aliasKey })
+        {
+            return this
+        }
+
+        _pathAliases[aliasKey] = targetKey
+        return this
+    }
+
+    /**
+     * Registers a collection of lookup [aliases] for a contained path named [targetPathName].
+     *
+     * @param targetPathName Canonical [PathObject.pathName] of the target contained path.
+     * @param aliases Alternate names that should resolve to [targetPathName].
+     * @return This [SuperPath] for chaining.
+     */
+    fun registerAliases(targetPathName: String, aliases: Collection<String>): SuperPath
+    {
+        for (alias in aliases)
+        {
+            registerAlias(alias, targetPathName)
+        }
+
+        return this
+    }
+
+    /**
+     * Returns all normalized lowercase aliases currently registered for [targetPathName].
+     *
+     * @param targetPathName Canonical [PathObject.pathName] (or alias) to inspect.
+     * @return Immutable set of normalized aliases targeting the resolved canonical path.
+     */
+    fun getAliasesFor(targetPathName: String): Set<String>
+    {
+        val canonicalName = findByName(targetPathName)?.pathName ?: targetPathName
+        val targetKey = normalizeKey(canonicalName)
+        if (targetKey.isEmpty())
+        {
+            return emptySet()
+        }
+
+        return _pathAliases.entries
+            .filter { it.value == targetKey }
+            .map { it.key }
+            .toSet()
+    }
+
     //================================================= Visibility Controls ===============================================================
 
     /**
@@ -354,7 +429,9 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
      */
     fun setVisiblePaths(names: Collection<String>, hiddenReason: String? = null): SuperPath
     {
-        val wanted = names.map { normalizeKey(it) }.toSet()
+        val wanted = names.map { name ->
+            normalizeKey(findByName(name)?.pathName ?: name)
+        }.toSet()
         for (p in _containedPaths)
         {
             if (normalizeKey(p.pathName) in wanted)
@@ -379,7 +456,8 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         predicate: SuperPathAvailabilityPredicate?
     ): SuperPath
     {
-        val key = normalizeKey(name)
+        val canonicalName = findByName(name)?.pathName ?: name
+        val key = normalizeKey(canonicalName)
         if (predicate == null)
         {
             _availabilityPredicates.remove(key)
@@ -390,7 +468,7 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         }
         if (reasonWhenHidden != null)
         {
-            setPathHiddenReason(name, reasonWhenHidden)
+            setPathHiddenReason(canonicalName, reasonWhenHidden)
         }
         return this
     }
@@ -401,7 +479,7 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
      */
     fun setPathHiddenReason(name: String, reason: String?): SuperPath
     {
-        val key = normalizeKey(name)
+        val key = normalizeKey(findByName(name)?.pathName ?: name)
         if (reason.isNullOrBlank())
         {
             _defaultHiddenReasons.remove(key)
@@ -672,9 +750,23 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
             return invokeInner(customTarget, content.text, station, history, summary)
         }
 
-        // 2. Envelope op.
+        // 2. Envelope op (with synonym normalization and safe args recovery).
         val envelope = extractJson<JsonObject>(content.text)
-        val op = stringOf(envelope?.get(SUPER_OP))?.trim()?.lowercase()
+        val rawOp = stringOf(envelope?.get(SUPER_OP))?.trim()?.lowercase()
+        val op = when(rawOp)
+        {
+            OP_LIST, "ls", "show" -> OP_LIST
+            OP_DESCRIBE, "schema", "help" -> OP_DESCRIBE
+            OP_INVOKE, "call", "run", "exec", "execute" -> OP_INVOKE
+            else -> rawOp
+        }
+
+        val targetName = stringOf(
+            envelope?.get(SUPER_PATH_NAME)
+                ?: envelope?.get("tool")
+                ?: envelope?.get("name")
+                ?: envelope?.get("target")
+        )
 
         when (op)
         {
@@ -686,42 +778,40 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
 
             OP_DESCRIBE ->
             {
-                val rawName = stringOf(envelope?.get(SUPER_PATH_NAME))
-                val target = findByName(rawName)
+                val target = findByName(targetName)
                 if (target != null)
                 {
                     val decision = evaluateVisibility(target, station, externalContext)
                     if (!decision.visible)
                     {
                         emitRouted(station, RES_DENIED, target, success = false)
-                        return deniedOrStealthReply(target, rawName, decision.reason, currentVisiblePaths())
+                        return deniedOrStealthReply(target, targetName, decision.reason, currentVisiblePaths())
                     }
                     emitRouted(station, OP_DESCRIBE, target, success = true)
                     return describeReply(target)
                 }
                 // Unknown target — teach the LLM via history.
                 emitRouted(station, RES_UNKNOWN, null, success = false)
-                return unknownTargetReply(rawName, currentVisiblePaths())
+                return unknownTargetReply(targetName, currentVisiblePaths())
             }
 
             OP_INVOKE ->
             {
-                val rawName = stringOf(envelope?.get(SUPER_PATH_NAME))
-                val target = findByName(rawName)
+                val target = findByName(targetName)
                 if (target != null)
                 {
                     val decision = evaluateVisibility(target, station, externalContext)
                     if (!decision.visible)
                     {
                         emitRouted(station, RES_DENIED, target, success = false)
-                        return deniedOrStealthReply(target, rawName, decision.reason, currentVisiblePaths())
+                        return deniedOrStealthReply(target, targetName, decision.reason, currentVisiblePaths())
                     }
-                    val args = envelope?.get(SUPER_ARGS)?.toString() ?: "{}"
+                    val args = extractInvokeArgs(envelope)
                     emitRouted(station, OP_INVOKE, target, success = true)
                     return invokeInner(target, args, station, history, summary)
                 }
                 emitRouted(station, RES_UNKNOWN, null, success = false)
-                return unknownTargetReply(rawName, currentVisiblePaths())
+                return unknownTargetReply(targetName, currentVisiblePaths())
             }
 
             // 3. No valid op → schema sniffing.
@@ -960,11 +1050,97 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         summary: String
     ): MultimodalContent
     {
-        val inputContent = MultimodalContent(text = input)
+        val (effectiveInput, repairRules) = if(station.failurePolicy.normalizePathInputParameters)
+        {
+            normalizeJsonInputForSchema(
+                input,
+                target.pathSchema,
+                allowSuffixMatch = station.failurePolicy.allowFuzzySuffixParamMatch
+            )
+        }
+
+        else
+        {
+            input to emptyList()
+        }
+
+        if(repairRules.isNotEmpty())
+        {
+            station.emitEventInternal(
+                DispatchAutoRepaired(
+                    runId = station.taskState.runId,
+                    turnIndex = station.taskState.turnIndex,
+                    rulesApplied = repairRules,
+                    multiPath = station.pathExecutionShape == PathExecutionShape.MultiPath
+                )
+            )
+        }
+
+        val inputContent = MultimodalContent(text = effectiveInput)
         val result = target.execute(inputContent, station, history, summary)
         result.metadata["routedVia"] = "$pathName/${target.pathName}"
         result.metadata["superPathOp"] = OP_INVOKE
+        if(repairRules.isNotEmpty())
+        {
+            result.metadata["paramRepairsApplied"] = repairRules
+        }
+
         return result
+    }
+
+    /**
+     * Extracts target arguments from a `SuperPath` `op="invoke"` envelope:
+     * 1. Looks up `args` (or synonyms `arguments`, `input`, `inputData`, `params`).
+     * 2. Unwraps stringified JSON object arguments into a proper JSON object string.
+     * 3. When no explicit args object is present (or it is empty), folds remaining
+     *    non-envelope sibling keys so flattened `op="invoke"` calls never silently drop args.
+     */
+    private fun extractInvokeArgs(envelope: JsonObject?): String
+    {
+        if(envelope == null)
+        {
+            return "{}"
+        }
+
+        val argsElement = envelope[SUPER_ARGS]
+            ?: envelope["arguments"]
+            ?: envelope["input"]
+            ?: envelope["inputData"]
+            ?: envelope["params"]
+
+        if(argsElement is JsonObject && argsElement.isNotEmpty())
+        {
+            return argsElement.toString()
+        }
+
+        if(argsElement is JsonPrimitive && argsElement.isString)
+        {
+            val parsedObj = tryParseJsonObjectString(argsElement.content)
+            if(parsedObj != null)
+            {
+                return parsedObj.toString()
+            }
+        }
+
+        val envelopeKeys = setOf(
+            SUPER_OP,
+            SUPER_PATH_NAME,
+            "tool",
+            "name",
+            "target",
+            SUPER_ARGS,
+            "arguments",
+            "input",
+            "inputData",
+            "params"
+        )
+        val flattenedExtras = envelope.filterKeys { key -> key !in envelopeKeys }
+        if(flattenedExtras.isNotEmpty())
+        {
+            return JsonObject(flattenedExtras).toString()
+        }
+
+        return "{}"
     }
 
     /**
@@ -986,15 +1162,33 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
     }
 
     /**
-     * Case-insensitive lookup of a contained path by name.
+     * Case-insensitive lookup of a contained path by canonical name or registered alias.
      *
-     * @param name The (possibly null or blank) name to look up.
+     * @param name The (possibly null or blank) name or alias to look up.
      * @return The matching contained [PathObject], or null if none matches.
      */
     private fun findByName(name: String?): PathObject?
     {
         if (name.isNullOrBlank()) return null
-        return _containedPaths.firstOrNull { it.pathName.equals(name.trim(), ignoreCase = true) }
+        val trimmed = name.trim()
+        val exact = _containedPaths.firstOrNull { it.pathName.equals(trimmed, ignoreCase = true) }
+        if (exact != null)
+        {
+            return exact
+        }
+
+        val canonicalKey = _pathAliases[normalizeKey(trimmed)]
+        if(canonicalKey != null)
+        {
+            return _containedPaths.firstOrNull { normalizeKey(it.pathName) == canonicalKey }
+        }
+
+        val normalizedQuery = normalizePathIdentifier(trimmed)
+        val sepMatches = _containedPaths.filter {
+            normalizePathIdentifier(it.pathName) == normalizedQuery ||
+                getAliasesFor(it.pathName).any { alias -> normalizePathIdentifier(alias) == normalizedQuery }
+        }
+        return if(sepMatches.size == 1) sepMatches[0] else null
     }
 
     /**

@@ -1,6 +1,8 @@
 package com.TTT.Pipeline
 
 import com.TTT.Debug.PipeTracer
+import com.TTT.Debug.TraceConfig
+import com.TTT.Debug.TraceDetailLevel
 import com.TTT.Pipe.MultimodalContent
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
@@ -18,9 +20,11 @@ import kotlin.test.assertTrue
  */
 class PumpStationEventMetadataTest
 {
+    private val verboseConfig = TraceConfig(enabled = true, detailLevel = TraceDetailLevel.VERBOSE)
+
     @Test
     fun harnessStartedMetadataCarriesOriginalInputPreview() = runBlocking {
-        val station = PumpStation().enableTracing()
+        val station = PumpStation().enableTracing(verboseConfig)
         station.taskState.runId = "harness-preview-test"
         station.setEventObserver { /* funnel still fires */ }
         val original = MultimodalContent(text = "long-running original input that operators care about")
@@ -42,7 +46,7 @@ class PumpStationEventMetadataTest
 
     @Test
     fun harnessStartedMetadataClipsLongOriginalInputPreview() = runBlocking {
-        val station = PumpStation().enableTracing()
+        val station = PumpStation().enableTracing(verboseConfig)
         station.taskState.runId = "harness-clip-test"
         station.setEventObserver { /* funnel still fires */ }
         val longInput = "x".repeat(9000)
@@ -66,7 +70,7 @@ class PumpStationEventMetadataTest
 
     @Test
     fun judgeStartedMetadataCarriesJudgeRunMode() = runBlocking {
-        val station = PumpStation().setJudgeRunMode(PumpStationJudgeRunMode.Always).enableTracing()
+        val station = PumpStation().setJudgeRunMode(PumpStationJudgeRunMode.Always).enableTracing(verboseConfig)
         station.taskState.runId = "judge-mode-test"
         station.setEventObserver { /* funnel still fires */ }
         station.tracePumpStationEvent(JudgeStarted(runId = "judge-mode-test", turnIndex = 7))
@@ -101,8 +105,30 @@ class PumpStationEventMetadataTest
     }
 
     @Test
+    fun dispatchRepairStartedMetadataCarriesAttemptAndShape() = runBlocking {
+        val station = PumpStation().enableTracing(verboseConfig)
+        station.taskState.runId = "dispatch-repair-meta-test"
+        station.setEventObserver { /* funnel still fires */ }
+        station.tracePumpStationEvent(
+            DispatchRepairStarted(
+                runId = "dispatch-repair-meta-test",
+                turnIndex = 5,
+                attempt = 1,
+                maxAttempts = 1,
+                multiPath = true
+            )
+        )
+        val list = PipeTracer.getAllTraces()["dispatch-repair-meta-test"] ?: emptyList()
+        val repairTrace = list.firstOrNull { it.eventType.name == "PUMP_STATION_DISPATCH_REPAIR_STARTED" }
+        assertNotNull(repairTrace, "DispatchRepairStarted must reach the trace layer.")
+        assertEquals(1, repairTrace.metadata["attempt"])
+        assertEquals(1, repairTrace.metadata["maxAttempts"])
+        assertEquals(true, repairTrace.metadata["multiPath"])
+    }
+
+    @Test
     fun pathSafetyCompletedMetadataEmitsApprovedAsInt() = runBlocking {
-        val station = PumpStation().enableTracing()
+        val station = PumpStation().enableTracing(verboseConfig)
         station.taskState.runId = "path-safety-int-test"
         station.setEventObserver { /* funnel still fires */ }
         val approved = PathSafetyCompleted(

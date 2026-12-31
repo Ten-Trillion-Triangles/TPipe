@@ -21,6 +21,7 @@ class PumpStationTurnSummaryDemarcationTest
     fun turnSummaryIsWrappedInDemarcationMarkers()
     {
         val station = PumpStation()
+            .setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
         station.taskState.originalInput = MultimodalContent(text = "user question")
         station.turnSummary = "summary of the prior turn"
 
@@ -44,6 +45,7 @@ class PumpStationTurnSummaryDemarcationTest
     fun emptyTurnSummarySkipsDemarcationBlock()
     {
         val station = PumpStation()
+            .setHistoryTransport(com.TTT.Enums.PumpStationHistoryTransport.TextOnly)
         station.taskState.originalInput = MultimodalContent(text = "user question")
         station.turnSummary = ""
 

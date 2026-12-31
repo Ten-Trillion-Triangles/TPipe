@@ -45,11 +45,17 @@ object EventPriorityMapper
             TraceEventType.SPLITTER_FAILURE,
             // PumpStation CRITICAL events
             //
-            // Failure and trip signals are the events a developer needs to see at MINIMAL detail level.
+            // Failure, anomaly, and trip signals are the events a developer needs to see at MINIMAL detail level.
             TraceEventType.PUMP_STATION_FAILED,
             TraceEventType.PUMP_STATION_PATH_FAILED,
+            TraceEventType.PUMP_STATION_PATH_BATCH_FAILED,
             TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED,
-            TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED -> TraceEventPriority.CRITICAL
+            TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED,
+            TraceEventType.PUMP_STATION_COMPACTION_INFLATED,
+            TraceEventType.PUMP_STATION_COMPACTION_ROLLED_BACK,
+            TraceEventType.PUMP_STATION_COMPACTION_HANDED_OFF,
+            TraceEventType.PUMP_STATION_INTERRUPT_OVERFLOW_DROPPED,
+            TraceEventType.PUMP_STATION_HARNESS_WARNING -> TraceEventPriority.CRITICAL
             
             // Existing STANDARD events
             TraceEventType.PIPE_START,
@@ -106,8 +112,8 @@ object EventPriorityMapper
             TraceEventType.SPLITTER_PIPELINE_COMPLETION,
             // PumpStation STANDARD events
             //
-            // Lifecycle markers and per-turn completion events are visible at NORMAL so the state ribbon
-            // and turn cards always render even with concise logging.
+            // Lifecycle markers, state transitions, and per-turn completion events are visible at NORMAL so the
+            // state ribbon and turn cards always render even with concise logging.
             TraceEventType.PUMP_STATION_STARTED,
             TraceEventType.PUMP_STATION_COMPLETED,
             TraceEventType.PUMP_STATION_SUSPENDED,
@@ -122,8 +128,14 @@ object EventPriorityMapper
             TraceEventType.PUMP_STATION_PATH_STARTED,
             TraceEventType.PUMP_STATION_PATH_COMPLETED,
             TraceEventType.PUMP_STATION_PATH_HIDDEN,
+            TraceEventType.PUMP_STATION_PATH_BATCH_COMPLETED,
             TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED,
-            TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED -> TraceEventPriority.STANDARD
+            TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED,
+            TraceEventType.PUMP_STATION_SAFE_PRUNE_APPLIED,
+            TraceEventType.PUMP_STATION_STEERING_INJECTED,
+            TraceEventType.PUMP_STATION_INTERRUPT_FIRED,
+            TraceEventType.PUMP_STATION_WAIT_COMPLETED,
+            TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED -> TraceEventPriority.STANDARD
             
             // Existing DETAILED events
             //
@@ -173,26 +185,34 @@ object EventPriorityMapper
             TraceEventType.SPLITTER_COMPLETION_CALLBACK,
             // PumpStation DETAILED events
             //
-            // Phase-start markers and async/background agent completions are behind VERBOSE — they make the
-            // turn cards precise without flooding MINIMAL/NORMAL views.
+            // Phase-start markers, repair/safety/gateway evaluations, and async/background agent completions are
+            // behind VERBOSE — they make the turn cards precise without flooding MINIMAL/NORMAL views.
             TraceEventType.PUMP_STATION_HEALTH_CHECK_STARTED,
             TraceEventType.PUMP_STATION_JUDGE_STARTED,
             TraceEventType.PUMP_STATION_DISPATCH_STARTED,
+            TraceEventType.PUMP_STATION_DISPATCH_REPAIR_STARTED,
+            TraceEventType.PUMP_STATION_DISPATCH_AUTO_REPAIRED,
             TraceEventType.PUMP_STATION_JUDGE_SKIPPED,
             TraceEventType.PUMP_STATION_PATH_SAFETY_STARTED,
             TraceEventType.PUMP_STATION_PATH_SAFETY_COMPLETED,
             TraceEventType.PUMP_STATION_PATH_VALIDATION_COMPLETED,
+            TraceEventType.PUMP_STATION_PATH_BATCH_STARTED,
             TraceEventType.PUMP_STATION_INTERVENTION_STARTED,
             TraceEventType.PUMP_STATION_INTERVENTION_COMPLETED,
             TraceEventType.PUMP_STATION_FOREGROUND_AGENT_COMPLETED,
             TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED,
             TraceEventType.PUMP_STATION_NESTED_P2P_COMPLETED,
+            TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED,
             TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED,
             TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED,
             TraceEventType.PUMP_STATION_COMPACTION_STARTED,
             TraceEventType.PUMP_STATION_COMPACTION_COMPLETED,
             TraceEventType.PUMP_STATION_GOAL_VALIDATION_STARTED,
-            TraceEventType.PUMP_STATION_STASH_CREATED -> TraceEventPriority.DETAILED
+            TraceEventType.PUMP_STATION_STASH_CREATED,
+            TraceEventType.PUMP_STATION_WAIT_STARTED,
+            TraceEventType.PUMP_STATION_SUPERPATH_ROUTED,
+            TraceEventType.PUMP_STATION_FORCE_APPLIED,
+            TraceEventType.PUMP_STATION_GATEWAY_EVALUATED -> TraceEventPriority.DETAILED
             
             // Existing INTERNAL events
             //
@@ -208,7 +228,13 @@ object EventPriorityMapper
             // New Splitter INTERNAL events
             TraceEventType.SPLITTER_PARALLEL_START,
             TraceEventType.SPLITTER_PARALLEL_AWAIT,
-            TraceEventType.SPLITTER_RESULT_COLLECTION -> TraceEventPriority.INTERNAL
+            TraceEventType.SPLITTER_RESULT_COLLECTION,
+            // PumpStation INTERNAL events
+            //
+            // Dry-run and skipped-subsystem bookkeeping events surface only at DEBUG detail level.
+            TraceEventType.PUMP_STATION_SAFE_PRUNE_DRY_RUN_COMPLETED,
+            TraceEventType.PUMP_STATION_FORCE_SKIPPED,
+            TraceEventType.PUMP_STATION_GATEWAY_SKIPPED -> TraceEventPriority.INTERNAL
             
             // Default case for any unmapped events
             else -> TraceEventPriority.STANDARD

@@ -791,4 +791,111 @@ class PumpStationSuperPathTest
         val event = events.filterIsInstance<SuperPathVisibilityChanged>().single()
         assertEquals(listOf("writeFile"), event.newlyHidden)
     }
+
+    @Test
+    fun registeredAliasesResolveDescribeInvokeAndVisibilityWithoutPollutingSchemaOrList()
+    {
+        val station = buildTestStation().apply { setDispatchAgent(Pipeline()) }
+        val writeCount = IntArray(1)
+        val configuredStation = pumpStation("super-alias-test") {
+            judgeAgent = Pipeline()
+            dispatchAgent = Pipeline()
+            superPath("skillTools") {
+                description = "Skill tools"
+                omitPathNamesFromSchema = false
+                path("skill.load") {
+                    description = "Load a skill"
+                    schema = """{"type":"object","required":["name"],"properties":{"name":{"type":"string"}}}"""
+                    aliases("pcp.tool.apex_skill_tool_load_1_0_0_abcdef", "apex.skill.load", "skill_load")
+                    setExecutionFunction { content, _, _, _ ->
+                        MultimodalContent(text = "LOADED:${content.text}")
+                    }
+                }
+                path("skill.write") {
+                    description = "Write a skill"
+                    aliases("pcp.tool.apex_skill_tool_write_1_0_0_123456", "apex.skill.write")
+                    setExecutionFunction { content, _, _, _ ->
+                        writeCount[0]++
+                        MultimodalContent(text = "WROTE:${content.text}")
+                    }
+                }
+            }
+        }
+
+        val sp = configuredStation.getSuperPath("skillTools")!!
+        val schema = sp.resolveProtocolSchema()
+        assertTrue(schema.contains("One of: skill.load | skill.write"), "Expected clean canonical names in schema: $schema")
+        assertFalse(schema.contains("pcp.tool."), "Aliases must not appear in protocol schema: $schema")
+        assertFalse(schema.contains("apex.skill."), "Aliases must not appear in protocol schema: $schema")
+
+        // Attempting to register an alias that shadows an existing canonical path is ignored
+        sp.registerAlias("skill.write", "skill.load")
+
+        runBlocking {
+            val listRes = sp.execute(MultimodalContent(text = """{"op":"list"}"""), configuredStation, null, "")
+            assertTrue(listRes.text.contains("skill.load") && listRes.text.contains("skill.write"))
+            assertFalse(listRes.text.contains("pcp.tool."), "Aliases must not appear in op=list: ${listRes.text}")
+
+            val descByAlias = sp.execute(
+                MultimodalContent(text = """{"op":"describe","pathName":"apex.skill.load"}"""),
+                configuredStation,
+                null,
+                ""
+            )
+            assertTrue(descByAlias.text.contains("skill.load"), "describe via alias must resolve canonical path: ${descByAlias.text}")
+
+            val invByHashedAlias = sp.execute(
+                MultimodalContent(
+                    text = """{"op":"invoke","pathName":"pcp.tool.apex_skill_tool_load_1_0_0_abcdef","args":{"name":"tpipe"}}"""
+                ),
+                configuredStation,
+                null,
+                ""
+            )
+            assertEquals("""LOADED:{"name":"tpipe"}""", invByHashedAlias.text)
+
+            // Non-shadowing guarantee: canonical "skill.write" still routes to skill.write
+            val invWrite = sp.execute(
+                MultimodalContent(text = """{"op":"invoke","pathName":"skill.write","args":{"name":"x"}}"""),
+                configuredStation,
+                null,
+                ""
+            )
+            assertEquals(1, writeCount[0])
+            assertTrue(invWrite.text.startsWith("WROTE:"))
+
+            // Visibility controls accept aliases (hidePath via hashed alias hides canonical skill.write too)
+            assertTrue(sp.hidePath("pcp.tool.apex_skill_tool_write_1_0_0_123456", reason = "Plan mode"))
+            assertFalse(sp.isPathVisible("skill.write", configuredStation))
+            assertFalse(sp.isPathVisible("apex.skill.write", configuredStation))
+
+            val deniedViaAlias = sp.execute(
+                MultimodalContent(text = """{"op":"invoke","pathName":"apex.skill.write","args":{"name":"x"}}"""),
+                configuredStation,
+                null,
+                ""
+            )
+            assertEquals(1, writeCount[0], "Hidden path must be denied when invoked via alias")
+            assertTrue(deniedViaAlias.text.contains("Plan mode"), "Expected denial reason, got: ${deniedViaAlias.text}")
+
+            assertTrue(sp.showPath("apex.skill.write"))
+            assertTrue(sp.isPathVisible("skill.write", configuredStation))
+
+            // setVisiblePaths also resolves aliases
+            sp.setVisiblePaths(listOf("skill_load"), hiddenReason = "Only load allowed")
+            assertTrue(sp.isPathVisible("skill.load", configuredStation))
+            assertFalse(sp.isPathVisible("skill.write", configuredStation))
+            sp.showPath("skill.write")
+
+            // Strict envelope parsing remains unchanged: omitted op still falls through to sniff
+            val omittedOp = sp.execute(
+                MultimodalContent(text = """{"pathName":"skill.load","args":{"name":"tpipe"}}"""),
+                configuredStation,
+                null,
+                ""
+            )
+            assertTrue(omittedOp.text.contains("Available paths in 'skillTools'"), "Omitted op must still fall through to sniff/list: ${omittedOp.text}")
+        }
+        assertNotNull(station)
+    }
 }

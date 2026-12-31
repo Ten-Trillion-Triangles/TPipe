@@ -45,6 +45,18 @@ sealed class OpenRouterResponsesInputPart
     ) : OpenRouterResponsesInputPart()
 
     /**
+     * Assistant-authored text part of a message (`type = "output_text"`).
+     *
+     * @property text The text content.
+     * @property type The part discriminator (always emitted on the wire).
+     */
+    @Serializable(with = OpenRouterResponsesInputPart.OutputTextPartSerializer::class)
+    data class OutputTextPart(
+        val text: String,
+        val type: String = "output_text"
+    ) : OpenRouterResponsesInputPart()
+
+    /**
      * Image part of a message (`type = "input_image"`).
      *
      * `imageUrl` intentionally serializes camelCase to match the OpenRouter
@@ -76,6 +88,7 @@ sealed class OpenRouterResponsesInputPart
             when(value)
             {
                 is InputTextPart -> encoder.encodeSerializableValue(InputTextPartSerializer(), value)
+                is OutputTextPart -> encoder.encodeSerializableValue(OutputTextPartSerializer(), value)
                 is InputImagePart -> encoder.encodeSerializableValue(InputImagePartSerializer(), value)
             }
         }
@@ -88,6 +101,7 @@ sealed class OpenRouterResponsesInputPart
             return when(type)
             {
                 "input_text" -> jsonDecoder.json.decodeFromJsonElement(InputTextPartSerializer(), obj)
+                "output_text" -> jsonDecoder.json.decodeFromJsonElement(OutputTextPartSerializer(), obj)
                 "input_image" -> jsonDecoder.json.decodeFromJsonElement(InputImagePartSerializer(), obj)
                 else -> jsonDecoder.json.decodeFromJsonElement(InputTextPartSerializer(), obj)
             }
@@ -113,6 +127,28 @@ sealed class OpenRouterResponsesInputPart
         {
             val obj = (decoder as JsonDecoder).decodeJsonElement().jsonObject
             return InputTextPart(text = obj["text"]?.jsonPrimitive?.contentOrNull ?: "")
+        }
+    }
+
+    /** Manual serializer: always writes `type = "output_text"` + `text`. */
+    class OutputTextPartSerializer : KSerializer<OutputTextPart>
+    {
+        override val descriptor: SerialDescriptor =
+            buildSerialDescriptor("com.TTT.env.OpenRouterResponsesInputPart.OutputTextPart", PolymorphicKind.OPEN)
+
+        override fun serialize(encoder: Encoder, value: OutputTextPart)
+        {
+            (encoder as JsonEncoder).encodeJsonElement(buildJsonObject
+            {
+                put("type", JsonPrimitive(value.type))
+                put("text", JsonPrimitive(value.text))
+            })
+        }
+
+        override fun deserialize(decoder: Decoder): OutputTextPart
+        {
+            val obj = (decoder as JsonDecoder).decodeJsonElement().jsonObject
+            return OutputTextPart(text = obj["text"]?.jsonPrimitive?.contentOrNull ?: "")
         }
     }
 

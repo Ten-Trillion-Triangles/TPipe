@@ -285,6 +285,24 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var healthAgentConcurrencyMode: PumpStationConcurrencyMode? = null
 
     /**
+     * Optional generic trigger predicate for [healthAgent]. Returning a non-null
+     * trigger reason wakes the health agent; null leaves it dormant unless another
+     * built-in trigger fires.
+     */
+    var healthTriggerFunction: (suspend (PumpStation) -> String?)? = null
+
+    /**
+     * Optional hook invoked before serializing [HealthContext] for [healthAgent].
+     */
+    var preHealthContextFunction: (suspend (HealthContext, PumpStation) -> HealthContext)? = null
+
+    /**
+     * Optional hook invoked after parsing [HealthReport] and before emitting
+     * [HealthCheckCompleted] or acting on `terminateHarness`.
+     */
+    var postHealthCheckFunction: (suspend (HealthReport, PumpStation) -> HealthReport)? = null
+
+    /**
      * Harness agent slots. The DSL `harnessAgent { }` and `harnessAgentBuilder { }`
      * blocks append to this list. Captured here, applied to the station in [build].
      */
@@ -420,6 +438,18 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      * Allows customizing frequency of background agents.
      */
     var backgroundTurnInterval: Int = 5
+
+    /**
+     * Optional turn interval for [lorebookAgent]. When null, falls back to
+     * [backgroundTurnInterval]. Values `<= 0` disable periodic runs.
+     */
+    var lorebookTurnInterval: Int? = null
+
+    /**
+     * Optional turn interval for [summaryAgent]. When null, falls back to
+     * [backgroundTurnInterval]. Values `<= 0` disable periodic runs.
+     */
+    var summaryTurnInterval: Int? = null
 
     /**
      * Default memory management mode. Defaults to Compaction.
@@ -566,7 +596,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var maxRawTurnHistorySize: Int? = null
 
     /** History representation supplied to PumpStation agents. */
-    var historyTransport: PumpStationHistoryTransport = PumpStationHistoryTransport.TextOnly
+    var historyTransport: PumpStationHistoryTransport = PumpStationHistoryTransport.ContextOnly
 
     /** History source supplied to the goal-validation agent. */
     var goalHistorySource: PumpStationGoalHistorySource = PumpStationGoalHistorySource.Curated
@@ -579,6 +609,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
 
     /** Whether exact latest-output duplicates in turn history are suppressed. */
     var deduplicateLatestContentAgainstHistory: Boolean = true
+
+    /** Whether MultiPath dispatches and drained async results carry explicit call/result attribution. */
+    var recordMultiPathCallAttribution: Boolean = false
+
+    /** Whether streaming callbacks propagate into internal control and background agents. */
+    var streamInternalControlAgents: Boolean = true
 
     /**
      * Threshold (0.0-1.0) of context window utilization that triggers
@@ -630,6 +666,20 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         get() = failurePolicy.includeRejectedDispatchOutputInRepairPrompt
         set(value) { failurePolicy.includeRejectedDispatchOutputInRepairPrompt = value }
 
+    /** Whether path input parameters are normalized against `pathSchema` before execution. */
+    var normalizePathInputParameters: Boolean
+        get() = failurePolicy.normalizePathInputParameters
+        set(value) { failurePolicy.normalizePathInputParameters = value }
+
+    /**
+     * Whether unambiguous fuzzy parameter matching also allows trailing whole-token
+     * (suffix) matches (e.g., `name` -> `symbolName`). Defaults to `false` (prefix-only
+     * whole-token and tight Levenshtein matching).
+     */
+    var allowFuzzySuffixParamMatch: Boolean
+        get() = failurePolicy.allowFuzzySuffixParamMatch
+        set(value) { failurePolicy.allowFuzzySuffixParamMatch = value }
+
     /**
      * Failure recovery policy for common failure modes.
      */
@@ -657,6 +707,14 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      * will keep retrying a non-existent path until the turn budget exhausts.
      */
     var maxConsecutiveUnknownPaths: Int? = null
+
+    /**
+     * Loop guard: maximum consecutive turns where dispatch fails before halting
+     * with [PumpStationExitReason.Error] and
+     * [PumpStationError.DispatchJsonRepairFailed]. Null (the default)
+     * preserves existing unbounded behavior.
+     */
+    var maxConsecutiveDispatchFailures: Int? = null
 
     /**
      * Policy for how the harness responds when [maxTotalPathCallsPerPath] is exceeded.
@@ -1296,6 +1354,9 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         healthAgentTurnInterval = source.healthAgentTurnInterval
         healthAgentErrorRatioThreshold = source.healthAgentErrorRatioThreshold
         healthAgentConcurrencyMode = source.healthAgentConcurrencyMode
+        healthTriggerFunction = source.healthTriggerFunction
+        preHealthContextFunction = source.preHealthContextFunction
+        postHealthCheckFunction = source.postHealthCheckFunction
         harnessAgentSlots.addAll(source.harnessAgentSlots)
         personality = source.personality
         systemTask = source.systemTask
@@ -1307,6 +1368,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         maxConcurrentForegroundAgents = source.maxConcurrentForegroundAgents
         foregroundTurnInterval = source.foregroundTurnInterval
         backgroundTurnInterval = source.backgroundTurnInterval
+        lorebookTurnInterval = source.lorebookTurnInterval
+        summaryTurnInterval = source.summaryTurnInterval
         memoryManagementMode = source.memoryManagementMode
         compactionThreshold = source.compactionThreshold
         compactionStrategy = source.compactionStrategy
@@ -1320,6 +1383,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         latestContentInjectionEnabled = source.latestContentInjectionEnabled
         latestContentPosition = source.latestContentPosition
         deduplicateLatestContentAgainstHistory = source.deduplicateLatestContentAgainstHistory
+        recordMultiPathCallAttribution = source.recordMultiPathCallAttribution
+        streamInternalControlAgents = source.streamInternalControlAgents
         pathExecutionShape = source.pathExecutionShape
         blowoutThreshold = source.blowoutThreshold
         memoryUpdateTimeoutMs = source.memoryUpdateTimeoutMs
@@ -1331,6 +1396,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         maxConsecutiveSamePath = source.maxConsecutiveSamePath
         maxTotalPathCallsPerPath = source.maxTotalPathCallsPerPath
         maxConsecutiveUnknownPaths = source.maxConsecutiveUnknownPaths
+        maxConsecutiveDispatchFailures = source.maxConsecutiveDispatchFailures
         pathLimitExceededPolicy = source.pathLimitExceededPolicy
         pathLimitExceededFunction = source.pathLimitExceededFunction
         judgeJsonContractEnabled = source.judgeJsonContractEnabled
@@ -1456,6 +1522,9 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setHealthAgentTurnInterval(healthAgentTurnInterval)
             .setHealthAgentErrorRatioThreshold(healthAgentErrorRatioThreshold)
             .setHealthAgentConcurrencyMode(healthAgentConcurrencyMode)
+            .setHealthTriggerFunction(healthTriggerFunction)
+            .setPreHealthContextFunction(preHealthContextFunction)
+            .setPostHealthCheckFunction(postHealthCheckFunction)
             .setLorebookAgent(lorebookAgent)
             .setSummaryAgent(summaryAgent)
             .setGoalAgent(goalAgent)
@@ -1537,6 +1606,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setAsyncJobsScopedToStation(asyncJobsScopedToStation)
             .setForegroundTurnInterval(foregroundTurnInterval)
             .setBackgroundTurnInterval(backgroundTurnInterval)
+            .setLorebookTurnInterval(lorebookTurnInterval)
+            .setSummaryTurnInterval(summaryTurnInterval)
             .setMemoryManagementMode(memoryManagementMode)
             .setCompactionThreshold(compactionThreshold)
             .setCompactionStrategy(compactionStrategy)
@@ -1548,6 +1619,8 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setLatestContentInjectionEnabled(latestContentInjectionEnabled)
             .setLatestContentPosition(latestContentPosition)
             .setDeduplicateLatestContentAgainstHistory(deduplicateLatestContentAgainstHistory)
+            .setRecordMultiPathCallAttribution(recordMultiPathCallAttribution)
+            .setStreamInternalControlAgents(streamInternalControlAgents)
             .setBlowoutThreshold(blowoutThreshold)
             .setMemoryUpdateTimeoutMs(memoryUpdateTimeoutMs)
             .setMaxBlowoutRecoveries(maxBlowoutRecoveries)
@@ -1580,6 +1653,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setMaxConsecutiveSamePath(maxConsecutiveSamePath)
             .setMaxTotalPathCallsPerPath(maxTotalPathCallsPerPath)
             .setMaxConsecutiveUnknownPaths(maxConsecutiveUnknownPaths)
+            .setMaxConsecutiveDispatchFailures(maxConsecutiveDispatchFailures)
             .setPathLimitExceededFunction(pathLimitExceededFunction)
 
         // pathLimitExceededPolicy is a public var on PumpStation
@@ -1723,6 +1797,16 @@ class MemoryBlock(private val builder: PumpStationBuilder<*>)
     var strategy: PumpStationCompactionStrategy
         get() = builder.compactionStrategy
         set(value) { builder.compactionStrategy = value }
+
+    /** Optional turn interval override for [PumpStationBuilder.lorebookAgent]. */
+    var lorebookTurnInterval: Int?
+        get() = builder.lorebookTurnInterval
+        set(value) { builder.lorebookTurnInterval = value }
+
+    /** Optional turn interval override for [PumpStationBuilder.summaryAgent]. */
+    var summaryTurnInterval: Int?
+        get() = builder.summaryTurnInterval
+        set(value) { builder.summaryTurnInterval = value }
 
     /**
      * Configure the optional SafePrune phase. Off by default; call inside the block
@@ -2337,6 +2421,11 @@ class SuperPathBlock(private val pathName: String, private val builder: PumpStat
         val cpb = ContainedPathBlock(containedName)
         cpb.block()
         superPath.addPath(cpb.pathObject)
+        if (cpb.aliases.isNotEmpty())
+        {
+            superPath.registerAliases(containedName, cpb.aliases)
+        }
+
         if (!cpb.hiddenReason.isNullOrBlank())
         {
             superPath.setPathHiddenReason(containedName, cpb.hiddenReason)
@@ -2443,6 +2532,51 @@ class ContainedPathBlock(private val pathName: String)
     var hiddenReason: String? = null
 
     internal var availabilityPredicate: SuperPathAvailabilityPredicate? = null
+
+    private val _aliases = linkedSetOf<String>()
+
+    internal val aliases: Set<String>
+        get() = _aliases
+
+    /**
+     * Registers an alternate lookup [name] that resolves to this contained path for
+     * `describe`, `invoke`, and visibility controls without appearing in `One of: ...` or `op=list`.
+     *
+     * @param name Alias string to register.
+     */
+    fun alias(name: String)
+    {
+        if (name.isNotBlank())
+        {
+            _aliases.add(name.trim())
+        }
+    }
+
+    /**
+     * Registers alternate lookup [names] for this contained path.
+     *
+     * @param names Alias strings to register.
+     */
+    fun aliases(vararg names: String)
+    {
+        for (name in names)
+        {
+            alias(name)
+        }
+    }
+
+    /**
+     * Registers a collection of alternate lookup [names] for this contained path.
+     *
+     * @param names Alias strings to register.
+     */
+    fun aliases(names: Collection<String>)
+    {
+        for (name in names)
+        {
+            alias(name)
+        }
+    }
 
     /**
      * Registers a non-sticky dynamic availability predicate for this contained path.
@@ -2656,6 +2790,12 @@ class GatewayBlock
     var todoTaskNumber: Int? = null
 
     /**
+     * When true, advertises `gatewayRequest` and this gateway's name in the dispatch LLM's
+     * JSON schema. Defaults to false (programmatic-only via `PumpStation.signalGateway`).
+     */
+    var llmRequestable: Boolean = false
+
+    /**
      * Build the runtime configuration for this gateway.
      *
      * @param name The gateway name.
@@ -2670,7 +2810,8 @@ class GatewayBlock
         userPromptPlacement = userPromptPlacement,
         historySource = historySource,
         todoPageKey = todoPageKey,
-        todoTaskNumber = todoTaskNumber
+        todoTaskNumber = todoTaskNumber,
+        llmRequestable = llmRequestable
     )
 }
 
@@ -3383,4 +3524,12 @@ class PromptConfigurationBlock(private val builder: PumpStationBuilder<*>)
     var deduplicateLatestContentAgainstHistory: Boolean
         get() = builder.deduplicateLatestContentAgainstHistory
         set(value) { builder.deduplicateLatestContentAgainstHistory = value }
+
+    /**
+     * Whether MultiPath dispatches record compact `PathRequestList` JSON assistant entries
+     * and drained async path results record attributed `[Path Result: ...]` harness entries.
+     */
+    var recordMultiPathCallAttribution: Boolean
+        get() = builder.recordMultiPathCallAttribution
+        set(value) { builder.recordMultiPathCallAttribution = value }
 }

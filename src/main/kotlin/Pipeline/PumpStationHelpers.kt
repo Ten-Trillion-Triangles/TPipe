@@ -1,8 +1,14 @@
 package com.TTT.Pipeline
 
 import com.TTT.Context.ContextWindow
+import com.TTT.Context.ConverseData
 import com.TTT.Context.ConverseHistory
+import com.TTT.Context.ConverseRole
+import com.TTT.Context.LoreBook
+import com.TTT.Debug.EventPriorityMapper
 import com.TTT.Debug.PipeTracer
+import com.TTT.Debug.TraceConfig
+import com.TTT.Debug.TraceDetailLevel
 import com.TTT.Debug.TraceEvent
 import com.TTT.Debug.TraceEventType
 import com.TTT.Debug.TracePhase
@@ -13,11 +19,15 @@ import com.TTT.PipeContextProtocol.PcPRequest
 import com.TTT.Util.extractAllJsonObjects
 import com.TTT.Util.extractJson
 import com.TTT.Util.isDefault
+import com.TTT.Util.levenshteinDistance
 import com.TTT.Util.serializeConverseHistory
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -66,14 +76,193 @@ private fun contentPreview(content: MultimodalContent?): Pair<String, Int>
     return combined to (text.length + reasoning.length)
 }
 
+/**
+ * Mirror [Pipe] / [Manifold] / [Junction] content capture semantics:
+ * content payloads and text previews are captured only at [TraceDetailLevel.VERBOSE] and
+ * [TraceDetailLevel.DEBUG] when [TraceConfig.includeContext] is true.
+ */
+internal fun shouldIncludePumpStationContent(config: TraceConfig): Boolean = when (config.detailLevel)
+{
+    TraceDetailLevel.MINIMAL,
+    TraceDetailLevel.NORMAL -> false
+    TraceDetailLevel.VERBOSE,
+    TraceDetailLevel.DEBUG -> config.includeContext
+}
+
+/**
+ * Mirror [Pipe] / [Manifold] / [Junction] context-snapshot capture semantics:
+ * [TraceEvent.contextSnapshot] is captured at [TraceDetailLevel.NORMAL] and above when
+ * [TraceConfig.includeContext] is true.
+ */
+internal fun shouldIncludePumpStationContext(config: TraceConfig): Boolean = when (config.detailLevel)
+{
+    TraceDetailLevel.MINIMAL -> false
+    TraceDetailLevel.NORMAL,
+    TraceDetailLevel.VERBOSE,
+    TraceDetailLevel.DEBUG -> config.includeContext
+}
+
+private fun copyLoreBookForTrace(source: LoreBook): LoreBook
+{
+    return LoreBook(cinit = source.cinit).apply {
+        key = source.key
+        value = source.value
+        weight = source.weight
+        linkedKeys = source.linkedKeys.toMutableList()
+        aliasKeys = source.aliasKeys.toMutableList()
+        requiredKeys = source.requiredKeys.toMutableList()
+    }
+}
+
+private fun copyLeafMultimodalContentForTrace(source: MultimodalContent): MultimodalContent
+{
+    return MultimodalContent(
+        text = source.text,
+        binaryContent = source.binaryContent.toMutableList(),
+        terminatePipeline = source.terminatePipeline,
+        modelReasoning = source.modelReasoning
+    ).apply {
+        passPipeline = source.passPipeline
+        interuptPipeline = source.interuptPipeline
+    }
+}
+
+/**
+ * Build an immutable, acyclic snapshot of this station's active [ContextWindow] plus active
+ * [turnHistory] (stored in `snapshot.converseHistory`, mirroring how [PumpStation] assembles
+ * agent context). Retries briefly on [ConcurrentModificationException] so concurrent background
+ * lorebook or agent updates can never abort trace emission.
+ */
+private fun PumpStation.buildContextSnapshotForTrace(): ContextWindow?
+{
+    repeat(3) {
+        try
+        {
+            val snapshot = ContextWindow(isInitialized = contextWindow.isInitialized)
+            snapshot.version = contextWindow.version
+            val lorePairs = contextWindow.loreBookKeys.entries.map { it.key to it.value }
+            for ((k, v) in lorePairs)
+            {
+                snapshot.loreBookKeys[k] = copyLoreBookForTrace(v)
+            }
+            snapshot.contextElements.addAll(contextWindow.contextElements.toList())
+            val sourceHistory = if (turnHistory.history.isNotEmpty())
+                turnHistory.history.toList()
+            else
+                contextWindow.converseHistory.history.toList()
+            for (entry in sourceHistory)
+            {
+                snapshot.converseHistory.history.add(
+                    ConverseData(
+                        role = entry.role,
+                        content = copyLeafMultimodalContentForTrace(entry.content),
+                        uuid = entry.uuid
+                    )
+                )
+            }
+            return snapshot
+        }
+        catch (_: RuntimeException)
+        {
+            // Retry on concurrent unsynchronized collection mutations (CME, IOOBE, NSEE, NPE)
+            // from background coroutines so tracing never aborts the harness loop.
+        }
+    }
+    return null
+}
+
+private fun appendContentPreviewMetadata(baseMetadata: MutableMap<String, Any>, content: MultimodalContent?)
+{
+    val (preview, len) = contentPreview(content)
+    if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
+    if (len > 0) baseMetadata["contentLength"] = len
+    if (content?.modelReasoning?.isNotEmpty() == true)
+    {
+        baseMetadata["modelReasoning"] = content.modelReasoning
+        baseMetadata["modelReasoningLen"] = content.modelReasoning.length
+    }
+    if (content?.binaryContent?.isNotEmpty() == true)
+    {
+        baseMetadata["binaryCount"] = content.binaryContent.size
+    }
+}
+
+private fun resolvePumpStationEventType(event: PumpStationEvent): TraceEventType = when (event)
+{
+    is HarnessStarted -> TraceEventType.PUMP_STATION_STARTED
+    is PreInitCompleted -> TraceEventType.PUMP_STATION_STARTED
+    is HarnessWarning -> TraceEventType.PUMP_STATION_HARNESS_WARNING
+    is HarnessCompleted -> TraceEventType.PUMP_STATION_COMPLETED
+    is HarnessFailed -> TraceEventType.PUMP_STATION_FAILED
+    is HarnessSuspended -> TraceEventType.PUMP_STATION_SUSPENDED
+    is HarnessResumed -> TraceEventType.PUMP_STATION_RESUMED
+    is WaitStarted -> TraceEventType.PUMP_STATION_WAIT_STARTED
+    is WaitCompleted -> TraceEventType.PUMP_STATION_WAIT_COMPLETED
+    is SuperPathRouted -> TraceEventType.PUMP_STATION_SUPERPATH_ROUTED
+    is SuperPathVisibilityChanged -> TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED
+    is InterruptOverflowDropped -> TraceEventType.PUMP_STATION_INTERRUPT_OVERFLOW_DROPPED
+    is HealthCheckStarted -> TraceEventType.PUMP_STATION_HEALTH_CHECK_STARTED
+    is HealthCheckCompleted -> TraceEventType.PUMP_STATION_HEALTH_CHECK_COMPLETED
+    is JudgeStarted -> TraceEventType.PUMP_STATION_JUDGE_STARTED
+    is JudgeSkipped -> TraceEventType.PUMP_STATION_JUDGE_SKIPPED
+    is JudgeCompleted -> TraceEventType.PUMP_STATION_JUDGE_COMPLETED
+    is DispatchStarted -> TraceEventType.PUMP_STATION_DISPATCH_STARTED
+    is DispatchRepairStarted -> TraceEventType.PUMP_STATION_DISPATCH_REPAIR_STARTED
+    is DispatchAutoRepaired -> TraceEventType.PUMP_STATION_DISPATCH_AUTO_REPAIRED
+    is DispatchCompleted -> TraceEventType.PUMP_STATION_DISPATCH_COMPLETED
+    is PathSelected -> TraceEventType.PUMP_STATION_PATH_SELECTED
+    is PathSafetyStarted -> TraceEventType.PUMP_STATION_PATH_SAFETY_STARTED
+    is PathSafetyCompleted -> TraceEventType.PUMP_STATION_PATH_SAFETY_COMPLETED
+    is PathStarted -> TraceEventType.PUMP_STATION_PATH_STARTED
+    is PathCompleted -> TraceEventType.PUMP_STATION_PATH_COMPLETED
+    is PathFailed -> TraceEventType.PUMP_STATION_PATH_FAILED
+    is PathHidden -> TraceEventType.PUMP_STATION_PATH_HIDDEN
+    is PathBatchStarted -> TraceEventType.PUMP_STATION_PATH_BATCH_STARTED
+    is PathBatchCompleted -> TraceEventType.PUMP_STATION_PATH_BATCH_COMPLETED
+    is PathBatchFailed -> TraceEventType.PUMP_STATION_PATH_BATCH_FAILED
+    is PathValidationCompleted -> TraceEventType.PUMP_STATION_PATH_VALIDATION_COMPLETED
+    is InterventionStarted -> TraceEventType.PUMP_STATION_INTERVENTION_STARTED
+    is InterventionCompleted -> TraceEventType.PUMP_STATION_INTERVENTION_COMPLETED
+    is ForegroundAgentCompleted -> TraceEventType.PUMP_STATION_FOREGROUND_AGENT_COMPLETED
+    is MemoryUpdateStarted -> TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED
+    is MemoryUpdateCompleted -> TraceEventType.PUMP_STATION_MEMORY_UPDATE_COMPLETED
+    is MemoryWriteEvaluated -> TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED
+    is StashCreated -> TraceEventType.PUMP_STATION_STASH_CREATED
+    is CompactionStarted -> TraceEventType.PUMP_STATION_COMPACTION_STARTED
+    is CompactionCompleted -> TraceEventType.PUMP_STATION_COMPACTION_COMPLETED
+    is CompactionAttemptCompleted -> TraceEventType.PUMP_STATION_COMPACTION_COMPLETED
+    is CompactionInflated -> TraceEventType.PUMP_STATION_COMPACTION_INFLATED
+    is CompactionRolledBack -> TraceEventType.PUMP_STATION_COMPACTION_ROLLED_BACK
+    is CompactionHandedOffToTruncation -> TraceEventType.PUMP_STATION_COMPACTION_HANDED_OFF
+    is SafePruneApplied -> TraceEventType.PUMP_STATION_SAFE_PRUNE_APPLIED
+    is SafePruneDryRunCompleted -> TraceEventType.PUMP_STATION_SAFE_PRUNE_DRY_RUN_COMPLETED
+    is GoalValidationStarted -> TraceEventType.PUMP_STATION_GOAL_VALIDATION_STARTED
+    is GoalValidationCompleted -> TraceEventType.PUMP_STATION_GOAL_VALIDATION_COMPLETED
+    is PostGoalCompleted -> TraceEventType.PUMP_STATION_POST_GOAL_COMPLETED
+    is ReservePathRevealed -> TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED
+    is LoopGuardTripped -> TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED
+    is ContextBlowoutDetected -> TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED
+    is BackgroundAgentQueued -> TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED
+    is ForceApplied -> TraceEventType.PUMP_STATION_FORCE_APPLIED
+    is ForceSkipped -> TraceEventType.PUMP_STATION_FORCE_SKIPPED
+    is GatewayEvaluated -> TraceEventType.PUMP_STATION_GATEWAY_EVALUATED
+    is GatewayStageAdvanced -> TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED
+    is GatewaySkipped -> TraceEventType.PUMP_STATION_GATEWAY_SKIPPED
+    is AsyncTurnAppended -> TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED
+    is NestedP2PCompleted -> TraceEventType.PUMP_STATION_NESTED_P2P_COMPLETED
+    is SteeringInjected -> TraceEventType.PUMP_STATION_STEERING_INJECTED
+    is InterruptFired -> TraceEventType.PUMP_STATION_INTERRUPT_FIRED
+}
+
 //=========================================Trace Funnel============================================================
 
 /**
  * Mirror a [PumpStationEvent] into the global [PipeTracer] when tracing is enabled. The funnel
- * performs the [PumpStationEvent] → [TraceEvent] conversion (mapping each sealed subtype to its
- * PUMP_STATION_* event type and extracting relevant fields into metadata) and is the single entry
- * point for trace emission. The visualizer reads its `turnIndex` from the trace event metadata,
- * so each event carries a consistent `turnIndex` regardless of where it was emitted.
+ * enforces [TraceConfig.detailLevel] via [EventPriorityMapper.shouldTrace] before converting the
+ * event, then applies [TraceConfig.includeContext] and [TraceConfig.includeMetadata] during
+ * [PumpStationEvent] → [TraceEvent] conversion. The visualizer reads its `turnIndex` from the
+ * trace event metadata, so each event carries a consistent structural header (`turnIndex`,
+ * `phase`, `runId`) regardless of where it was emitted.
  *
  * This helper is called by PumpStation's single event publication funnel after
  * in-process observers have been notified, so tracing and runtime observers see
@@ -83,8 +272,11 @@ internal fun PumpStation.tracePumpStationEvent(event: PumpStationEvent)
 {
     if(!tracingEnabledInternal) return
     val traceId = taskState.runId.takeIf { it.isNotBlank() } ?: return
+    val config = traceConfigInternal
+    val eventType = resolvePumpStationEventType(event)
+    if(!EventPriorityMapper.shouldTrace(eventType, config.detailLevel)) return
 
-    val traceEvent = convertPumpStationEvent(event) ?: return
+    val traceEvent = convertPumpStationEvent(event, config, eventType) ?: return
     PipeTracer.addEvent(traceId, traceEvent)
 }
 
@@ -104,81 +296,88 @@ internal fun classifyPathException(e: Throwable): PumpStationError = when
 }
 
 /**
- * Convert a [PumpStationEvent] to a [TraceEvent] for visualization. Returns null for events that
- * have no trace representation (currently none, but the safety net keeps the funnel total).
+ * Convert a [PumpStationEvent] to a [TraceEvent] for visualization, honoring [config]. Returns null
+ * for events that have no trace representation (currently none, but the safety net keeps the funnel
+ * total).
  *
  * The mapping is exhaustive over the [PumpStationEvent] sealed interface. Each branch carries the
- * most useful fields in the metadata map so the visualizer can render rich detail panels without
- * having to deserialize the original sealed type.
+ * most useful fields in the metadata map when [TraceConfig.includeMetadata] is true; when false,
+ * only the three structural grouping keys (`turnIndex`, `phase`, `runId`) are retained so the
+ * turn-centric visualizer continues to group turn cards cleanly.
  */
-private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceEvent?
+private fun PumpStation.convertPumpStationEvent(
+    event: PumpStationEvent,
+    config: TraceConfig,
+    eventType: TraceEventType = resolvePumpStationEventType(event)
+): TraceEvent?
 {
     val pipeId = taskState.runId
     val pipeName = "PumpStation"
-    val baseMetadata: MutableMap<String, Any> = mutableMapOf(
+    val includeContent = shouldIncludePumpStationContent(config)
+    val includeContextSnapshot = shouldIncludePumpStationContext(config)
+    val structuralMetadata: Map<String, Any> = mapOf(
         "turnIndex" to event.turnIndex,
         "phase" to event.phase.name,
         "runId" to event.runId
     )
+    val baseMetadata: MutableMap<String, Any> = structuralMetadata.toMutableMap()
 
-    val eventType: TraceEventType
     var agentContent: MultimodalContent? = null
     when (event)
     {
         is HarnessStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_STARTED
-            /*
-             * Surface the original input preview so the trace visualizer can
-             * show what the harness was tasked with, even after the input has
-             * been compacted out of turn history. Clipped at
-             * [CONTENT_PREVIEW_MAX] with the standard ellipsis suffix.
-             */
-            val previewText = event.originalInput?.text.orEmpty()
-            val clipped = if (previewText.length > CONTENT_PREVIEW_MAX)
-                previewText.substring(0, CONTENT_PREVIEW_MAX) + ELLIPSIS
-            else
-                previewText
-            baseMetadata["originalInputPreview"] = clipped
+            if (includeContent)
+            {
+                /*
+                 * Surface the original input preview so the trace visualizer can
+                 * show what the harness was tasked with, even after the input has
+                 * been compacted out of turn history. Clipped at
+                 * [CONTENT_PREVIEW_MAX] with the standard ellipsis suffix.
+                 */
+                val previewText = event.originalInput?.text.orEmpty()
+                val clipped = if (previewText.length > CONTENT_PREVIEW_MAX)
+                    previewText.substring(0, CONTENT_PREVIEW_MAX) + ELLIPSIS
+                else
+                    previewText
+                baseMetadata["originalInputPreview"] = clipped
+            }
         }
-        is PreInitCompleted -> eventType = TraceEventType.PUMP_STATION_STARTED
+        is PreInitCompleted -> Unit
         is HarnessWarning ->
         {
-            eventType = TraceEventType.PUMP_STATION_HARNESS_WARNING
             baseMetadata["warningCode"] = event.code.name
             baseMetadata["mechanisms"] = event.mechanisms.joinToString(",") { it.name }
         }
         is HarnessCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPLETED
             baseMetadata["exitReason"] = event.exitReason.name
-            baseMetadata["finalOutput"] = event.finalOutput?.toString() ?: ""
+            if (includeContent)
+            {
+                baseMetadata["finalOutput"] = event.finalOutput?.toString() ?: ""
+            }
         }
         is HarnessFailed ->
         {
-            eventType = TraceEventType.PUMP_STATION_FAILED
             baseMetadata["error"] = event.error.name
             baseMetadata["errorMessage"] = event.errorMessage ?: ""
             baseMetadata["exitReason"] = event.exitReason.name
         }
         is HarnessSuspended ->
         {
-            eventType = TraceEventType.PUMP_STATION_SUSPENDED
             baseMetadata["pausedAt"] = event.pausedAt.map { it.name }
             baseMetadata["reason"] = event.reason ?: ""
         }
-        is HarnessResumed -> eventType = TraceEventType.PUMP_STATION_RESUMED
+        is HarnessResumed -> Unit
 
         is WaitStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_WAIT_STARTED
             baseMetadata["waitName"] = event.waitName
             baseMetadata["specLabel"] = event.specLabel
             baseMetadata["timeoutMs"] = event.timeoutMs ?: -1L
         }
         is WaitCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_WAIT_COMPLETED
             baseMetadata["waitName"] = event.waitName
             baseMetadata["specLabel"] = event.specLabel
             baseMetadata["satisfied"] = event.satisfied
@@ -187,7 +386,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is SuperPathRouted ->
         {
-            eventType = TraceEventType.PUMP_STATION_SUPERPATH_ROUTED
             baseMetadata["superPathName"] = event.superPathName
             baseMetadata["op"] = event.op
             baseMetadata["targetPathName"] = event.targetPathName ?: ""
@@ -196,7 +394,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
 
         is SuperPathVisibilityChanged ->
         {
-            eventType = TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED
             baseMetadata["superPathName"] = event.superPathName
             baseMetadata["visiblePathNames"] = event.visiblePathNames
             baseMetadata["hiddenPathNames"] = event.hiddenPathNames
@@ -206,23 +403,28 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
 
         is InterruptOverflowDropped ->
         {
-            eventType = TraceEventType.PUMP_STATION_INTERRUPT_OVERFLOW_DROPPED
             baseMetadata["boundaryPhase"] = event.boundaryPhase.name
             baseMetadata["droppedCount"] = event.droppedCount
-            baseMetadata["firstDroppedText"] = event.firstDroppedText ?: ""
+            if (includeContent)
+            {
+                baseMetadata["firstDroppedText"] = event.firstDroppedText ?: ""
+            }
         }
 
-        is HealthCheckStarted -> eventType = TraceEventType.PUMP_STATION_HEALTH_CHECK_STARTED
+        is HealthCheckStarted -> Unit
         is HealthCheckCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_HEALTH_CHECK_COMPLETED
             baseMetadata["status"] = event.status.name
             baseMetadata["warnings"] = event.warnings
             baseMetadata["terminateHarness"] = event.terminateHarness
+            if(event.warningMessages.isNotEmpty()) baseMetadata["warningMessages"] = event.warningMessages
+            if(event.suggestions.isNotEmpty()) baseMetadata["suggestions"] = event.suggestions
+            event.inputTokens?.let { baseMetadata["inputTokens"] = it }
+            event.outputTokens?.let { baseMetadata["outputTokens"] = it }
+            event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is JudgeStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_JUDGE_STARTED
             /*
              * The visualizer renders the "Always" vs "FlagTriggered" badge
              * per turn from this field.
@@ -231,33 +433,38 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is JudgeSkipped ->
         {
-            eventType = TraceEventType.PUMP_STATION_JUDGE_SKIPPED
             baseMetadata["reason"] = event.reason
             baseMetadata["judgeRunMode"] = event.judgeRunMode.name
         }
         is JudgeCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_JUDGE_COMPLETED
             baseMetadata["isComplete"] = event.isComplete
             baseMetadata["shouldTerminate"] = event.shouldTerminate
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
+            event.cacheReadInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheReadTokens"] = it }
+            event.cacheCreationInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheCreationTokens"] = it }
         }
-        is DispatchStarted -> eventType = TraceEventType.PUMP_STATION_DISPATCH_STARTED
+        is DispatchStarted -> Unit
+        is DispatchRepairStarted ->
+        {
+            baseMetadata["attempt"] = event.attempt
+            baseMetadata["maxAttempts"] = event.maxAttempts
+            baseMetadata["multiPath"] = event.multiPath
+        }
+        is DispatchAutoRepaired ->
+        {
+            baseMetadata["rulesApplied"] = event.rulesApplied.joinToString(",")
+            baseMetadata["multiPath"] = event.multiPath
+        }
         is DispatchCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_DISPATCH_COMPLETED
             baseMetadata["selectedPathName"] = event.selectedPathName ?: ""
             /*
              * Emit JSON-encoded PathRequest so the trace viewer can render
@@ -265,35 +472,29 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
              * cleanly.
              */
             baseMetadata["pathRequest"] = event.pathRequest?.let { com.TTT.Util.serialize(it) } ?: ""
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
+            event.cacheReadInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheReadTokens"] = it }
+            event.cacheCreationInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheCreationTokens"] = it }
         }
         is PathSelected ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_SELECTED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
         }
         is PathSafetyStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_SAFETY_STARTED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
         }
         is PathSafetyCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_SAFETY_COMPLETED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
             baseMetadata["approved"] = event.approved
@@ -307,32 +508,24 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is PathStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_STARTED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
         }
         is PathCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_COMPLETED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is PathFailed ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_FAILED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
             baseMetadata["error"] = event.error.name
@@ -340,87 +533,67 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is PathHidden ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_HIDDEN
             baseMetadata["pathName"] = event.pathName
             baseMetadata["reason"] = event.reason
         }
         is PathBatchStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_BATCH_STARTED
             baseMetadata["pathNames"] = event.pathNames.joinToString(",")
             baseMetadata["batchRationale"] = event.batchRationale ?: ""
         }
         is PathBatchCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_BATCH_COMPLETED
             baseMetadata["totalPaths"] = event.totalPaths
             baseMetadata["succeededPaths"] = event.succeededPaths
             baseMetadata["failedPaths"] = event.failedPaths
         }
         is PathBatchFailed ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_BATCH_FAILED
             baseMetadata["errorMessage"] = event.errorMessage
             baseMetadata["repairAttempts"] = event.repairAttempts
         }
         is PathValidationCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_VALIDATION_COMPLETED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["approved"] = event.approved
             baseMetadata["reason"] = event.reason ?: ""
         }
         is InterventionStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_INTERVENTION_STARTED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["trigger"] = event.trigger.name
         }
         is InterventionCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_INTERVENTION_COMPLETED
             baseMetadata["nudges"] = event.nudges
             baseMetadata["shouldContinue"] = event.shouldContinue
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is ForegroundAgentCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_FOREGROUND_AGENT_COMPLETED
             baseMetadata["agentName"] = event.agentName
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is MemoryUpdateStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED
             baseMetadata["memoryMode"] = event.memoryMode.name
         }
         is MemoryUpdateCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_MEMORY_UPDATE_COMPLETED
             baseMetadata["memoryMode"] = event.memoryMode.name
             baseMetadata["compactionPercent"] = event.result.compactionPercent
             baseMetadata["loreBookActive"] = event.result.loreBookActive
@@ -428,7 +601,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is MemoryWriteEvaluated ->
         {
-            eventType = TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED
             baseMetadata["kind"] = event.kind.name
             baseMetadata["approved"] = event.approved
             baseMetadata["updateCount"] = event.updateCount
@@ -438,7 +610,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is StashCreated ->
         {
-            eventType = TraceEventType.PUMP_STATION_STASH_CREATED
             baseMetadata["stashId"] = event.stashId
             baseMetadata["sourcePath"] = event.sourcePath ?: ""
             baseMetadata["reason"] = event.reason.name
@@ -446,13 +617,11 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is CompactionStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_STARTED
             baseMetadata["strategy"] = event.strategy.name
             baseMetadata["memoryMode"] = event.memoryMode.name
         }
         is CompactionCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_COMPLETED
             baseMetadata["strategy"] = event.strategy.name
             baseMetadata["memoryMode"] = event.memoryMode.name
             baseMetadata["previousHistorySize"] = event.previousHistorySize
@@ -464,7 +633,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             // v3: per-attempt event. Uses the same event type as the legacy
             // COMPACTION_COMPLETED slot for visualizer compatibility; metadata
             // includes the attempt index and outcome class name.
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_COMPLETED
             baseMetadata["attempt"] = event.attempt
             baseMetadata["strategy"] = event.strategy.name
             baseMetadata["fanout"] = event.fanout?.name ?: "None"
@@ -472,7 +640,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is CompactionInflated ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_INFLATED
             baseMetadata["inputTokens"] = event.inputTokens
             baseMetadata["outputTokens"] = event.outputTokens
             baseMetadata["attempt"] = event.attempt
@@ -480,19 +647,16 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is CompactionRolledBack ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_ROLLED_BACK
             baseMetadata["backupGeneration"] = event.backupGeneration
             baseMetadata["reason"] = event.reason
         }
         is CompactionHandedOffToTruncation ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_HANDED_OFF
             baseMetadata["contextWindowBefore"] = event.contextWindowBefore
             baseMetadata["contextWindowAfter"] = event.contextWindowAfter
         }
         is SafePruneApplied ->
         {
-            eventType = TraceEventType.PUMP_STATION_SAFE_PRUNE_APPLIED
             baseMetadata["originalCount"] = event.report.originalCount
             baseMetadata["finalCount"] = event.report.finalCount
             baseMetadata["tokensRemoved"] = event.report.tokensRemoved
@@ -500,35 +664,30 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is SafePruneDryRunCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_SAFE_PRUNE_DRY_RUN_COMPLETED
             baseMetadata["originalCount"] = event.report.originalCount
             baseMetadata["finalCount"] = event.report.finalCount
             baseMetadata["tokensRemoved"] = event.report.tokensRemoved
             baseMetadata["enabledFlags"] = event.report.enabledFlags.joinToString(",") { it.name }
         }
-        is GoalValidationStarted -> eventType = TraceEventType.PUMP_STATION_GOAL_VALIDATION_STARTED
+        is GoalValidationStarted -> Unit
         is GoalValidationCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_GOAL_VALIDATION_COMPLETED
             baseMetadata["passed"] = event.passed
             baseMetadata["reason"] = event.reason ?: ""
         }
         is PostGoalCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_POST_GOAL_COMPLETED
             baseMetadata["passed"] = event.passed
             baseMetadata["reason"] = event.reason ?: ""
             baseMetadata["transformedContent"] = event.transformedContent
         }
         is ReservePathRevealed ->
         {
-            eventType = TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["reservePathNames"] = event.reservePathNames
         }
         is LoopGuardTripped ->
         {
-            eventType = TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED
             baseMetadata["guard"] = event.guard
             baseMetadata["pathName"] = event.pathName
             baseMetadata["detail"] = event.detail
@@ -538,31 +697,26 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is ContextBlowoutDetected ->
         {
-            eventType = TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED
             baseMetadata["fillRatio"] = event.fillRatio
             baseMetadata["threshold"] = event.threshold
             baseMetadata["afterPhase"] = event.afterPhase.name
         }
         is BackgroundAgentQueued ->
         {
-            eventType = TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED
             baseMetadata["agentName"] = event.agentName
         }
         is ForceApplied ->
         {
-            eventType = TraceEventType.PUMP_STATION_FORCE_APPLIED
             baseMetadata["target"] = event.target.name
             baseMetadata["source"] = event.source
         }
         is ForceSkipped ->
         {
-            eventType = TraceEventType.PUMP_STATION_FORCE_SKIPPED
             baseMetadata["target"] = event.target.name
             baseMetadata["reason"] = event.reason
         }
         is GatewayEvaluated ->
         {
-            eventType = TraceEventType.PUMP_STATION_GATEWAY_EVALUATED
             baseMetadata["gatewayName"] = event.gatewayName
             baseMetadata["stageName"] = event.stageName ?: ""
             baseMetadata["complete"] = event.complete
@@ -572,7 +726,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is GatewayStageAdvanced ->
         {
-            eventType = TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED
             baseMetadata["fromStage"] = event.fromStage ?: ""
             baseMetadata["toStage"] = event.toStage ?: ""
             baseMetadata["applied"] = event.applied.joinToString(", ")
@@ -580,44 +733,36 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is GatewaySkipped ->
         {
-            eventType = TraceEventType.PUMP_STATION_GATEWAY_SKIPPED
             baseMetadata["gatewayName"] = event.gatewayName
             baseMetadata["reason"] = event.reason
         }
         is AsyncTurnAppended ->
         {
-            eventType = TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED
             baseMetadata["source"] = event.source
             baseMetadata["pathName"] = event.pathName ?: ""
             baseMetadata["agentName"] = event.agentName ?: ""
             baseMetadata["seq"] = event.seq
-            agentContent = event.content
-            val (preview, len) = contentPreview(event.content)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
+            if (includeContent)
+            {
+                agentContent = event.content
+                appendContentPreviewMetadata(baseMetadata, event.content)
+            }
         }
         is NestedP2PCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_NESTED_P2P_COMPLETED
             baseMetadata["pathName"] = event.pathName ?: ""
             baseMetadata["agentName"] = event.agentName
-            agentContent = event.response
-            val (preview, len) = contentPreview(event.response)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.response?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.response!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.response!!.modelReasoning.length
+                agentContent = event.response
+                appendContentPreviewMetadata(baseMetadata, event.response)
             }
-            if (event.response?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.response!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is SteeringInjected ->
         {
-            eventType = TraceEventType.PUMP_STATION_STEERING_INJECTED
             baseMetadata["boundaryPhase"] = event.boundaryPhase.name
             baseMetadata["persistent"] = event.persistent
             baseMetadata["injectionId"] = event.injectionId
@@ -627,11 +772,13 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
                 "injectionId" to event.injectionId,
                 "timestamp" to event.timestamp
             )
-            baseMetadata["contentPreview"] = event.contentPreview
+            if (includeContent)
+            {
+                baseMetadata["contentPreview"] = event.contentPreview
+            }
         }
         is InterruptFired ->
         {
-            eventType = TraceEventType.PUMP_STATION_INTERRUPT_FIRED
             baseMetadata["boundaryPhase"] = event.boundaryPhase.name
             baseMetadata["wasRewound"] = event.wasRewound
             baseMetadata["injectionId"] = event.injectionId
@@ -641,9 +788,15 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
                 "injectionId" to event.injectionId,
                 "timestamp" to event.timestamp
             )
-            baseMetadata["contentPreview"] = event.contentPreview
+            if (includeContent)
+            {
+                baseMetadata["contentPreview"] = event.contentPreview
+            }
         }
     }
+
+    val contextSnapshot = if (includeContextSnapshot) buildContextSnapshotForTrace() else null
+    val finalMetadata = if (config.includeMetadata) baseMetadata else structuralMetadata
 
     return TraceEvent(
         timestamp = event.timestamp,
@@ -651,9 +804,9 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         pipeName = pipeName,
         eventType = eventType,
         phase = mapPumpStationPhaseToTracePhase(event.phase),
-        content = agentContent,
-        contextSnapshot = null,
-        metadata = baseMetadata
+        content = if (includeContent) agentContent?.let { copyLeafMultimodalContentForTrace(it) } else null,
+        contextSnapshot = contextSnapshot,
+        metadata = finalMetadata
     )
 }
 
@@ -759,80 +912,20 @@ internal fun JudgeVerdict.withFlagCheck(content: MultimodalContent): JudgeVerdic
  * Parse the dispatch agent's text output as a PathRequest.
  * On parse failure, returns null — caller should attempt repair.
  */
-internal fun PumpStation.parseDispatchOutput(content: MultimodalContent): PathRequest?
-{
-    // Use TPipe's high-level schema-aware JSON extractor
-        // [com.TTT.Util.extractJson]<[PathRequest]>. It does the brace-range scanning +
-        // lenient parsing internally (via extractAllJsonObjects), then deserializes
-        // the first matching JSON object into the requested type. This recovers
-        // from every realistic LLM formatting quirk we observed:
-        //   - markdown code fences ```json ... ``` (verified by inspecting the
-        //     PUMP_STATION_PATH_FAILED events in the trace HTMLs)
-        //   - reasoning prose before/after the JSON object
-        //   - trailing prose after the closing brace
-        //   - multiple JSON blocks (the function picks the first one deserializeable
-        //     as PathRequest)
-        //
-        // The [com.TTT.Util.isDefault] guard rejects the failure mode where the
-        // deserializer "succeeds" but produces a default-initialized PathRequest
-        // because the LLM emitted `{}` (a JSON object that decodes cleanly but carries
-        // no actual path selection). Without this guard, downstream callers would
-        // treat a default PathRequest as a valid request.
-        //
-        // Blank pathName is handled in two layers:
-        //   1. The LLM emits NO pathName key at all (e.g., `{}`) → isDefault() catches it
-        //      here and we return null, falling into the repair-exhaustion path.
-        //   2. The LLM emits `{"pathName": ""}` (explicit empty) → isDefault() also catches
-        //      it (PathRequest defaults are blank), but we have already decided that
-        //      explicit empty pathName is a legitimate "no path" signal that the harness
-        //      must see. So we pre-check the raw text for an explicit pathName key and
-        //      return the parsed PathRequest (with blank pathName) so the dispatch phase
-        //      can emit PathFailed(pathName="(empty)") and append a hint to history.
-        val hasExplicitPathName = content.text.contains("\"pathName\"")
-        return try
-        {
-            val parsed = extractJson<PathRequest>(content.text)
-            if (parsed != null && !parsed.isDefault())
-            {
-                parsed
-            }
-            else if (parsed != null && hasExplicitPathName)
-            {
-                // Explicit empty pathName — return as-is so the dispatch phase can record
-                // the failure and surface it to the harness. The dispatch phase distinguishes
-                // blank pathName from valid pathName after parseDispatchOutput succeeds.
-                parsed
-            }
-            else
-            {
-                null
-            }
-        }
-        catch (_: Exception)
-        {
-            null
-        }
+internal fun PumpStation.parseDispatchOutput(content: MultimodalContent): PathRequest? =
+    when(val result = parseDispatchOutputDetailed(content))
+    {
+        is DispatchParseResult.Success -> result.value
+        is DispatchParseResult.Failure -> null
     }
 
-internal fun PumpStation.parseDispatchOutputMulti(content: MultimodalContent): PathRequestList?
-{
-    return try
+
+internal fun PumpStation.parseDispatchOutputMulti(content: MultimodalContent): PathRequestList? =
+    when(val result = parseDispatchOutputMultiDetailed(content))
     {
-        val parsed = extractJson<PathRequestList>(content.text)
-        if (parsed != null && !parsed.isDefault() && parsed.paths.isNotEmpty())
-        {
-            parsed
-        }
-        else
-        {
-            null
-        }
+        is DispatchParseResult.Success -> result.value
+        is DispatchParseResult.Failure -> null
     }
-    catch (_: Exception)
-    {
-        null
-    }
-}
 
 /**
  * Parse the path-safety agent's text output as a structured verdict.
@@ -887,6 +980,26 @@ internal fun parsePathSafetyVerdict(text: String): PathSafetyVerdict?
 //=========================================Path Resolution======================================================
 
 /**
+ * Result of resolving a [PathRequest] against top-level paths, separator-normalized
+ * names, and unambiguous [SuperPath] children.
+ */
+internal data class ResolvedPathDispatch(
+    val path: PathObject,
+    val effectiveRequest: PathRequest,
+    val repairRule: String? = null
+)
+
+private val PATH_SEPARATOR_REGEX = Regex("""[._\-/\s]+""")
+
+
+/**
+ * Normalizes a path name for unambiguous separator/case-insensitive matching.
+ */
+internal fun normalizePathIdentifier(name: String): String =
+    name.trim().lowercase().replace(PATH_SEPARATOR_REGEX, "_")
+
+
+/**
  * Look up a path by name, searching both normal paths and reserve paths.
  * Returns null if not found. Names are case-insensitive.
  */
@@ -894,6 +1007,177 @@ internal fun PumpStation.resolvePath(name: String): PathObject?
 {
     val lowerName = name.lowercase()
     return pathList[lowerName] ?: reservePaths[lowerName]
+}
+
+
+/**
+ * Resolves a [PathRequest] using exact lookup first, then safe unambiguous fallbacks:
+ * 1. Exact case-insensitive match on `pathList` / `reservePaths`.
+ * 2. Trimmed separator-normalized match (`fs.write` / `fs-write` -> `fs_write`) when unique.
+ * 3. Direct-to-[SuperPath] routing when exactly one contained child (or alias) matches.
+ *    Routes *through* the owning [SuperPath] so visibility, stealth, and safety gates stay enforced.
+ *
+ * Never registers contained paths on `station.pathList`.
+ *
+ * @param request Dispatch request to resolve.
+ * @return [ResolvedPathDispatch] when uniquely resolved, or null when unknown/ambiguous.
+ */
+internal fun PumpStation.resolvePathWithRepair(request: PathRequest): ResolvedPathDispatch?
+{
+    val rawName = request.pathName
+    if(rawName.isBlank())
+    {
+        return null
+    }
+
+    // 1. Exact case-insensitive lookup.
+    resolvePath(rawName)?.let { return ResolvedPathDispatch(it, request, null) }
+
+    // 2. Unique separator/whitespace-normalized top-level match.
+    val normalizedTarget = normalizePathIdentifier(rawName)
+    val allTopLevel = (pathList.values + reservePaths.values).distinct()
+    val topLevelMatches = allTopLevel.filter { normalizePathIdentifier(it.pathName) == normalizedTarget }
+    if(topLevelMatches.size == 1)
+    {
+        val matched = topLevelMatches[0]
+        return ResolvedPathDispatch(
+            path = matched,
+            effectiveRequest = request.copy(pathName = matched.pathName),
+            repairRule = "normalized_path_name"
+        )
+    }
+
+    if(topLevelMatches.size > 1)
+    {
+        return null
+    }
+
+    // 3. Unique direct-to-SuperPath routing (preserves visibility, stealth, and safety enforcement).
+    val superPathCandidates = mutableListOf<Pair<SuperPath, PathObject>>()
+    val visited = mutableSetOf<SuperPath>()
+
+    fun scanSuperPath(sp: SuperPath)
+    {
+        if(!visited.add(sp))
+        {
+            return
+        }
+
+        for(child in sp.containedPaths)
+        {
+            if(child is SuperPath)
+            {
+                scanSuperPath(child)
+            }
+
+            else if(child.pathName.equals(rawName.trim(), ignoreCase = true) ||
+                sp.getAliasesFor(child.pathName).any { it.equals(rawName.trim(), ignoreCase = true) }
+            )
+            {
+                superPathCandidates.add(sp to child)
+            }
+        }
+    }
+
+    for(p in allTopLevel)
+    {
+        if(p is SuperPath)
+        {
+            scanSuperPath(p)
+        }
+    }
+
+    if(superPathCandidates.isEmpty())
+    {
+        visited.clear()
+        fun scanNormalized(sp: SuperPath)
+        {
+            if(!visited.add(sp))
+            {
+                return
+            }
+
+            for(child in sp.containedPaths)
+            {
+                if(child is SuperPath)
+                {
+                    scanNormalized(child)
+                }
+
+                else if(normalizePathIdentifier(child.pathName) == normalizedTarget ||
+                    sp.getAliasesFor(child.pathName).any { normalizePathIdentifier(it) == normalizedTarget }
+                )
+                {
+                    superPathCandidates.add(sp to child)
+                }
+            }
+        }
+
+        for(p in allTopLevel)
+        {
+            if(p is SuperPath)
+            {
+                scanNormalized(p)
+            }
+        }
+    }
+
+    if(superPathCandidates.size == 1)
+    {
+        val (owner, child) = superPathCandidates[0]
+        val wrappedInput = kotlinx.serialization.json.buildJsonObject {
+            put("op", kotlinx.serialization.json.JsonPrimitive("invoke"))
+            put("pathName", kotlinx.serialization.json.JsonPrimitive(child.pathName))
+            put("args", request.inputData)
+        }
+        return ResolvedPathDispatch(
+            path = owner,
+            effectiveRequest = request.copy(
+                pathName = owner.pathName,
+                inputData = wrappedInput
+            ),
+            repairRule = "routed_direct_to_superpath"
+        )
+    }
+
+    return null
+}
+
+
+/**
+ * Suggests up to [maxSuggestions] visible path names closest to [unknownName]
+ * using normalized token overlap and edit distance.
+ */
+internal fun PumpStation.suggestSimilarPathNames(unknownName: String, maxSuggestions: Int = 3): List<String>
+{
+    val query = normalizePathIdentifier(unknownName)
+    if(query.isBlank())
+    {
+        return emptyList()
+    }
+
+    val candidates = LinkedHashSet<String>()
+    candidates.addAll(getVisiblePathNames())
+    for(sp in visibleSuperPaths())
+    {
+        for(child in sp.getVisiblePaths(this))
+        {
+            candidates.add(child.pathName)
+        }
+    }
+
+    val maxAllowedDistance = maxOf(2, query.length / 2)
+    return candidates
+        .map { candidate ->
+            val norm = normalizePathIdentifier(candidate)
+            val dist = levenshteinDistance(query, norm)
+            val sharesPrefix = norm.startsWith(query.take(3)) || query.startsWith(norm.take(3))
+            Triple(candidate, dist, sharesPrefix)
+        }
+        .filter { (_, dist, sharesPrefix) -> dist <= maxAllowedDistance || sharesPrefix }
+        .sortedWith(compareBy<Triple<String, Int, Boolean>> { it.second }.thenByDescending { it.third }.thenBy { it.first })
+        .take(maxSuggestions)
+        .map { it.first }
 }
 
 //=========================================Context Fill Ratio==================================================
@@ -930,6 +1214,12 @@ internal fun MultimodalContent.approximateContextSize(): Long
  */
 internal fun PumpStation.computeErrorRatio(): Double
 {
+    val windowOutcomes = snapshotRecentPathOutcomes()
+    if(windowOutcomes.isNotEmpty())
+    {
+        return windowOutcomes.count { !it }.toDouble() / windowOutcomes.size
+    }
+
     val total = pathCallCounts.values.sum()
     if (total == 0) return 0.0
     val failed = taskState.lastError?.let { 1 } ?: 0
@@ -939,13 +1229,33 @@ internal fun PumpStation.computeErrorRatio(): Double
 //=========================================Prompt Composition==================================================
 
 /**
+ * Resolves the `{entryUserPrompt}` placeholder inside default PumpStation system prompts.
+ * When [entryUserPrompt] is blank, replaces `"The original task is: {entryUserPrompt}"` with
+ * a pointer to the first user message in conversation history instead of emitting a dangling
+ * empty label or forcing callers to invent a misleading placeholder sentence.
+ */
+private fun PumpStation.applyEntryUserPromptPlaceholder(template: String): String
+{
+    if(entryUserPrompt.isNotBlank())
+    {
+        return template.replace("{entryUserPrompt}", entryUserPrompt)
+    }
+
+    return template
+        .replace(
+            "The original task is: {entryUserPrompt}",
+            "The original task is the first user message in the conversation history below."
+        )
+        .replace("{entryUserPrompt}", "")
+}
+
+/**
  * Build the system prompt for the judge agent. Composes personality, role framing,
  * systemTask, userGuidelines, and entryUserPrompt into a layered prompt.
  */
 internal fun PumpStation.buildJudgeSystemPrompt(): String
 {
-    val basePrompt = DEFAULT_JUDGE_PROMPT
-        .replace("{entryUserPrompt}", entryUserPrompt)
+    val basePrompt = applyEntryUserPromptPlaceholder(DEFAULT_JUDGE_PROMPT)
     val composition = buildString {
         if (personality.isNotBlank()) append("Personality: $personality\n")
         if (systemTask.isNotBlank()) append("System task: $systemTask\n")
@@ -964,11 +1274,10 @@ internal fun PumpStation.buildDispatchSystemPrompt(): String
         PathExecutionShape.SinglePath -> DEFAULT_DISPATCH_PROMPT
         PathExecutionShape.MultiPath -> DEFAULT_DISPATCH_PROMPT_MULTI
     }
-    return template
+    return applyEntryUserPromptPlaceholder(template)
         .replace("{personality}", personality)
         .replace("{systemTask}", systemTask)
         .replace("{userGuidelines}", userGuidelines)
-        .replace("{entryUserPrompt}", entryUserPrompt)
 }
 
 /**
@@ -976,8 +1285,23 @@ internal fun PumpStation.buildDispatchSystemPrompt(): String
  */
 internal fun PumpStation.buildGoalSystemPrompt(): String
 {
-    return DEFAULT_GOAL_PROMPT
-        .replace("{entryUserPrompt}", entryUserPrompt)
+    return applyEntryUserPromptPlaceholder(DEFAULT_GOAL_PROMPT)
+}
+
+/**
+ * Build the system prompt for the health monitor agent.
+ */
+internal fun PumpStation.buildHealthSystemPrompt(): String
+{
+    return applyEntryUserPromptPlaceholder(DEFAULT_HEALTH_PROMPT)
+}
+
+/**
+ * Build the system prompt for the lorebook curator agent.
+ */
+internal fun PumpStation.buildLorebookSystemPrompt(): String
+{
+    return applyEntryUserPromptPlaceholder(DEFAULT_LOREBOOK_PROMPT)
 }
 
 internal fun PumpStation.buildJudgeFooter(): String = DEFAULT_JUDGE_FOOTER
@@ -999,7 +1323,38 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalC
 {
     val transportedHistory = when(historyTransportInternal)
     {
-        com.TTT.Enums.PumpStationHistoryTransport.ContextOnly,
+        com.TTT.Enums.PumpStationHistoryTransport.ContextOnly ->
+        {
+            val structured = ConverseHistory()
+            val orig = taskState.originalInput
+            val origText = orig?.text.orEmpty()
+            val firstMatchesOriginal = history.history.firstOrNull()?.let {
+                it.role == com.TTT.Context.ConverseRole.user && it.content.text == origText
+            } == true
+            if(orig != null && origText.isNotBlank() && !firstMatchesOriginal)
+            {
+                structured.history.add(
+                    com.TTT.Context.ConverseData(
+                        role = com.TTT.Context.ConverseRole.user,
+                        content = orig
+                    )
+                )
+            }
+
+            if(turnSummary.isNotBlank())
+            {
+                structured.history.add(
+                    com.TTT.Context.ConverseData(
+                        role = com.TTT.Context.ConverseRole.harness,
+                        content = MultimodalContent(text = "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]")
+                    )
+                )
+            }
+
+            structured.history.addAll(history.history)
+            structured
+        }
+
         com.TTT.Enums.PumpStationHistoryTransport.TextAndContext -> history
         com.TTT.Enums.PumpStationHistoryTransport.TextOnly -> ConverseHistory()
     }
@@ -1008,8 +1363,17 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalC
         contextElements = contextWindow.contextElements.toMutableList()
         converseHistory = transportedHistory
     }
+    // Avoid appending a redundant dispatch nudge on Turn 0 when structured history contains only the
+    // initial user message; otherwise ConverseHistoryMessageBuilder inserts a synthetic "Acknowledged."
+    // assistant bridge between the user's request and "Select the next path to invoke.".
+    val omitInitialDispatchNudge =
+        taskState.phase == PumpStationPhase.Dispatch &&
+            historyTransportInternal == com.TTT.Enums.PumpStationHistoryTransport.ContextOnly &&
+            transportedHistory.history.size == 1 &&
+            transportedHistory.history[0].role == com.TTT.Context.ConverseRole.user
+    val turnText = if(omitInitialDispatchNudge) "" else buildUserMessageForTurn(history)
     val content = MultimodalContent(
-        text = buildUserMessageForTurn(history),
+        text = turnText,
         binaryContent = taskState.latestContent?.binaryContent ?: mutableListOf(),
         context = newContext,
         miniBankContext = miniBank,
@@ -1028,6 +1392,54 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalC
     return content
 }
 
+internal const val ATTRIBUTED_PATH_RESULT_PREFIX = "[Path Result: "
+
+
+/**
+ * Returns true when [latestContent] is already represented in [history], matching
+ * exact text, exact `asyncPathSeq` attribution metadata, or a formatted
+ * `[Path Result: ...]\n<body>` harness entry (for restored histories without metadata).
+ *
+ * @param history Curated station turn history.
+ * @param latestContent Current `taskState.latestContent` candidate.
+ * @return True if injecting `[LATEST PRIOR AGENT OUTPUT]` would duplicate an entry in [history].
+ */
+internal fun isLatestContentInHistory(
+    history: ConverseHistory,
+    latestContent: MultimodalContent
+): Boolean
+{
+    val latestText = latestContent.text
+    val latestSeq = latestContent.metadata["asyncPathSeq"]
+    val attributedSuffix = "\n$latestText"
+
+    return history.history.any { entry ->
+        val entryText = entry.content.text
+        if(entryText == latestText)
+        {
+            return@any true
+        }
+
+        if(entry.role != ConverseRole.harness)
+        {
+            return@any false
+        }
+
+        if(latestSeq != null &&
+            entry.content.metadata["asyncPathSeq"] == latestSeq &&
+            entryText.endsWith(attributedSuffix)
+        )
+        {
+            return@any true
+        }
+
+        entryText.startsWith(ATTRIBUTED_PATH_RESULT_PREFIX) &&
+            entryText.endsWith(attributedSuffix) &&
+            entryText.removeSuffix(attributedSuffix).endsWith("]")
+    }
+}
+
+
 /**
  * Build dispatch input with optional latest-output placement and deduplication.
  *
@@ -1036,15 +1448,17 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalC
 internal fun PumpStation.buildDispatchContent(): MultimodalContent
 {
     val baseContent = buildTurnContent()
-    val latestText = taskState.latestContent?.text.orEmpty()
+    val latestContent = taskState.latestContent
+    val latestText = latestContent?.text.orEmpty()
 
-    if(!latestContentInjectionEnabledInternal || latestText.isBlank())
+    if(!latestContentInjectionEnabledInternal || latestContent == null || latestText.isBlank())
     {
         return baseContent
     }
 
     if(deduplicateLatestContentAgainstHistoryInternal &&
-        turnHistory.history.any { it.content.text == latestText })
+        isLatestContentInHistory(turnHistory, latestContent)
+    )
     {
         return baseContent
     }
@@ -1120,8 +1534,19 @@ internal fun PumpStation.buildUserMessageForTurn(): String = buildUserMessageFor
 
 internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory): String
 {
-    val originalInputPrefix = taskState.originalInput?.text.orEmpty().let { if(it.isNotBlank()) "$it\n\n" else "" }
-    val summaryPrefix = if(turnSummary.isNotBlank()) "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n" else ""
+    val isContextOnly = historyTransportInternal == com.TTT.Enums.PumpStationHistoryTransport.ContextOnly
+    val originalInputPrefix = if(!isContextOnly)
+    {
+        taskState.originalInput?.text.orEmpty().let { if(it.isNotBlank()) "$it\n\n" else "" }
+    }
+
+    else ""
+    val summaryPrefix = if(!isContextOnly && turnSummary.isNotBlank())
+    {
+        "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n"
+    }
+
+    else ""
     val phaseQuestion = when(taskState.phase)
     {
         PumpStationPhase.Judge -> "Is the task complete? Decide based on the conversation history."
@@ -1129,22 +1554,14 @@ internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory): Stri
         PumpStationPhase.GoalValidation -> "Verify the work was done."
         else -> ""
     }
-    // Embed the conversation history into the user message text so downstream
-    // pipes (which read only content.text) actually receive it. Without this,
-    // [com.TTT.Pipe.Pipe.generateContent]'s default implementation drops
-    // [MultimodalContent.context.converseHistory] on the floor — the system
-    // prompt claims "The conversation history below shows every turn" but the
-    // turn history never reaches the LLM.
-    //
-    // The serialized form matches [com.TTT.Pipe.Pipe.serializeConverseHistory]
-    // which the rest of the codebase uses for embedded-history payloads (see
-    // Pipe.kt:2091, 5479, 5726). Empty history is skipped to keep the
-    // no-history case identical to the previous behavior.
-    val historyBlock = if(historyTransportInternal != com.TTT.Enums.PumpStationHistoryTransport.ContextOnly &&
-        history.history.isNotEmpty())
+    // Embed the conversation history into the user message text when not using
+    // ContextOnly transport so text-only callers still receive it. Empty history
+    // is skipped to keep the no-history case identical to the previous behavior.
+    val historyBlock = if(!isContextOnly && history.history.isNotEmpty())
     {
         "\n\n[CONVERSATION HISTORY]\n" + serializeConverseHistory(history) + "\n[/CONVERSATION HISTORY]"
     }
+
     else ""
     return originalInputPrefix + summaryPrefix + phaseQuestion + historyBlock
 }
@@ -1283,8 +1700,20 @@ internal fun PumpStation.buildUnknownPathMessage(details: Map<String, Any>): Str
 {
     val pathName = details["pathName"] ?: "(unknown)"
     val available = (details["availablePaths"] as? List<*>)?.joinToString(", ") ?: "(none)"
+    val suggestions = (details["suggestions"] as? List<*>)
+        ?.mapNotNull { it?.toString()?.takeIf { s -> s.isNotBlank() } }
+        .orEmpty()
+    val suggestionLine = if(suggestions.isNotEmpty())
+    {
+        "\nDid you mean: ${suggestions.joinToString(", ")}?"
+    }
+
+    else
+    {
+        ""
+    }
     return """
-[Harness Notice] You called a path that doesn't exist: "$pathName".
+[Harness Notice] You called a path that doesn't exist: "$pathName".$suggestionLine
 
 Available paths: $available
 
@@ -1316,5 +1745,52 @@ What to do instead: You can:
 1. Retry with corrected input (if the exception suggests an input error)
 2. Call a different path
 3. Return {"pathName": "", "inputData": {}} to end your turn
+""".trimIndent()
+}
+
+internal fun extractStructuredPathError(throwable: Throwable): PathStructuredError?
+{
+    var current: Throwable? = throwable
+    var depth = 0
+    while(current != null && depth < 16)
+    {
+        if(current is PathExecutionStructuredException)
+        {
+            return current.structuredError
+        }
+
+        current = current.cause
+        depth++
+    }
+
+    return null
+}
+
+internal fun formatStructuredPathError(
+    pathName: String,
+    error: PathStructuredError
+): String
+{
+    val resolvedPath = error.pathName?.takeIf { it.isNotBlank() } ?: pathName
+    val guidance = if(error.retryable)
+    {
+        "You can retry with corrected input, call a different path, or adjust your approach."
+    }
+
+    else
+    {
+        "Do not retry this exact action. Use a different approach or proceed without it."
+    }
+
+    val detailsLine = if(error.details.isNotEmpty())
+    {
+        "\nDetails: ${error.details.entries.joinToString(", ") { (k, v) -> "$k=$v" }}"
+    }
+
+    else ""
+
+    return """
+[Harness Notice] Path "$resolvedPath" failed (${error.code}): ${error.message}$detailsLine
+$guidance
 """.trimIndent()
 }

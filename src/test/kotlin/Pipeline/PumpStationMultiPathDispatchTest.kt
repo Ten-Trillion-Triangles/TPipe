@@ -276,4 +276,99 @@ class PumpStationMultiPathDispatchTest
             "MultiPath system prompt template must reference PathRequestList"
         }
     }
+
+
+    @Test
+    fun parseDispatchOutputMultiRecoversBareJsonPathArray()
+    {
+        val station = pumpStation("multi-bare-array") {
+            judgeAgent = Pipeline()
+            dispatchAgent = Pipeline()
+            pathExecutionShape = PathExecutionShape.MultiPath
+            path("fs_write") {
+                description = "write file"
+                setExecutionFunction { _, _, _, _ -> com.TTT.Pipe.MultimodalContent(text = "ok") }
+            }
+            path("tasks_update") {
+                description = "update tasks"
+                setExecutionFunction { _, _, _, _ -> com.TTT.Pipe.MultimodalContent(text = "ok") }
+            }
+        }
+        val llmOutput = com.TTT.Pipe.MultimodalContent(text = """
+            [
+              {"pathName": "tasks_update", "inputData": {"tasks": [{"id": "phase2", "status": "Completed"}]}},
+              {"pathName": "fs_write", "inputData": {"path": "src/Main.kt", "content": "fun main() {}"}}
+            ]
+        """.trimIndent())
+        val result = station.parseDispatchOutputMulti(llmOutput)
+        assertNotNull(result)
+        assertEquals(2, result.paths.size)
+        assertEquals("tasks_update", result.paths[0].pathName)
+        assertEquals("fs_write", result.paths[1].pathName)
+        assertEquals("Recovered from bare JSON path array", result.batchRationale)
+    }
+
+
+    @Test
+    fun parseDispatchOutputMultiRejectsEmptyPathsNonDispatchArraysAndDispatchedPathsSummary()
+    {
+        val station = pumpStation("multi-rejects-non-dispatch") {
+            judgeAgent = Pipeline()
+            dispatchAgent = Pipeline()
+            pathExecutionShape = PathExecutionShape.MultiPath
+            path("noop") {
+                description = "noop"
+                setExecutionFunction { _, _, _, _ -> com.TTT.Pipe.MultimodalContent(text = "ok") }
+            }
+        }
+        assertEquals(null, station.parseDispatchOutputMulti(com.TTT.Pipe.MultimodalContent(text = """{"paths":[]}""")))
+        assertEquals(null, station.parseDispatchOutputMulti(com.TTT.Pipe.MultimodalContent(text = """[{"id":"phase2","status":"completed"}]""")))
+        assertEquals(
+            null,
+            station.parseDispatchOutputMulti(
+                com.TTT.Pipe.MultimodalContent(
+                    text = "[Dispatched Paths]\n- fs_write(path=src/Main.kt, content=<1972 chars>)"
+                )
+            )
+        )
+    }
+
+
+    @Test
+    fun runDispatchPhaseMultiEmitsDispatchRepairStartedBeforeRetry() = kotlinx.coroutines.runBlocking {
+        val dispatchOutputs = mutableListOf(
+            "[Dispatched Paths]\n- noop()",
+            """{"paths":[{"pathName":"noop","inputData":{}}],"batchRationale":"valid retry"}"""
+        )
+        val observedEvents = java.util.concurrent.CopyOnWriteArrayList<PumpStationEvent>()
+        val dispatchPipe = Pipeline().apply {
+            add(object : com.TTT.Pipe.Pipe()
+            {
+                override suspend fun generateText(promptInjector: String): String =
+                    if(dispatchOutputs.isNotEmpty()) dispatchOutputs.removeAt(0) else "{}"
+
+                override fun truncateModuleContext(): com.TTT.Pipe.Pipe = this
+            })
+        }
+        val station = pumpStation("multi-repair-event") {
+            pathExecutionShape = PathExecutionShape.MultiPath
+            judgeAgent = Pipeline()
+            dispatchAgent = dispatchPipe
+            path("noop") {
+                description = "noop"
+                setExecutionFunction { _, _, _, _ -> com.TTT.Pipe.MultimodalContent(text = "ok") }
+            }
+        }
+        station.failurePolicy.repairInvalidDispatchJson = true
+        station.failurePolicy.maxDispatchRepairAttempts = 1
+        station.setEventObserver { event -> observedEvents.add(event) }
+
+        val ok = station.runDispatchPhaseMulti()
+        assertEquals(true, ok)
+        val repairEvent = observedEvents.filterIsInstance<DispatchRepairStarted>().singleOrNull()
+        assertNotNull(repairEvent, "Expected DispatchRepairStarted event before repair retry")
+        assertEquals(1, repairEvent.attempt)
+        assertEquals(1, repairEvent.maxAttempts)
+        assertEquals(true, repairEvent.multiPath)
+    }
 }

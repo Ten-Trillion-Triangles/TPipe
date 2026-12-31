@@ -46,9 +46,16 @@ class OpenRouterResponsesRequestSerializer
             else system.joinToString("\n\n") { it.content }
 
         val input = request.messages.filter{ it.role != "system" }.map { message ->
-            OpenRouterResponsesMessageItem(role = message.role, content = listOf(
+            val part: OpenRouterResponsesInputPart = if(message.role == "assistant")
+            {
+                OpenRouterResponsesInputPart.OutputTextPart(message.content)
+            }
+
+            else
+            {
                 OpenRouterResponsesInputPart.InputTextPart(message.content)
-            ))
+            }
+            OpenRouterResponsesMessageItem(role = message.role, content = listOf(part))
         }
 
         val tools = request.tools?.map { toolDefinition ->

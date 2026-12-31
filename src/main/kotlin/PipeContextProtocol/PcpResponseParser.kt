@@ -127,7 +127,14 @@ class PcpResponseParser
             
             Transport.Stdio ->
             {
-                if(request.stdioContextOptions.command.isEmpty())
+                if(request.stdioContextOptions.executionMode == StdioExecutionMode.CLOSE)
+                {
+                    if(request.stdioContextOptions.sessionId.isNullOrEmpty())
+                    {
+                        errors.add("Session ID is required to close a stdio session")
+                    }
+                }
+                else if(request.stdioContextOptions.command.isEmpty())
                 {
                     errors.add("Command is required for stdio transport")
                 }
@@ -185,7 +192,9 @@ class PcpResponseParser
         val transport = when
         {
             request.tPipeContextOptions.functionName.isNotEmpty() -> Transport.Tpipe
-            request.stdioContextOptions.command.isNotEmpty() -> Transport.Stdio
+            request.stdioContextOptions.command.isNotEmpty() ||
+                (request.stdioContextOptions.executionMode == StdioExecutionMode.CLOSE &&
+                    !request.stdioContextOptions.sessionId.isNullOrEmpty()) -> Transport.Stdio
             request.httpContextOptions.baseUrl.isNotEmpty() -> Transport.Http
             request.pythonContextOptions.pythonPath.isNotEmpty() -> Transport.Python
             request.kotlinContextOptions.cinit -> Transport.Kotlin

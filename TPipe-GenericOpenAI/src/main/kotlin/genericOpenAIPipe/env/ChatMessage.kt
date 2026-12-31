@@ -14,6 +14,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,17 +26,14 @@ import kotlinx.serialization.json.jsonPrimitive
  * Completions wire format on the encode side.
  *
  * The OpenAI Chat Completions wire format expects `content` as a raw
- * string for plain-text user prompts. On the encode side we always
- * emit a raw string for [MessageContent.TextContent] (which holds the
- * common case of a single text prompt) and for [MessageContent.PlainContent].
+ * string for plain-text user prompts and as a JSON array of typed parts
+ * (`text`, `image_url`) for multimodal prompts. On the encode side we emit:
+ * - raw string for [MessageContent.TextContent] and [MessageContent.PlainContent]
+ * - JSON array for [MessageContent.MultimodalContent], with nested
+ *   `{"type": "image_url", "image_url": {"url": "...", "detail": "..."}}`
  *
- * For [MessageContent.MultimodalContent] (multi-block content arrays) we
- * emit the object form with `type=multi` and a `blocks` array, because
- * that shape cannot be represented as a string.
- *
- * On the decode side we accept BOTH shapes — the raw string and the
- * `{"type":"text"|"plain"|"multi", ...}` object — because OpenAI
- * providers differ in their response shape.
+ * On the decode side we accept raw strings, standard OpenAI JSON arrays, and
+ * legacy `{"type":"text"|"plain"|"multi", ...}` object wrappers.
  */
 @OptIn(InternalSerializationApi::class)
 object MessageContentPolymorphicSerializer : KSerializer<MessageContent>
@@ -52,6 +50,12 @@ object MessageContentPolymorphicSerializer : KSerializer<MessageContent>
         {
             return MessageContent.TextContent(element.content)
         }
+
+        if(element is JsonArray)
+        {
+            return MessageContent.MultimodalContent(decodeContentBlockArray(element))
+        }
+
         val obj: JsonObject = element.jsonObject
         val type = (obj["type"] as? JsonPrimitive)?.content
         return when(type)
@@ -62,7 +66,19 @@ object MessageContentPolymorphicSerializer : KSerializer<MessageContent>
             "plain" -> MessageContent.TextContent(
                 (obj["content"] as? JsonPrimitive)?.content ?: ""
             )
-            "multi" -> MessageContent.TextContent(obj.toString())
+            "multi" ->
+            {
+                val blocks = obj["blocks"] as? JsonArray
+                if(blocks != null)
+                {
+                    MessageContent.MultimodalContent(decodeContentBlockArray(blocks))
+                }
+
+                else
+                {
+                    MessageContent.TextContent(obj.toString())
+                }
+            }
             null -> if(obj.containsKey("text"))
             {
                 MessageContent.TextContent(
@@ -89,29 +105,77 @@ object MessageContentPolymorphicSerializer : KSerializer<MessageContent>
                 // OpenAI Chat Completions wire form: raw string content.
                 jsonEncoder.encodeString(value.text)
             is MessageContent.MultimodalContent ->
-                jsonEncoder.encodeJsonElement(JsonObject(mapOf(
-                    "type" to JsonPrimitive("multi"),
-                    "blocks" to JsonArray(value.blocks.map { block ->
-                        when(block)
-                        {
-                            is ContentBlock.TextBlock -> JsonObject(
-                                mapOf(
-                                    "type" to JsonPrimitive("text"),
-                                    "text" to JsonPrimitive(block.text)
-                                )
-                            )
-                            is ContentBlock.ImageUrlBlock -> JsonObject(
-                                mapOf(
-                                    "type" to JsonPrimitive("image_url"),
-                                    "image_url" to JsonPrimitive(block.url)
-                                )
-                            )
-                        }
-                    })
-                )))
+                jsonEncoder.encodeJsonElement(encodeContentBlockArray(value.blocks))
         }
     }
 }
+
+/**
+ * Encodes a list of [ContentBlock] values into the standard OpenAI Chat
+ * Completions JSON array shape.
+ */
+private fun encodeContentBlockArray(blocks: List<ContentBlock>): JsonArray =
+    JsonArray(blocks.map { block ->
+        when(block)
+        {
+            is ContentBlock.TextBlock -> JsonObject(
+                mapOf(
+                    "type" to JsonPrimitive("text"),
+                    "text" to JsonPrimitive(block.text)
+                )
+            )
+            is ContentBlock.ImageUrlBlock ->
+            {
+                val imageUrlObj = buildMap<String, JsonElement> {
+                    put("url", JsonPrimitive(block.url))
+                    if(block.detail != null)
+                    {
+                        put("detail", JsonPrimitive(block.detail))
+                    }
+                }
+                JsonObject(
+                    mapOf(
+                        "type" to JsonPrimitive("image_url"),
+                        "image_url" to JsonObject(imageUrlObj)
+                    )
+                )
+            }
+        }
+    })
+
+/**
+ * Decodes a JSON array of OpenAI content parts into [ContentBlock] instances,
+ * accepting both nested `image_url: {"url": ..., "detail": ...}` objects and
+ * legacy string `image_url` values.
+ */
+private fun decodeContentBlockArray(array: JsonArray): List<ContentBlock> =
+    array.mapNotNull { elem ->
+        val obj = elem as? JsonObject ?: return@mapNotNull null
+        val type = (obj["type"] as? JsonPrimitive)?.content
+        when(type)
+        {
+            "text" -> ContentBlock.TextBlock(
+                text = (obj["text"] as? JsonPrimitive)?.content ?: ""
+            )
+            "image_url" ->
+            {
+                val imageUrlElem = obj["image_url"]
+                when(imageUrlElem)
+                {
+                    is JsonObject -> ContentBlock.ImageUrlBlock(
+                        url = (imageUrlElem["url"] as? JsonPrimitive)?.content ?: "",
+                        detail = (imageUrlElem["detail"] as? JsonPrimitive)?.content
+                    )
+                    is JsonPrimitive -> ContentBlock.ImageUrlBlock(
+                        url = imageUrlElem.content,
+                        detail = "auto"
+                    )
+                    else -> null
+                }
+            }
+            else -> null
+        }
+    }
 
 /**
  * Plain-string content serializer (OpenAI Chat Completions wire form).
@@ -147,13 +211,30 @@ object MessageContentObjectSerializer : KSerializer<MessageContent>
         val jsonDecoder = decoder as? JsonDecoder
             ?: throw IllegalStateException("This serializer only works with JSON")
         val element = jsonDecoder.decodeJsonElement()
+        if(element is JsonArray)
+        {
+            return MessageContent.MultimodalContent(decodeContentBlockArray(element))
+        }
+
         val jsonObj: JsonObject = element.jsonObject
         val type = jsonObj["type"]?.jsonPrimitive?.content
 
         return when(type)
         {
             "text" -> MessageContent.TextContent(jsonObj["text"]?.jsonPrimitive?.content ?: "")
-            "multi" -> MessageContent.TextContent("")
+            "multi" ->
+            {
+                val blocks = jsonObj["blocks"] as? JsonArray
+                if(blocks != null)
+                {
+                    MessageContent.MultimodalContent(decodeContentBlockArray(blocks))
+                }
+
+                else
+                {
+                    MessageContent.TextContent("")
+                }
+            }
             null -> if(jsonObj.containsKey("text"))
             {
                 MessageContent.TextContent(jsonObj["text"]?.jsonPrimitive?.content ?: "")
@@ -185,29 +266,10 @@ object MessageContentObjectSerializer : KSerializer<MessageContent>
             is MessageContent.PlainContent -> jsonEncoder.encodeString(value.content)
             is MessageContent.MultimodalContent ->
             {
-                val blocks = JsonArray(
-                    value.blocks.map { block ->
-                        when(block)
-                        {
-                            is ContentBlock.TextBlock -> JsonObject(
-                                mapOf(
-                                    "type" to JsonPrimitive("text"),
-                                    "text" to JsonPrimitive(block.text)
-                                )
-                            )
-                            is ContentBlock.ImageUrlBlock -> JsonObject(
-                                mapOf(
-                                    "type" to JsonPrimitive("image_url"),
-                                    "image_url" to JsonPrimitive(block.url)
-                                )
-                            )
-                        }
-                    }
-                )
                 val obj = JsonObject(
                     mapOf(
                         "type" to JsonPrimitive("multi"),
-                        "blocks" to blocks
+                        "blocks" to encodeContentBlockArray(value.blocks)
                     )
                 )
                 jsonEncoder.encodeJsonElement(obj)

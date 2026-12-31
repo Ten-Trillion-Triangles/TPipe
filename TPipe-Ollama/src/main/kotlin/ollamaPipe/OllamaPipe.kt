@@ -954,20 +954,38 @@ class OllamaPipe : Pipe()
      * @param options Inference options.
      * @return Result content.
      */
-    private suspend fun executeChatApi(content: MultimodalContent, options: OllamaOptions): MultimodalContent
+    /**
+     * Builds the ordered [OllamaMessage] list for [content], preferring structured
+     * [content.context.converseHistory] when present and attaching images to the final user turn.
+     */
+    internal fun buildChatMessages(content: MultimodalContent): List<OllamaMessage>
     {
         val messages = mutableListOf<OllamaMessage>()
-
-        // Handle system prompt
         if(systemPrompt.isNotEmpty())
         {
             messages.add(OllamaMessage(role = "system", content = systemPrompt))
         }
 
-        // Convert all binary content to base64 for Ollama
         val base64Images = extractBase64Images(content)
+        if(com.TTT.Context.ConverseHistoryMessageBuilder.hasStructuredHistory(content))
+        {
+            val turns = com.TTT.Context.ConverseHistoryMessageBuilder.buildMultiTurnMessages(
+                history = content.context.converseHistory,
+                currentUserPrompt = content.text,
+                strictAlternation = true
+            )
+            turns.forEachIndexed { index, turn ->
+                val entryImages = if(index == turns.lastIndex && turn.role == "user") base64Images else null
+                messages.add(OllamaMessage(
+                    role = turn.role,
+                    content = turn.text,
+                    images = entryImages
+                ))
+            }
+            return messages
+        }
 
-        // Attempt to parse text as conversation history if it looks like JSON
+        // Legacy fallback: parse text as conversation history if it looks like JSON
         val history = deserialize<com.TTT.Context.ConverseHistory>(content.text, useRepair = false)
         if(history != null && history.history.isNotEmpty())
         {
@@ -980,15 +998,21 @@ class OllamaPipe : Pipe()
                 ))
             }
         }
+
         else
         {
-            // Default to single user message
             messages.add(OllamaMessage(
                 role = "user",
                 content = content.text,
                 images = base64Images
             ))
         }
+        return messages
+    }
+
+    private suspend fun executeChatApi(content: MultimodalContent, options: OllamaOptions): MultimodalContent
+    {
+        val messages = buildChatMessages(content)
 
         val ollamaTools = buildOllamaTools()
         val format = if(!supportsNativeJson && jsonOutput.isNotEmpty())
@@ -1253,9 +1277,21 @@ class OllamaPipe : Pipe()
             }
         } else null
 
+        val promptText = if(com.TTT.Context.ConverseHistoryMessageBuilder.hasStructuredHistory(content) &&
+            !content.text.contains("[CONVERSATION HISTORY]"))
+        {
+            val historyBlock = "[CONVERSATION HISTORY]\n${serialize(content.context.converseHistory)}\n[/CONVERSATION HISTORY]"
+            if(content.text.isNotBlank()) "${content.text}\n\n$historyBlock" else historyBlock
+        }
+
+        else
+        {
+            content.text
+        }
+
         val request = GeneratedRequest(
             model = model,
-            prompt = content.text,
+            prompt = promptText,
             system = systemPrompt.takeIf { it.isNotEmpty() },
             options = options,
             stream = streamingEnabled,
@@ -1606,8 +1642,18 @@ class OllamaPipe : Pipe()
     private fun extractOllamaMetadata(response: ChatResponse): Map<String, Any>
     {
         val metadata = mutableMapOf<String, Any>()
-        response.promptEvalCount?.let { metadata["inputTokens"] = it }
-        response.evalCount?.let { metadata["outputTokens"] = it }
+        response.promptEvalCount?.let {
+            metadata["inputTokens"] = it
+            if(comprehensiveTokenTracking && it > 0) pipeTokenUsage.inputTokens = it
+        }
+        response.evalCount?.let {
+            metadata["outputTokens"] = it
+            if(comprehensiveTokenTracking && it > 0) pipeTokenUsage.outputTokens = it
+        }
+        if(comprehensiveTokenTracking && (response.promptEvalCount != null || response.evalCount != null))
+        {
+            pipeTokenUsage.recalculateTotals()
+        }
         if(response.promptEvalCount != null && response.evalCount != null)
         {
             metadata["totalTokens"] = response.promptEvalCount + response.evalCount
@@ -1629,8 +1675,18 @@ class OllamaPipe : Pipe()
     private fun extractOllamaMetadata(response: GeneratedResponse): Map<String, Any>
     {
         val metadata = mutableMapOf<String, Any>()
-        response.promptEvalCount?.let { metadata["inputTokens"] = it }
-        response.evalCount?.let { metadata["outputTokens"] = it }
+        response.promptEvalCount?.let {
+            metadata["inputTokens"] = it
+            if(comprehensiveTokenTracking && it > 0) pipeTokenUsage.inputTokens = it
+        }
+        response.evalCount?.let {
+            metadata["outputTokens"] = it
+            if(comprehensiveTokenTracking && it > 0) pipeTokenUsage.outputTokens = it
+        }
+        if(comprehensiveTokenTracking && (response.promptEvalCount != null || response.evalCount != null))
+        {
+            pipeTokenUsage.recalculateTotals()
+        }
         if(response.promptEvalCount != null && response.evalCount != null)
         {
             metadata["totalTokens"] = response.promptEvalCount + response.evalCount

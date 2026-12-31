@@ -126,6 +126,7 @@ extern "C" {
  * to TPipe and is consumed after the returned Kotlin object is retained. */
 #define TPIPE_CALLBACK_KIND_STRING_CONTENT      36
 #define TPIPE_CALLBACK_KIND_STRING_HANDLE_STRING 37
+#define TPIPE_CALLBACK_KIND_HANDLE_STRING       38
 #define TPIPE_CALLBACK_KIND_GENERIC          99
 
 /* com.TTT.Enums.TodoInjectionPoint */
@@ -190,6 +191,7 @@ extern "C" {
 #define TPIPE_STDIO_MODE_INTERACTIVE   1
 #define TPIPE_STDIO_MODE_CONNECT       2
 #define TPIPE_STDIO_MODE_BUFFER_REPLAY 3
+#define TPIPE_STDIO_MODE_CLOSE         4
 
 /* com.TTT.Enums.ContextWindowSettings (Cycle 40: fix) */
 #define TPIPE_CTX_WINDOW_TRUNCATE_TOP     0
@@ -663,12 +665,13 @@ const char* TPipe_errorString(graal_isolatethread_t* thread, int code);
 tpipe_callback_token_t TPipe_RegisterLambda(graal_isolatethread_t* thread, int kind, void (*function)(void), void* user_data);
 
 /* Register a callback with an optional host-side result deallocator. The
- * deallocator is used only for TPIPE_CALLBACK_KIND_STRING_STRING results;
- * passing NULL preserves TPipe_RegisterLambda's legacy libc free() behavior.
- * It must release the exact pointer returned by the callback, and may use the
- * unchanged user_data value for allocator state. The deallocator must be safe
- * to call synchronously from a TPipe worker thread. Supplying a non-NULL
- * deallocator for another callback kind is rejected and returns token 0. */
+ * deallocator is valid for TPIPE_CALLBACK_KIND_STRING_STRING,
+ * TPIPE_CALLBACK_KIND_STRING_HANDLE_STRING, and TPIPE_CALLBACK_KIND_HANDLE_STRING
+ * results; passing NULL preserves TPipe_RegisterLambda's legacy libc free()
+ * behavior. It must release the exact pointer returned by the callback, and may
+ * use the unchanged user_data value for allocator state. The deallocator must
+ * be safe to call synchronously from a TPipe worker thread. Supplying a
+ * non-NULL deallocator for another callback kind is rejected and returns 0. */
 tpipe_callback_token_t TPipe_RegisterLambdaWithResultDeallocator(
     graal_isolatethread_t* thread,
     int kind,
@@ -2294,9 +2297,11 @@ int TPipe_CommandSecurityManager_validateCommandJson(graal_isolatethread_t* thre
 int TPipe_CommandSecurityManager_sanitizeArgumentsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* arguments, char* buffer, int* buffer_size);
 int TPipe_CommandSecurityManager_checkPathPermissionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* path, const char* permissions);
 int TPipe_CommandSecurityManager_detectCommandInjection(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* input);
+int TPipe_CommandSecurityManager_detectCommandInjectionWithPolicy(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* input, int allow_shell_input);
 int TPipe_CommandSecurityManager_validateSessionAccess(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* session_id, const char* user_id);
 int TPipe_CommandSecurityManager_validateBufferAccessJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer_id, const char* permissions);
 int TPipe_CommandSecurityManager_sanitizeSessionInput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* input, int max_length, char* buffer, int* buffer_size);
+int TPipe_CommandSecurityManager_sanitizeSessionInputWithOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* input, int max_length, int preserve_control_bytes, char* buffer, int* buffer_size);
 int TPipe_CommandSecurityManager_checkResourceLimitsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* session_id, char* buffer, int* buffer_size);
 int TPipe_CommandSecurityManager_getCommandsBySecurityLevelJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* max_security_level, char* buffer, int* buffer_size);
 
@@ -2354,6 +2359,10 @@ int TPipe_StdioSessionManager_sendInputJson(graal_isolatethread_t* thread, const
 int TPipe_StdioSessionManager_readOutput(graal_isolatethread_t* thread, const char* session_id, int64_t timeout_ms, char* buffer, int* buffer_size);
 int TPipe_StdioSessionManager_close(graal_isolatethread_t* thread, const char* session_id);
 int TPipe_StdioSessionManager_listActiveIdsJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_StdioSessionManager_createExJson(graal_isolatethread_t* thread, const char* command, const char* args, const char* owner_id, const char* working_directory, int merge_stderr, char* buffer, int* buffer_size);
+int TPipe_StdioSessionManager_sendInputExJson(graal_isolatethread_t* thread, const char* session_id, const char* input, int append_newline, char* buffer, int* buffer_size);
+int TPipe_StdioSessionManager_drainStderr(graal_isolatethread_t* thread, const char* session_id, char* buffer, int* buffer_size);
+int TPipe_StdioSessionManager_destroyProcessTree(graal_isolatethread_t* thread, tpipe_handle_t process_handle, int64_t grace_ms);
 
 /*============================================= ReturnValueHandler (ABI-Modern) ==========================*/
 tpipe_handle_t TPipe_ReturnValueHandler_create(graal_isolatethread_t* thread);
@@ -4040,6 +4049,14 @@ int TPipe_StdioContextOptions_getBufferPersistence(graal_isolatethread_t* thread
 int TPipe_StdioContextOptions_setBufferPersistence(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_StdioContextOptions_getMaxBufferSize(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_StdioContextOptions_setMaxBufferSize(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getMergeStderr(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setMergeStderr(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getAppendNewline(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setAppendNewline(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getRawInput(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setRawInput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getAllowShellInput(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setAllowShellInput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 tpipe_handle_t TPipe_TPipeContextOptions_create(graal_isolatethread_t* thread);
 tpipe_handle_t TPipe_TPipeContextOptions_createWithCinit(graal_isolatethread_t* thread, int cinit);
@@ -4117,8 +4134,8 @@ int TPipe_PcpRequestList_getRequests(graal_isolatethread_t* thread, tpipe_handle
 
 
 /*  Standalone per-field handles for 3 Pipe data classes:
- *  TokenUsage (var fields, get+set), TruncationPreview (val fields,
- *  get only), BudgetAllocations (val fields, get only). 30 new exports. */
+ *  TokenUsage (9 var fields, get+set), TruncationPreview (val fields,
+ *  get only), BudgetAllocations (val fields, get only). */
 
 tpipe_handle_t TPipe_TokenUsage_create(graal_isolatethread_t* thread);
 int TPipe_TokenUsage_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
@@ -10486,11 +10503,13 @@ int TPipe_SerializedFrameEstimator_miniBankContentTokens(graal_isolatethread_t* 
 /* com.TTT.Enums.PumpStationGatewaySetting */
 #define TPIPE_GATEWAY_SETTING_FOREGROUND_TURN_INTERVAL        0
 #define TPIPE_GATEWAY_SETTING_BACKGROUND_TURN_INTERVAL        1
-#define TPIPE_GATEWAY_SETTING_MAX_CONCURRENT_FOREGROUND_AGENTS 2
-#define TPIPE_GATEWAY_SETTING_MAX_CONCURRENT_BACKGROUND_AGENTS 3
-#define TPIPE_GATEWAY_SETTING_COMPACTION_THRESHOLD            4
-#define TPIPE_GATEWAY_SETTING_MAX_TURN_HISTORY_SIZE           5
-#define TPIPE_GATEWAY_SETTING_MAX_TURNS                       6
+#define TPIPE_GATEWAY_SETTING_LOREBOOK_TURN_INTERVAL          2
+#define TPIPE_GATEWAY_SETTING_SUMMARY_TURN_INTERVAL           3
+#define TPIPE_GATEWAY_SETTING_MAX_CONCURRENT_FOREGROUND_AGENTS 4
+#define TPIPE_GATEWAY_SETTING_MAX_CONCURRENT_BACKGROUND_AGENTS 5
+#define TPIPE_GATEWAY_SETTING_COMPACTION_THRESHOLD            6
+#define TPIPE_GATEWAY_SETTING_MAX_TURN_HISTORY_SIZE           7
+#define TPIPE_GATEWAY_SETTING_MAX_TURNS                       8
 
 /* B1: Todo Configuration */
 int TPipe_PumpStation_setTodoListPageKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
@@ -10712,6 +10731,90 @@ int TPipe_Pipe_isStallAbortInFlight(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_GenericOpenAIPipe_enableStreamingWithOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token, int show_reasoning, int stream_reasoning);
 int TPipe_ContextBank_requireAccessSuspend(graal_isolatethread_t* thread, const char* key, int kind_ordinal, int operation_ordinal, int skip_remote);
 int TPipe_ContextBank_requireAccessSuspendScoped(graal_isolatethread_t* thread, tpipe_handle_t scope_handle, const char* key, int kind_ordinal, int operation_ordinal, int skip_remote);
+
+/* =========================================================================
+ * Main 1de0d34c ABI Drift Catch-up
+ * ========================================================================= */
+
+/* PumpStation KV-cache memory intervals and dispatch failure guard */
+int TPipe_PumpStation_getLorebookTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_PumpStation_setLorebookTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_PumpStation_getSummaryTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_PumpStation_setSummaryTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_PumpStation_getMaxConsecutiveDispatchFailures(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_PumpStation_setMaxConsecutiveDispatchFailures(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
+/* PumpStation Health DITL hooks */
+int TPipe_PumpStation_setHealthTriggerFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_PumpStation_clearHealthTriggerFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_hasHealthTriggerFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setPreHealthContextFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_PumpStation_clearPreHealthContextFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_hasPreHealthContextFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setPostHealthCheckFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_PumpStation_clearPostHealthCheckFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_hasPostHealthCheckFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/* PumpStationGatewayConfig extended constructor with llm_requestable */
+tpipe_handle_t TPipe_PumpStationGatewayConfig_createEx(graal_isolatethread_t* thread, const char* name, tpipe_handle_t agent_pipeline_handle, uint64_t builder_token, const char* system_prompt, const char* user_prompt, int user_prompt_placement_ordinal, int history_source_ordinal, const char* todo_page_key, int todo_task_number, int has_todo_task_number, int llm_requestable);
+
+/* SuperPath aliases */
+int TPipe_SuperPath_registerAlias(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* alias, const char* target_path_name);
+int TPipe_SuperPath_registerAliasesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* target_path_name, const char* aliases_json);
+int TPipe_SuperPath_getAliasesForJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* target_path_name, char* buffer, int* buffer_size);
+
+/* PathExecutionStructuredException / PathStructuredError */
+tpipe_handle_t TPipe_PathExecutionStructuredException_createFromJson(graal_isolatethread_t* thread, const char* error_json);
+int TPipe_PathExecutionStructuredException_getErrorJson(graal_isolatethread_t* thread, tpipe_handle_t throwable_handle, char* buffer, int* buffer_size);
+
+/* TokenUsage cache token fields */
+int TPipe_TokenUsage_getCacheReadInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenUsage_setCacheReadInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TokenUsage_getCacheCreationInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenUsage_setCacheCreationInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TokenUsage_getTotalCacheReadInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenUsage_setTotalCacheReadInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TokenUsage_getTotalCacheCreationInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenUsage_setTotalCacheCreationInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/* Pipe cache token accessors */
+int TPipe_Pipe_getCacheReadInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getCacheCreationInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getTotalCacheReadInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getTotalCacheCreationInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_addChildUsageWithCache(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* pipe_name, int input_tokens, int output_tokens, int cache_read_input_tokens, int cache_creation_input_tokens);
+
+/* ConverseHistoryMessageBuilder */
+int TPipe_ConverseHistoryMessageBuilder_mapRoleToWire(graal_isolatethread_t* thread, int role_ordinal, char* buffer, int* buffer_size);
+int TPipe_ConverseHistoryMessageBuilder_hasStructuredHistory(graal_isolatethread_t* thread, tpipe_handle_t content_handle);
+int TPipe_ConverseHistoryMessageBuilder_buildMultiTurnMessagesJson(graal_isolatethread_t* thread, tpipe_handle_t history_handle, const char* current_user_prompt, int strict_alternation, char* buffer, int* buffer_size);
+
+/* =========================================================================
+ * Main bdf5d6e8 ABI Catch-up
+ * ========================================================================= */
+
+/* PumpStation multi-path attribution & internal control-agent streaming */
+int TPipe_PumpStation_setRecordMultiPathCallAttribution(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_PumpStation_isRecordMultiPathCallAttribution(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setStreamInternalControlAgents(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_PumpStation_isStreamInternalControlAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/* MCP stdio tool binding & supported protocol versions */
+int TPipe_MCP_stdioClient_bindToolsToPcp(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t pcp_context_handle);
+int TPipe_MCP_stdioClient_bindToolsToPcpNamespaced(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t pcp_context_handle, const char* namespace_prefix, int has_namespace_prefix);
+tpipe_handle_t TPipe_MCP_stdioClient_toPcpContext(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* namespace_prefix, int has_namespace_prefix);
+int TPipe_MCP_protocolHandler_getSupportedProtocolVersionsJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+
+/* PCP streaming execution & KotlinScriptOutputReceiver */
+int TPipe_PythonExecutor_executeStreamingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* request, tpipe_handle_t context_handle, uint64_t on_output_chunk_token, uint64_t on_process_started_token, char* buffer, int* buffer_size);
+int TPipe_JavaScriptExecutor_executeStreamingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* request, tpipe_handle_t context_handle, uint64_t on_output_chunk_token, uint64_t on_process_started_token, char* buffer, int* buffer_size);
+int TPipe_KotlinExecutor_executeStreamingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* request, tpipe_handle_t context_handle, uint64_t on_output_chunk_token, const char* extra_bindings_json, char* buffer, int* buffer_size);
+int TPipe_SubprocessOutputCapture_captureStreamingJson(graal_isolatethread_t* thread, tpipe_handle_t process_handle, int64_t timeout_ms, int max_in_memory_bytes, uint64_t on_output_chunk_token, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_KotlinScriptOutputReceiver_create(graal_isolatethread_t* thread, uint64_t on_output_chunk_token);
+int TPipe_KotlinScriptOutputReceiver_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_KotlinScriptOutputReceiver_print(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_KotlinScriptOutputReceiver_println(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text, int has_text);
+int TPipe_KotlinScriptOutputReceiver_capturedStdout(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
 #ifdef __cplusplus
 }

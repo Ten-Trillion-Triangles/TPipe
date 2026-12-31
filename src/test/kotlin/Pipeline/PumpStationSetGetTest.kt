@@ -184,6 +184,15 @@ class PumpStationSetGetTest
             val state = station.getTaskState()
             assertNotNull(state, "Task state must be queryable after P2PInitInternal")
 
+            assertNull(PumpStation().getLorebookTurnInterval(), "lorebookTurnInterval must default to null")
+            assertNull(PumpStation().getSummaryTurnInterval(), "summaryTurnInterval must default to null")
+            station.setLorebookTurnInterval(20).setSummaryTurnInterval(0)
+            assertEquals(20, station.getLorebookTurnInterval())
+            assertEquals(0, station.getSummaryTurnInterval())
+            station.setLorebookTurnInterval(null).setSummaryTurnInterval(null)
+            assertNull(station.getLorebookTurnInterval())
+            assertNull(station.getSummaryTurnInterval())
+
             // After the maxTurns wire-up, setMaxHarnessTurns(7) then setMaxTurns(13)
             // means the most-recent write (13) wins. Both getters must report 13,
             // proving the two setters share a single backing field.

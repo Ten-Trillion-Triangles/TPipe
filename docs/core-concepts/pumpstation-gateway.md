@@ -227,10 +227,12 @@ The settings a stage may change:
 |---|---|
 | `ForegroundTurnInterval` | Int |
 | `BackgroundTurnInterval` | Int |
+| `LorebookTurnInterval` | Int (`<= 0` disables periodic runs) |
+| `SummaryTurnInterval` | Int (`<= 0` disables periodic runs) |
 | `MaxConcurrentForegroundAgents` | Int |
 | `MaxConcurrentBackgroundAgents` | Int |
 | `CompactionThreshold` | Double |
-| `MaxTurnHistorySize` | Int |
+| `MaxTurnHistorySize` | Int (`<= 0` = unlimited) |
 | `MaxTurns` | Int (`<= 0` = unlimited) |
 
 A value whose type does not match the target setting is **rejected, not coerced**. The action is recorded as failed and the rest of the stage still applies.

@@ -39,6 +39,9 @@ data class PumpStationGatewayVerdict(
  * @property historySource Which history the gateway reads.
  * @property todoPageKey Optional ContextBank page key of a todo list to bind this gateway to.
  * @property todoTaskNumber Optional todo task number to bind this gateway to.
+ * @property llmRequestable When true, advertises `gatewayRequest` and this gateway's name in the
+ *                          dispatch LLM's JSON schema. Defaults to false (programmatic-only via
+ *                          [PumpStation.signalGateway]).
  */
 data class PumpStationGatewayConfig(
     val name: String,
@@ -49,7 +52,8 @@ data class PumpStationGatewayConfig(
     val userPromptPlacement: PumpStationGatewayPromptPlacement = PumpStationGatewayPromptPlacement.BeforeHistory,
     val historySource: PumpStationGatewayHistorySource = PumpStationGatewayHistorySource.Summarized,
     val todoPageKey: String? = null,
-    val todoTaskNumber: Int? = null
+    val todoTaskNumber: Int? = null,
+    val llmRequestable: Boolean = false
 )
 
 //=========================================Stage=================================================================

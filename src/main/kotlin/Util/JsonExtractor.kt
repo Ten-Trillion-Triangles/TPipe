@@ -8,10 +8,82 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlin.reflect.KClass
 
+private val DSML_TAG_REGEX = Regex("""</?[｜|]\s*DSML\s*[｜|][^>]*>""")
+
+
+/**
+ * Strips DeepSeek DSML XML markup tags from [input] for fallback JSON recovery.
+ *
+ * @param input Raw text that may contain DSML markup tags.
+ * @return Text with DSML markup tags removed.
+ */
+private fun stripDsmlMarkup(input: String): String = DSML_TAG_REGEX.replace(input, "")
+
+
+/**
+ * Extracts all distinct JSON objects and arrays from [source] using [json], returning both the
+ * parsed elements and whether any candidate range failed all parse/repair/fallback attempts.
+ */
+private fun extractElementsFromText(source: String, json: Json): Pair<List<JsonElement>, Boolean>
+{
+    val results = mutableListOf<JsonElement>()
+    val processedRanges = mutableSetOf<IntRange>()
+    var hadFailedCandidate = false
+
+    val objectBoundaries = findJsonBoundaries(source, '{', '}')
+    val arrayBoundaries = findJsonBoundaries(source, '[', ']')
+    val allBoundaries = (objectBoundaries + arrayBoundaries).sortedByDescending { it.last - it.first }
+
+    val tryExtractRange: (IntRange) -> Unit = { range ->
+        if(!overlapsWithProcessed(range, processedRanges))
+        {
+            val jsonCandidate = source.substring(range)
+            try
+            {
+                val element = json.parseToJsonElement(jsonCandidate)
+                results.add(element)
+                processedRanges.add(range)
+            }
+
+            catch(e: Exception)
+            {
+                try
+                {
+                    val repaired = repairJsonString(jsonCandidate)
+                    val element = json.parseToJsonElement(repaired)
+                    results.add(element)
+                    processedRanges.add(range)
+                }
+
+                catch(e2: Exception)
+                {
+                    val fallback = tryFallbackExtraction(jsonCandidate)
+                    if(fallback != null)
+                    {
+                        results.add(fallback)
+                        processedRanges.add(range)
+                    }
+
+                    else
+                    {
+                        hadFailedCandidate = true
+                    }
+                }
+            }
+        }
+    }
+
+    allBoundaries.forEach(tryExtractRange)
+    arrayBoundaries.forEach(tryExtractRange)
+
+    return results to hadFailedCandidate
+}
+
+
 /**
  * Extracts all distinct JSON objects and arrays from a given string and converts them to JsonElement objects.
  * Uses the same level of laxness as the project's existing JSON handling mechanisms.
- * 
+ *
  * This function will find JSON content that may be embedded within other text, malformed, or mixed with
  * non-JSON content. It applies the same repair strategies used throughout the TPipe framework.
  *
@@ -21,9 +93,6 @@ import kotlin.reflect.KClass
 @OptIn(ExperimentalSerializationApi::class)
 fun extractAllJsonObjects(input: String): List<JsonElement>
 {
-    val results = mutableListOf<JsonElement>()
-    val processedRanges = mutableSetOf<IntRange>()
-    
     // Configure lenient JSON parser matching project standards
     val json = Json {
         prettyPrint = true
@@ -40,85 +109,148 @@ fun extractAllJsonObjects(input: String): List<JsonElement>
         useAlternativeNames = true
         allowTrailingComma = true
     }
-    
-    // Find boundaries for both objects and arrays
-    val objectBoundaries = findJsonBoundaries(input, '{', '}')
-    val arrayBoundaries = findJsonBoundaries(input, '[', ']')
-    
-    // Combine and sort by range size (larger ranges first to prefer complete objects over partial fragments)
-    // Sort by range size (larger first) - complete JSON objects are preferred over partial ones.
-    // With encodeDefaults=false in deserializeFirstMatch, partial objects deserialize with empty/null
-    // field values rather than being filled with defaults, which can cause wrong matches to win.
-    // By processing larger (more complete) objects first, we ensure the most complete match is found.
-    val allBoundaries = (objectBoundaries + arrayBoundaries).sortedByDescending { it.last - it.first }
 
-    // Process all boundaries, preferring larger ranges (more complete objects)
-    allBoundaries.forEach { range ->
-        if(!overlapsWithProcessed(range, processedRanges))
+    val braceRepaired = repairExtraClosingBraces(input)
+    if(braceRepaired != input)
+    {
+        val (repairedResults, _) = extractElementsFromText(braceRepaired, json)
+        if(repairedResults.isNotEmpty())
         {
-            val jsonCandidate = input.substring(range)
-            
-            try {
-                // Try parsing original first
-                val element = json.parseToJsonElement(jsonCandidate)
-                results.add(element)
-                processedRanges.add(range)
-            }
-            catch(e: Exception)
-            {
-                // Only repair if original parsing failed
-                try {
-                    val repaired = repairJsonString(jsonCandidate)
-                    val element = json.parseToJsonElement(repaired)
-                    results.add(element)
-                    processedRanges.add(range)
-                }
-                catch(e2: Exception)
-                {
-                    // Try fallback repair for severely malformed JSON
-                    tryFallbackExtraction(jsonCandidate)?.let { fallbackElement ->
-                        results.add(fallbackElement)
-                        processedRanges.add(range)
-                    }
-                }
-            }
+            return repairedResults
         }
     }
-    
-    // Also find JSON arrays
-    arrayBoundaries.forEach { range ->
-        if(!overlapsWithProcessed(range, processedRanges))
-        {
-            val jsonCandidate = input.substring(range)
-            
-            try {
-                // Try parsing original first
-                val element = json.parseToJsonElement(jsonCandidate)
-                results.add(element)
-                processedRanges.add(range)
-            }
-            catch(e: Exception)
+
+    val (results, hadFailedCandidate) = extractElementsFromText(input, json)
+    if(input.contains("DSML") && (results.isEmpty() || hadFailedCandidate))
+    {
+        val stripped = stripDsmlMarkup(input)
+        val (recovered, _) = extractElementsFromText(stripped, json)
+        val merged = results.toMutableList()
+        recovered.forEach { element ->
+            if(element !in merged)
             {
-                // Only repair if original parsing failed
-                try {
-                    val repaired = repairJsonString(jsonCandidate)
-                    val element = json.parseToJsonElement(repaired)
-                    results.add(element)
-                    processedRanges.add(range)
-                }
-                catch(e2: Exception)
-                {
-                    // Try fallback repair for severely malformed JSON
-                    tryFallbackExtraction(jsonCandidate)?.let { fallbackElement ->
-                        results.add(fallbackElement)
-                        processedRanges.add(range)
-                    }
-                }
+                merged.add(element)
             }
         }
+
+        return merged
     }
-    
+
     return results
+}
+
+
+/**
+ * Extracts top-level JSON objects and arrays from [input] in document order
+ * (`sortedBy { it.first }`), preserving original sequence when multiple sibling
+ * JSON payloads are concatenated back-to-back.
+ *
+ * @param input Input string that may contain one or more JSON objects or arrays.
+ * @return Non-overlapping [JsonElement]s ordered by start offset in [input].
+ */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun extractAllJsonObjectsInOrder(input: String): List<JsonElement>
+{
+    val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        isLenient = true
+        encodeDefaults = true
+        explicitNulls = false
+        coerceInputValues = true
+        allowSpecialFloatingPointValues = true
+        allowStructuredMapKeys = true
+        allowComments = true
+        useArrayPolymorphism = true
+        decodeEnumsCaseInsensitive = true
+        useAlternativeNames = true
+        allowTrailingComma = true
+    }
+
+    val (results, hadFailedCandidate) = extractElementsInOrder(input, json)
+    if(hadFailedCandidate || results.isEmpty())
+    {
+        val braceRepaired = repairExtraClosingBraces(input)
+        if(braceRepaired != input)
+        {
+            val (repairedResults, repairedFailed) = extractElementsInOrder(braceRepaired, json)
+            if(repairedResults.isNotEmpty() && (!repairedFailed || repairedResults.size >= results.size))
+            {
+                return repairedResults
+            }
+        }
+    }
+
+    if(input.contains("DSML") && (results.isEmpty() || hadFailedCandidate))
+    {
+        val stripped = stripDsmlMarkup(input)
+        val (recovered, _) = extractElementsInOrder(stripped, json)
+        if(recovered.isNotEmpty())
+        {
+            return recovered
+        }
+    }
+
+    return results
+}
+
+
+/**
+ * Scans [source] for non-overlapping top-level `{...}` and `[...]` boundaries in
+ * ascending start-offset order (document order).
+ */
+private fun extractElementsInOrder(source: String, json: Json): Pair<List<JsonElement>, Boolean>
+{
+    val results = mutableListOf<JsonElement>()
+    val processedRanges = mutableSetOf<IntRange>()
+    var hadFailedCandidate = false
+
+    val objectBoundaries = findJsonBoundaries(source, '{', '}')
+    val arrayBoundaries = findJsonBoundaries(source, '[', ']')
+    val ordered = (objectBoundaries + arrayBoundaries)
+        .sortedWith(compareBy<IntRange> { it.first }.thenByDescending { it.last - it.first })
+
+    for(range in ordered)
+    {
+        if(overlapsWithProcessed(range, processedRanges))
+        {
+            continue
+        }
+
+        val candidate = source.substring(range)
+        try
+        {
+            results.add(json.parseToJsonElement(candidate))
+            processedRanges.add(range)
+        }
+
+        catch(_: Exception)
+        {
+            try
+            {
+                val repaired = repairJsonStructural(candidate)
+                results.add(json.parseToJsonElement(repaired))
+                processedRanges.add(range)
+            }
+
+            catch(_: Exception)
+            {
+                val fallback = tryFallbackExtraction(candidate)
+                if(fallback != null)
+                {
+                    results.add(fallback)
+                    processedRanges.add(range)
+                }
+
+                else
+                {
+                    hadFailedCandidate = true
+                }
+            }
+        }
+    }
+
+    return results to hadFailedCandidate
 }
 
 /**

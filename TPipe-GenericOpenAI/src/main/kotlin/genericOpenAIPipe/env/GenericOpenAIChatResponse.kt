@@ -97,7 +97,9 @@ data class UsageInfo(
 @Serializable
 data class PromptTokensDetails(
     @SerialName("cached_tokens")
-    val cachedTokens: Int? = null
+    val cachedTokens: Int? = null,
+    @SerialName("cache_creation_tokens")
+    val cacheCreationTokens: Int? = null
 )
 
 /**

@@ -207,6 +207,9 @@ class PumpStationPostGoalHookTest
 
         val station = pumpStation("postgoal-hook-direct-test") {
             dispatchAgent = Pipeline()
+            promptConfiguration {
+                historyTransport = com.TTT.Enums.PumpStationHistoryTransport.TextOnly
+            }
             postGoalFunction = { content, _ ->
                 capturedContent.set(content)
                 content

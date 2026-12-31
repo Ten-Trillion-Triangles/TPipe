@@ -1729,6 +1729,24 @@
       "allDeclaredConstructors": true
     },
     {
+      "type": "com.TTT.PipeContextProtocol.StdioExecutionMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioSession",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.SessionResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "com.TTT.PipeContextProtocol.TPipeContextOptions",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -1902,7 +1920,31 @@
     {
       "type": "com.TTT.Pipe.TokenUsage",
       "allDeclaredFields": true,
-      "allDeclaredMethods": true
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipe.TokenUsage$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipe.TokenUsage$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.ConverseHistoryMessageBuilder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.WireChatMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
     },
     {
       "type": "com.TTT.Pipe.TruncationPreview",
@@ -3358,6 +3400,12 @@
       "allDeclaredConstructors": true
     },
     {
+      "type": "aws.sdk.kotlin.services.bedrockruntime.model.SystemContentBlock$CachePoint",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "aws.sdk.kotlin.services.bedrockruntime.model.CachePointType",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -4115,6 +4163,74 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.Pipeline.PathRequestList",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathRequestList$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathRequestList$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathStructuredError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathStructuredError$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathStructuredError$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthContext$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthContext$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthReport",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthReport$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.HealthReport$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "com.TTT.Pipeline.PumpStationInterruptSnapshot",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -4777,6 +4893,75 @@
     },
     {
       "type": "env.PromptTokensDetails$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart$OpenRouterResponsesInputPartSerializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart$InputTextPart",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart$InputTextPartSerializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart$OutputTextPart",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart$OutputTextPartSerializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart$InputImagePart",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "env.OpenRouterResponsesInputPart$InputImagePartSerializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.PromptTokensDetails",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.PromptTokensDetails$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.PromptTokensDetails$$serializer",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allDeclaredConstructors": true
@@ -5465,6 +5650,23 @@
       "allDeclaredConstructors": true
     },
     {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesInputPart$OutputTextPart",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesInputPart$OutputTextPart$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "genericOpenAIPipe.env.OpenAIResponsesInputPart$OutputTextPart$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "genericOpenAIPipe.env.OpenAIResponsesInputPart$InputImagePart",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -5711,6 +5913,28 @@
       "allDeclaredConstructors": true
     },
     {
+      "type": "com.TTT.PipeContextProtocol.StdioSession$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioSession$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.SessionResponse$$serializer",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.SessionResponse$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "com.TTT.PipeContextProtocol.TPipeContextOptions$$serializer",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -5802,6 +6026,41 @@
     },
     {
       "type": "com.TTT.MCP.Bridge.McpProtocolHandler",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Bridge.McpProtocolHandler$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.MCP.Client.McpPcpToolBinder",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DispatchRepairStarted",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DispatchRepairStarted$Companion",
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DispatchRepairStarted$$serializer",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.scripting.KotlinScriptOutputReceiver",
       "allDeclaredMethods": true,
       "allDeclaredFields": true,
       "allDeclaredConstructors": true

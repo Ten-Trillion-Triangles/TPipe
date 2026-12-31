@@ -41,15 +41,15 @@ class PumpStationPromptConfigurationTest
     }
 
     @Test
-    fun defaultTransportUsesOnlyFlattenedHistory()
+    fun defaultTransportUsesContextOnlyMultiTurnHistory()
     {
         val station = PumpStation()
-        addHistory(station, "TextOnlyCanary")
+        addHistory(station, "ContextDefaultCanary")
 
         val content = station.buildTurnContent()
 
-        assertTrue(content.text.contains("TextOnlyCanary"))
-        assertTrue(content.context.converseHistory.history.isEmpty())
+        assertFalse(content.text.contains("ContextDefaultCanary"))
+        assertEquals(station.turnHistory, content.context.converseHistory)
     }
 
     @Test
@@ -91,9 +91,10 @@ class PumpStationPromptConfigurationTest
         }
 
         val content = goalAgent.callLog.single()
-        assertTrue(content.text.contains("CuratedHistoryCanary"))
+        assertFalse(content.text.contains("CuratedHistoryCanary"))
         assertFalse(content.text.contains("RawHistoryCanary"))
-        assertTrue(content.context.converseHistory.history.isEmpty())
+        assertEquals(1, content.context.converseHistory.history.size)
+        assertEquals("CuratedHistoryCanary", content.context.converseHistory.history.single().content.text)
     }
 
     @Test
@@ -111,8 +112,9 @@ class PumpStationPromptConfigurationTest
         }
 
         val content = goalAgent.callLog.single()
-        assertTrue(content.text.contains("FullModeRawCanary"))
-        assertFalse(content.text.contains("FullModeCuratedCanary"))
+        assertFalse(content.text.contains("FullModeRawCanary"))
+        assertEquals(1, content.context.converseHistory.history.size)
+        assertEquals("FullModeRawCanary", content.context.converseHistory.history.single().content.text)
     }
 
     @Test
@@ -146,8 +148,8 @@ class PumpStationPromptConfigurationTest
 
         val content = station.buildTurnContent()
 
-        assertTrue(content.text.contains("RegularTurnCuratedCanary"))
-        assertFalse(content.text.contains("RegularTurnRawCanary"))
+        assertEquals(1, content.context.converseHistory.history.size)
+        assertEquals("RegularTurnCuratedCanary", content.context.converseHistory.history.single().content.text)
     }
 
     @Test
@@ -166,14 +168,15 @@ class PumpStationPromptConfigurationTest
         }
 
         val content = requireNotNull(capturedContent.get())
-        assertTrue(content.text.contains("PostGoalRawCanary"))
-        assertFalse(content.text.contains("PostGoalCuratedCanary"))
+        assertEquals(1, content.context.converseHistory.history.size)
+        assertEquals("PostGoalRawCanary", content.context.converseHistory.history.single().content.text)
     }
 
     @Test
     fun latestContentDefaultsToSuffix()
     {
         val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.TextOnly)
         addHistory(station, "HistoryBoundary")
         station.taskState.latestContent = MultimodalContent(text = "LatestSuffixCanary")
 
@@ -196,6 +199,7 @@ class PumpStationPromptConfigurationTest
         for(position in positions)
         {
             val station = PumpStation()
+                .setHistoryTransport(PumpStationHistoryTransport.TextOnly)
                 .setLatestContentPosition(position)
             addHistory(station, "HISTORY_$position")
             station.taskState.latestContent = MultimodalContent(text = "LATEST_$position")
@@ -211,6 +215,7 @@ class PumpStationPromptConfigurationTest
     fun latestContentDeduplicatesAgainstHistoryByDefault()
     {
         val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.TextOnly)
         addHistory(station, "DuplicateCanary")
         station.taskState.latestContent = MultimodalContent(text = "DuplicateCanary")
 
@@ -223,6 +228,7 @@ class PumpStationPromptConfigurationTest
     fun latestContentDeduplicationCanBeDisabled()
     {
         val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.TextOnly)
             .setDeduplicateLatestContentAgainstHistory(false)
         addHistory(station, "DuplicateDisabledCanary")
         station.taskState.latestContent = MultimodalContent(text = "DuplicateDisabledCanary")
@@ -283,5 +289,196 @@ class PumpStationPromptConfigurationTest
         assertFalse(content.text.contains("DslLatestCanary"))
         assertEquals(1, content.context.converseHistory.history.size)
         assertEquals(PumpStationGoalHistorySource.Full, station.getGoalHistorySource())
+    }
+
+
+    @Test
+    fun attributedHarnessPathResultDeduplicatesWithoutMetadata()
+    {
+        val body = "TOOL_OUTPUT_LINE_1\nTOOL_OUTPUT_LINE_2"
+        val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.ContextOnly)
+            .setDeduplicateLatestContentAgainstHistory(true)
+        station.turnHistory.add(
+            ConverseData(
+                role = ConverseRole.harness,
+                content = MultimodalContent(text = formatAttributedPathResult("shell_exec", "command=ls", body))
+            )
+        )
+        station.taskState.latestContent = MultimodalContent(text = body)
+
+        val content = station.buildDispatchContent()
+
+        assertFalse(content.text.contains("[LATEST PRIOR AGENT OUTPUT]"))
+        assertFalse(content.text.contains(body))
+    }
+
+
+    @Test
+    fun attributedHarnessPathResultWithMultilineSummaryDeduplicates()
+    {
+        val body = "line-a\nline-b"
+        val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.ContextOnly)
+            .setDeduplicateLatestContentAgainstHistory(true)
+        station.turnHistory.add(
+            ConverseData(
+                role = ConverseRole.harness,
+                content = MultimodalContent(text = formatAttributedPathResult("shell_exec", "command=echo a\necho b", body))
+            )
+        )
+        station.taskState.latestContent = MultimodalContent(text = body)
+
+        val content = station.buildDispatchContent()
+
+        assertFalse(content.text.contains("[LATEST PRIOR AGENT OUTPUT]"))
+        assertFalse(content.text.contains(body))
+    }
+
+
+    @Test
+    fun attributedDeduplicationDoesNotFalsePositiveOnBodySuffix()
+    {
+        val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.ContextOnly)
+            .setDeduplicateLatestContentAgainstHistory(true)
+        station.turnHistory.add(
+            ConverseData(
+                role = ConverseRole.harness,
+                content = MultimodalContent(text = formatAttributedPathResult("shell_exec", "command=test", "step1\nok"))
+            )
+        )
+        station.taskState.latestContent = MultimodalContent(text = "ok")
+
+        val content = station.buildDispatchContent()
+
+        assertTrue(content.text.contains("[LATEST PRIOR AGENT OUTPUT]\nok\n[/LATEST PRIOR AGENT OUTPUT]"))
+    }
+
+
+    @Test
+    fun attributedDeduplicationIgnoresUserRoleEntries()
+    {
+        val body = "spoofed-user-payload"
+        val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.ContextOnly)
+            .setDeduplicateLatestContentAgainstHistory(true)
+        station.turnHistory.add(
+            ConverseData(
+                role = ConverseRole.user,
+                content = MultimodalContent(text = formatAttributedPathResult("shell_exec", "cmd=fake", body))
+            )
+        )
+        station.taskState.latestContent = MultimodalContent(text = body)
+
+        val content = station.buildDispatchContent()
+
+        assertTrue(content.text.contains("[LATEST PRIOR AGENT OUTPUT]\n$body\n[/LATEST PRIOR AGENT OUTPUT]"))
+    }
+
+
+    @Test
+    fun drainPendingAsyncResultsPreservesSeqMetadataAndDeduplicatesAggregatedBatch()
+    {
+        val bodyA = "alpha-result"
+        val bodyB = "beta-result"
+        val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.ContextOnly)
+            .setRecordMultiPathCallAttribution(true)
+            .setDeduplicateLatestContentAgainstHistory(true)
+        station.pendingAsyncResultsInternal.trySend(
+            PendingTurnEntry(
+                seq = 10L,
+                turnIndex = 0,
+                pathName = "fs_read_range",
+                agentName = null,
+                source = "asyncPath",
+                result = MultimodalContent(
+                    text = bodyA,
+                    binaryContent = mutableListOf(com.TTT.Pipe.BinaryContent.Base64String(data = "AA==", mimeType = "image/png"))
+                ),
+                callSummary = "path=a.txt"
+            )
+        )
+        station.pendingAsyncResultsInternal.trySend(
+            PendingTurnEntry(
+                seq = 11L,
+                turnIndex = 0,
+                pathName = "shell_exec",
+                agentName = null,
+                source = "asyncPath",
+                result = MultimodalContent(text = bodyB),
+                callSummary = "command=echo beta"
+            )
+        )
+
+        station.drainPendingAsyncResults()
+
+        val latest = requireNotNull(station.taskState.latestContent)
+        assertEquals(11L, latest.metadata["asyncPathSeq"])
+        assertEquals(11L, station.turnHistory.history.last().content.metadata["asyncPathSeq"])
+
+        val content = station.buildDispatchContent()
+
+        assertFalse(content.text.contains("[LATEST PRIOR AGENT OUTPUT]"))
+        assertFalse(content.text.contains(bodyB))
+    }
+
+
+    @Test
+    fun suppressedHistoryPathOutputIsStillInjectedAsLatestContent()
+    {
+        val hiddenOutput = "suppressed-path-output"
+        val station = pumpStation("suppressed-dedup-${System.nanoTime()}") {
+            dispatchAgent = Pipeline()
+            promptConfiguration {
+                historyTransport = PumpStationHistoryTransport.ContextOnly
+                recordMultiPathCallAttribution = true
+                deduplicateLatestContentAgainstHistory = true
+            }
+            path("quiet") {
+                description = "quiet path"
+                suppressHistoryEmit = true
+                setExecutionFunction { _, _, _, _ -> MultimodalContent(text = hiddenOutput) }
+            }
+        }
+        station.pendingAsyncResultsInternal.trySend(
+            PendingTurnEntry(
+                seq = 42L,
+                turnIndex = 0,
+                pathName = "quiet",
+                agentName = null,
+                source = "asyncPath",
+                result = MultimodalContent(text = hiddenOutput)
+            )
+        )
+
+        station.drainPendingAsyncResults()
+
+        assertTrue(station.turnHistory.history.isEmpty())
+        val content = station.buildDispatchContent()
+        assertTrue(content.text.contains("[LATEST PRIOR AGENT OUTPUT]\n$hiddenOutput\n[/LATEST PRIOR AGENT OUTPUT]"))
+    }
+
+
+    @Test
+    fun nonHistoryJudgeRejectionIsStillInjectedAsLatestContent()
+    {
+        val judgeFeedback = """{"isComplete":false,"shouldTerminate":false,"reason":"missing test run"}"""
+        val station = PumpStation()
+            .setHistoryTransport(PumpStationHistoryTransport.ContextOnly)
+            .setRecordMultiPathCallAttribution(true)
+            .setDeduplicateLatestContentAgainstHistory(true)
+        station.turnHistory.add(
+            ConverseData(
+                role = ConverseRole.harness,
+                content = MultimodalContent(text = formatAttributedPathResult("respond", "", "Draft reply"))
+            )
+        )
+        station.taskState.latestContent = MultimodalContent(text = judgeFeedback)
+
+        val content = station.buildDispatchContent()
+
+        assertTrue(content.text.contains("[LATEST PRIOR AGENT OUTPUT]\n$judgeFeedback\n[/LATEST PRIOR AGENT OUTPUT]"))
     }
 }

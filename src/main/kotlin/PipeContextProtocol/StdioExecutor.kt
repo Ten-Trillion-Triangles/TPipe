@@ -54,6 +54,38 @@ class StdioExecutor : PcpExecutor
     {
         val startTime = System.currentTimeMillis()
         
+        val isCloseWithSessionOnly = request.stdioContextOptions.executionMode == StdioExecutionMode.CLOSE &&
+            request.stdioContextOptions.command.isEmpty()
+
+        val resolvedCloseSession = if(isCloseWithSessionOnly)
+        {
+            val sid = request.stdioContextOptions.sessionId
+            if(sid.isNullOrEmpty())
+            {
+                return PcpRequestResult(
+                    success = false,
+                    output = "",
+                    executionTimeMs = System.currentTimeMillis() - startTime,
+                    transport = Transport.Stdio,
+                    error = "Session ID required for CLOSE mode"
+                )
+            }
+
+            sessionManager.getSession(sid) ?: return PcpRequestResult(
+                success = false,
+                output = "",
+                executionTimeMs = System.currentTimeMillis() - startTime,
+                transport = Transport.Stdio,
+                error = "Session not found: $sid"
+            )
+        }
+        else
+        {
+            null
+        }
+
+        val effectiveCommand = resolvedCloseSession?.command ?: request.stdioContextOptions.command
+
         // Check if security is active - if context has any restrictions
         if(context.stdioOptions.isNotEmpty() || context.allowedDirectoryPaths.isNotEmpty() ||
             context.forbiddenDirectoryPaths.isNotEmpty() || context.allowedFiles.isNotEmpty() || 
@@ -61,7 +93,7 @@ class StdioExecutor : PcpExecutor
         {
             // Find matching command in context whitelist
             val matchingOption = context.stdioOptions.find { 
-                it.command == request.stdioContextOptions.command 
+                it.command == effectiveCommand 
             }
             
             if(matchingOption == null)
@@ -71,21 +103,24 @@ class StdioExecutor : PcpExecutor
                     output = "",
                     executionTimeMs = System.currentTimeMillis() - startTime,
                     transport = Transport.Stdio,
-                    error = "Command '${request.stdioContextOptions.command}' not in security whitelist"
+                    error = "Command '$effectiveCommand' not in security whitelist"
                 )
             }
             
-            // Validate filesystem restrictions
-            val pathValidation = validateFilesystemAccess(request.stdioContextOptions, context)
-            if(!pathValidation.isValid)
+            // Validate filesystem restrictions (skip for CLOSE since no new process or path is accessed)
+            if(!isCloseWithSessionOnly)
             {
-                return PcpRequestResult(
-                    success = false,
-                    output = "",
-                    executionTimeMs = System.currentTimeMillis() - startTime,
-                    transport = Transport.Stdio,
-                    error = pathValidation.error
-                )
+                val pathValidation = validateFilesystemAccess(request.stdioContextOptions, context)
+                if(!pathValidation.isValid)
+                {
+                    return PcpRequestResult(
+                        success = false,
+                        output = "",
+                        executionTimeMs = System.currentTimeMillis() - startTime,
+                        transport = Transport.Stdio,
+                        error = pathValidation.error
+                    )
+                }
             }
         }
         
@@ -107,14 +142,20 @@ class StdioExecutor : PcpExecutor
         }
         
         // Execute with merged context options (security enforced)
-        val contextOption = if(context.stdioOptions.isNotEmpty()) {
-            context.stdioOptions.find { it.command == request.stdioContextOptions.command } ?: StdioContextOptions()
+        val matchedContextOption = if(context.stdioOptions.isNotEmpty())
+        {
+            context.stdioOptions.find { it.command == effectiveCommand }
         }
         else
         {
-            StdioContextOptions()
+            null
         }
-        val mergedOptions = mergeContextOptions(request.stdioContextOptions, contextOption)
+        val contextOption = matchedContextOption ?: StdioContextOptions()
+        val mergedOptions = mergeContextOptions(
+            requestOptions = request.stdioContextOptions,
+            contextOptions = contextOption,
+            hasContextPolicy = matchedContextOption != null
+        )
 
         // Resolve auth token automatically if not manually set in callParams
         val finalCallParams = request.callParams.toMutableMap()
@@ -217,6 +258,31 @@ class StdioExecutor : PcpExecutor
                     )
                 }
             }
+
+            StdioExecutionMode.CLOSE ->
+            {
+                try
+                {
+                    val output = closeSession(secureRequest.stdioContextOptions, context)
+                    PcpRequestResult(
+                        success = true,
+                        output = output,
+                        executionTimeMs = System.currentTimeMillis() - startTime,
+                        transport = Transport.Stdio,
+                        error = null
+                    )
+                }
+                catch(e: Exception)
+                {
+                    PcpRequestResult(
+                        success = false,
+                        output = "",
+                        executionTimeMs = System.currentTimeMillis() - startTime,
+                        transport = Transport.Stdio,
+                        error = e.message
+                    )
+                }
+            }
         }
     }
     
@@ -261,7 +327,11 @@ class StdioExecutor : PcpExecutor
      * Merge context stdio options with request options.
      * Context options take precedence for security settings.
      */
-    private fun mergeContextOptions(requestOptions: StdioContextOptions, contextOptions: StdioContextOptions): StdioContextOptions
+    private fun mergeContextOptions(
+        requestOptions: StdioContextOptions,
+        contextOptions: StdioContextOptions,
+        hasContextPolicy: Boolean = false
+    ): StdioContextOptions
     {
         return StdioContextOptions().apply {
             // Use context command if specified, otherwise request command
@@ -314,6 +384,10 @@ class StdioExecutor : PcpExecutor
 
             keepSessionAlive = contextOptions.keepSessionAlive || requestOptions.keepSessionAlive
             bufferPersistence = contextOptions.bufferPersistence || requestOptions.bufferPersistence
+            mergeStderr = contextOptions.mergeStderr || requestOptions.mergeStderr
+            appendNewline = contextOptions.appendNewline && requestOptions.appendNewline
+            rawInput = if(hasContextPolicy) contextOptions.rawInput else requestOptions.rawInput
+            allowShellInput = if(hasContextPolicy) contextOptions.allowShellInput else requestOptions.allowShellInput
 
             maxBufferSize = when {
                 contextOptions.maxBufferSize > 0 -> contextOptions.maxBufferSize
@@ -382,7 +456,7 @@ class StdioExecutor : PcpExecutor
             
             if(!completed)
             {
-                process.destroyForcibly()
+                sessionManager.destroyProcessTree(process)
                 return PcpRequestResult(
                     success = false,
                     output = "",
@@ -510,7 +584,8 @@ class StdioExecutor : PcpExecutor
             command = options.command,
             args = options.args,
             ownerId = context.currentUserId,
-            workingDir = options.workingDirectory
+            workingDir = options.workingDirectory,
+            mergeStderr = options.mergeStderr
         )
 
         val result = InteractiveResult(
@@ -556,10 +631,22 @@ class StdioExecutor : PcpExecutor
 
         setupPersistentBuffer(session, options, context, logCreation = false)
 
-        // Sanitize input
-        val sanitizedInput = securityManager.sanitizeSessionInput(input)
+        if(!options.allowShellInput && securityManager.detectCommandInjection(input, allowShellInput = false))
+        {
+            throw SecurityException("Potential command injection detected in session input")
+        }
 
-        val response = sessionManager.sendInput(sessionId, sanitizedInput)
+        // Sanitize input
+        val sanitizedInput = securityManager.sanitizeSessionInput(
+            input = input,
+            preserveControlBytes = options.rawInput
+        )
+
+        val response = sessionManager.sendInput(
+            sessionId = sessionId,
+            input = sanitizedInput,
+            appendNewline = options.appendNewline
+        )
 
         bufferManager.appendToBuffer(session.bufferId, sanitizedInput, BufferDirection.INPUT, context = context)
         bufferManager.appendToBuffer(session.bufferId, response.output, BufferDirection.OUTPUT, context = context)
@@ -610,6 +697,43 @@ class StdioExecutor : PcpExecutor
         return replay.toString()
     }
 
+    /**
+     * Close an existing persistent session and reap its child process tree.
+     */
+    private fun closeSession(options: StdioContextOptions, context: PcpContext): String
+    {
+        val sessionId = options.sessionId
+            ?: throw IllegalArgumentException("Session ID required for CLOSE mode")
+
+        val session = sessionManager.getSession(sessionId)
+            ?: throw IllegalArgumentException("Session not found: $sessionId")
+
+        if(context.enableSessionAccessControl && session.ownerId != context.currentUserId)
+        {
+            throw SecurityException("Session access denied for user ${context.currentUserId}")
+        }
+
+        if(options.bufferPersistence)
+        {
+            setupPersistentBuffer(session, options, context, logCreation = false)
+            bufferManager.appendToBuffer(
+                session.bufferId,
+                "Session closed: $sessionId",
+                BufferDirection.OUTPUT,
+                mapOf("event" to "session_closed"),
+                context
+            )
+        }
+
+        val closed = sessionManager.closeSession(sessionId)
+        if(!closed)
+        {
+            throw IllegalStateException("Failed to close session: $sessionId")
+        }
+
+        return "Session closed: $sessionId"
+    }
+
     private suspend fun executePersistentOneShot(request: PcPRequest, context: PcpContext): PcpRequestResult
     {
         val startTime = System.currentTimeMillis()
@@ -635,7 +759,8 @@ class StdioExecutor : PcpExecutor
                 command = options.command,
                 args = options.args,
                 ownerId = context.currentUserId,
-                workingDir = options.workingDirectory
+                workingDir = options.workingDirectory,
+                mergeStderr = options.mergeStderr
             )
 
             val persistentSession = session!!
@@ -655,6 +780,17 @@ class StdioExecutor : PcpExecutor
             }
             else ""
 
+            val initialStderr = sessionManager.drainStderr(persistentSession.sessionId)
+            if(initialStderr.isNotEmpty() && options.bufferPersistence)
+            {
+                bufferManager.appendToBuffer(
+                    persistentSession.bufferId,
+                    initialStderr,
+                    BufferDirection.ERROR,
+                    context = context
+                )
+            }
+
             val output = buildString {
                 append("Session created: ${persistentSession.sessionId}")
                 if(options.bufferPersistence)
@@ -665,6 +801,11 @@ class StdioExecutor : PcpExecutor
                 {
                     append("\n")
                     append(initialOutput.trimEnd())
+                }
+                if(initialStderr.isNotBlank())
+                {
+                    append("\nSTDERR: ")
+                    append(initialStderr.trimEnd())
                 }
             }.ifBlank { "Session created: ${persistentSession.sessionId}" }
 

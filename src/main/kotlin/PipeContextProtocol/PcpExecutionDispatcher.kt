@@ -25,7 +25,8 @@ data class BufferedOutput(
     val binary: ByteArray?,
     val totalBytes: Long,
     val truncated: Boolean,
-    val overflowPath: String? = null
+    val overflowPath: String? = null,
+    val timedOut: Boolean = false
 )
 
 /**

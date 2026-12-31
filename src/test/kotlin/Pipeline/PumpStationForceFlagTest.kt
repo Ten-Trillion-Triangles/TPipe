@@ -608,7 +608,7 @@ class PumpStationForceFlagTest
             .setDispatchAgent(dispatchAlwaysPicks("p1"))
             .setLorebookAgent(MockP2PAgent())
             .setBackgroundTurnInterval(0)
-            .enableTracing(TraceConfig(enabled = true))
+            .enableTracing(TraceConfig(enabled = true, detailLevel = com.TTT.Debug.TraceDetailLevel.VERBOSE))
         station.addPath(testPath("p1"))
         station.force(PumpStationForceTarget.Lorebook)
 

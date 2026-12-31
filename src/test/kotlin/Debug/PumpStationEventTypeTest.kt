@@ -36,8 +36,14 @@ class PumpStationEventTypeTest
         val criticalEvents = listOf(
             TraceEventType.PUMP_STATION_FAILED,
             TraceEventType.PUMP_STATION_PATH_FAILED,
+            TraceEventType.PUMP_STATION_PATH_BATCH_FAILED,
             TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED,
-            TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED
+            TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED,
+            TraceEventType.PUMP_STATION_COMPACTION_INFLATED,
+            TraceEventType.PUMP_STATION_COMPACTION_ROLLED_BACK,
+            TraceEventType.PUMP_STATION_COMPACTION_HANDED_OFF,
+            TraceEventType.PUMP_STATION_INTERRUPT_OVERFLOW_DROPPED,
+            TraceEventType.PUMP_STATION_HARNESS_WARNING
         )
         for (eventType in criticalEvents)
         {
@@ -67,8 +73,14 @@ class PumpStationEventTypeTest
             TraceEventType.PUMP_STATION_PATH_STARTED,
             TraceEventType.PUMP_STATION_PATH_COMPLETED,
             TraceEventType.PUMP_STATION_PATH_HIDDEN,
+            TraceEventType.PUMP_STATION_PATH_BATCH_COMPLETED,
             TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED,
-            TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED
+            TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED,
+            TraceEventType.PUMP_STATION_SAFE_PRUNE_APPLIED,
+            TraceEventType.PUMP_STATION_STEERING_INJECTED,
+            TraceEventType.PUMP_STATION_INTERRUPT_FIRED,
+            TraceEventType.PUMP_STATION_WAIT_COMPLETED,
+            TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED
         )
         for (eventType in standardEvents)
         {
@@ -86,19 +98,30 @@ class PumpStationEventTypeTest
         val detailedEvents = listOf(
             TraceEventType.PUMP_STATION_HEALTH_CHECK_STARTED,
             TraceEventType.PUMP_STATION_JUDGE_STARTED,
+            TraceEventType.PUMP_STATION_JUDGE_SKIPPED,
             TraceEventType.PUMP_STATION_DISPATCH_STARTED,
+            TraceEventType.PUMP_STATION_DISPATCH_REPAIR_STARTED,
+            TraceEventType.PUMP_STATION_DISPATCH_AUTO_REPAIRED,
             TraceEventType.PUMP_STATION_PATH_SAFETY_STARTED,
             TraceEventType.PUMP_STATION_PATH_SAFETY_COMPLETED,
             TraceEventType.PUMP_STATION_PATH_VALIDATION_COMPLETED,
+            TraceEventType.PUMP_STATION_PATH_BATCH_STARTED,
             TraceEventType.PUMP_STATION_INTERVENTION_STARTED,
             TraceEventType.PUMP_STATION_INTERVENTION_COMPLETED,
             TraceEventType.PUMP_STATION_FOREGROUND_AGENT_COMPLETED,
             TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED,
+            TraceEventType.PUMP_STATION_NESTED_P2P_COMPLETED,
+            TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED,
             TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED,
+            TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED,
             TraceEventType.PUMP_STATION_COMPACTION_STARTED,
             TraceEventType.PUMP_STATION_COMPACTION_COMPLETED,
             TraceEventType.PUMP_STATION_GOAL_VALIDATION_STARTED,
-            TraceEventType.PUMP_STATION_STASH_CREATED
+            TraceEventType.PUMP_STATION_STASH_CREATED,
+            TraceEventType.PUMP_STATION_WAIT_STARTED,
+            TraceEventType.PUMP_STATION_SUPERPATH_ROUTED,
+            TraceEventType.PUMP_STATION_FORCE_APPLIED,
+            TraceEventType.PUMP_STATION_GATEWAY_EVALUATED
         )
         for (eventType in detailedEvents)
         {
@@ -106,6 +129,126 @@ class PumpStationEventTypeTest
                 TraceEventPriority.DETAILED,
                 EventPriorityMapper.getPriority(eventType),
                 "$eventType should be DETAILED"
+            )
+        }
+    }
+
+    @Test
+    fun bookkeepingEventsAreInternal()
+    {
+        val internalEvents = listOf(
+            TraceEventType.PUMP_STATION_SAFE_PRUNE_DRY_RUN_COMPLETED,
+            TraceEventType.PUMP_STATION_FORCE_SKIPPED,
+            TraceEventType.PUMP_STATION_GATEWAY_SKIPPED
+        )
+        for (eventType in internalEvents)
+        {
+            assertEquals(
+                TraceEventPriority.INTERNAL,
+                EventPriorityMapper.getPriority(eventType),
+                "$eventType should be INTERNAL"
+            )
+            assertFalse(
+                EventPriorityMapper.shouldTrace(eventType, TraceDetailLevel.VERBOSE),
+                "VERBOSE should hide INTERNAL event $eventType"
+            )
+            assertTrue(
+                EventPriorityMapper.shouldTrace(eventType, TraceDetailLevel.DEBUG),
+                "DEBUG should include INTERNAL event $eventType"
+            )
+        }
+    }
+
+    @Test
+    fun everyPumpStationEventIsExplicitlyClassifiedWithoutSilentFallthrough()
+    {
+        val expectedBuckets: Map<TraceEventType, TraceEventPriority> = buildMap {
+            listOf(
+                TraceEventType.PUMP_STATION_FAILED,
+                TraceEventType.PUMP_STATION_PATH_FAILED,
+                TraceEventType.PUMP_STATION_PATH_BATCH_FAILED,
+                TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED,
+                TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED,
+                TraceEventType.PUMP_STATION_COMPACTION_INFLATED,
+                TraceEventType.PUMP_STATION_COMPACTION_ROLLED_BACK,
+                TraceEventType.PUMP_STATION_COMPACTION_HANDED_OFF,
+                TraceEventType.PUMP_STATION_INTERRUPT_OVERFLOW_DROPPED,
+                TraceEventType.PUMP_STATION_HARNESS_WARNING
+            ).forEach { put(it, TraceEventPriority.CRITICAL) }
+
+            listOf(
+                TraceEventType.PUMP_STATION_STARTED,
+                TraceEventType.PUMP_STATION_COMPLETED,
+                TraceEventType.PUMP_STATION_SUSPENDED,
+                TraceEventType.PUMP_STATION_RESUMED,
+                TraceEventType.PUMP_STATION_HEALTH_CHECK_COMPLETED,
+                TraceEventType.PUMP_STATION_JUDGE_COMPLETED,
+                TraceEventType.PUMP_STATION_DISPATCH_COMPLETED,
+                TraceEventType.PUMP_STATION_MEMORY_UPDATE_COMPLETED,
+                TraceEventType.PUMP_STATION_GOAL_VALIDATION_COMPLETED,
+                TraceEventType.PUMP_STATION_POST_GOAL_COMPLETED,
+                TraceEventType.PUMP_STATION_PATH_SELECTED,
+                TraceEventType.PUMP_STATION_PATH_STARTED,
+                TraceEventType.PUMP_STATION_PATH_COMPLETED,
+                TraceEventType.PUMP_STATION_PATH_HIDDEN,
+                TraceEventType.PUMP_STATION_PATH_BATCH_COMPLETED,
+                TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED,
+                TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED,
+                TraceEventType.PUMP_STATION_SAFE_PRUNE_APPLIED,
+                TraceEventType.PUMP_STATION_STEERING_INJECTED,
+                TraceEventType.PUMP_STATION_INTERRUPT_FIRED,
+                TraceEventType.PUMP_STATION_WAIT_COMPLETED,
+                TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED
+            ).forEach { put(it, TraceEventPriority.STANDARD) }
+
+            listOf(
+                TraceEventType.PUMP_STATION_HEALTH_CHECK_STARTED,
+                TraceEventType.PUMP_STATION_JUDGE_STARTED,
+                TraceEventType.PUMP_STATION_JUDGE_SKIPPED,
+                TraceEventType.PUMP_STATION_DISPATCH_STARTED,
+                TraceEventType.PUMP_STATION_DISPATCH_REPAIR_STARTED,
+                TraceEventType.PUMP_STATION_DISPATCH_AUTO_REPAIRED,
+                TraceEventType.PUMP_STATION_PATH_SAFETY_STARTED,
+                TraceEventType.PUMP_STATION_PATH_SAFETY_COMPLETED,
+                TraceEventType.PUMP_STATION_PATH_VALIDATION_COMPLETED,
+                TraceEventType.PUMP_STATION_PATH_BATCH_STARTED,
+                TraceEventType.PUMP_STATION_INTERVENTION_STARTED,
+                TraceEventType.PUMP_STATION_INTERVENTION_COMPLETED,
+                TraceEventType.PUMP_STATION_FOREGROUND_AGENT_COMPLETED,
+                TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED,
+                TraceEventType.PUMP_STATION_NESTED_P2P_COMPLETED,
+                TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED,
+                TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED,
+                TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED,
+                TraceEventType.PUMP_STATION_COMPACTION_STARTED,
+                TraceEventType.PUMP_STATION_COMPACTION_COMPLETED,
+                TraceEventType.PUMP_STATION_GOAL_VALIDATION_STARTED,
+                TraceEventType.PUMP_STATION_STASH_CREATED,
+                TraceEventType.PUMP_STATION_WAIT_STARTED,
+                TraceEventType.PUMP_STATION_SUPERPATH_ROUTED,
+                TraceEventType.PUMP_STATION_FORCE_APPLIED,
+                TraceEventType.PUMP_STATION_GATEWAY_EVALUATED
+            ).forEach { put(it, TraceEventPriority.DETAILED) }
+
+            listOf(
+                TraceEventType.PUMP_STATION_SAFE_PRUNE_DRY_RUN_COMPLETED,
+                TraceEventType.PUMP_STATION_FORCE_SKIPPED,
+                TraceEventType.PUMP_STATION_GATEWAY_SKIPPED
+            ).forEach { put(it, TraceEventPriority.INTERNAL) }
+        }
+
+        val allPumpStationEvents = TraceEventType.values().filter { it.name.startsWith("PUMP_STATION_") }.toSet()
+        assertEquals(
+            allPumpStationEvents,
+            expectedBuckets.keys,
+            "Every PUMP_STATION_* TraceEventType must have an explicit expected priority entry"
+        )
+        for ((eventType, expectedPriority) in expectedBuckets)
+        {
+            assertEquals(
+                expectedPriority,
+                EventPriorityMapper.getPriority(eventType),
+                "Priority mismatch for $eventType"
             )
         }
     }

@@ -171,6 +171,7 @@ enum class PathRiskLevel
  * @param memoryMode Current mode this harness is set to.
  * @param memoryStrategy
  */
+@kotlinx.serialization.Serializable
 data class MemoryActionResult(
     var memoryMode: PumpStationMemoryManagementMode,
     var memoryStrategy: PumpStationCompactionStrategy,
@@ -1892,6 +1893,32 @@ suspend fun interruptNow(text: String)
     private var lastHealthCheckTurn: Int = 0
 
     /**
+     * Optional predicate/trigger hook evaluated before built-in health triggers.
+     * Returning a non-null trigger reason wakes [healthAgent] with that reason;
+     * returning null leaves the health check dormant unless another trigger fires.
+     */
+    private var healthTriggerFunction: (suspend (harness: PumpStation) -> String?)? = null
+
+    /**
+     * Optional DITL hook invoked before serializing [HealthContext] to the health agent.
+     */
+    private var preHealthContextFunction: (suspend (context: HealthContext, harness: PumpStation) -> HealthContext)? = null
+
+    /**
+     * Optional DITL hook invoked after parsing [HealthReport] and before emitting
+     * [HealthCheckCompleted] or acting on `terminateHarness`.
+     */
+    private var postHealthCheckFunction: (suspend (report: HealthReport, harness: PumpStation) -> HealthReport)? = null
+
+    private val healthCheckInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val pendingHealthTermination = java.util.concurrent.atomic.AtomicBoolean(false)
+    // JVM intrinsic monitor lock (`synchronized(healthTelemetryLock)`) guarding bounded in-memory telemetry buffers.
+    private val healthTelemetryLock = Any()
+    private val recentPathOutcomes = kotlin.collections.ArrayDeque<Boolean>()
+    private val recentErrorSummaries = kotlin.collections.ArrayDeque<String>()
+    private val recentOutcomeDigests = kotlin.collections.ArrayDeque<String>()
+
+    /**
      * Optional background lorebook agent. Invoked as the first background agent in the harness if present.
      * Is used to update the lorebook of the [PumpStation] internal context window/minibank.
      */
@@ -2115,6 +2142,20 @@ private fun pathKey(name: String): String = name.lowercase()
     private var backgroundTurnInterval = 5
 
     /**
+     * Optional per-agent turn interval for [lorebookAgent]. When null, falls back to
+     * [backgroundTurnInterval]. Values <= 0 disable periodic interval-based lorebook runs
+     * (pressure and explicit force still trigger it).
+     */
+    private var lorebookTurnInterval: Int? = null
+
+    /**
+     * Optional per-agent turn interval for [summaryAgent]. When null, falls back to
+     * [backgroundTurnInterval]. Values <= 0 disable periodic interval-based summary runs
+     * (pressure, compaction, and explicit force still trigger it).
+     */
+    private var summaryTurnInterval: Int? = null
+
+    /**
      * Defines the default concurrency mode. This affects how background tasks impact the harness loop.
      *
      * @see PumpStationConcurrencyMode
@@ -2147,7 +2188,7 @@ private fun pathKey(name: String): String = name.lowercase()
     private var maxTurnHistorySize = 50
 
     /** Controls whether turn history is emitted as text, structured context, or both. */
-    private var historyTransport = PumpStationHistoryTransport.TextOnly
+    private var historyTransport = PumpStationHistoryTransport.ContextOnly
 
     /** Controls which retained history is supplied to goal validation. */
     private var goalHistorySource = PumpStationGoalHistorySource.Curated
@@ -2522,6 +2563,25 @@ private fun pathKey(name: String): String = name.lowercase()
     private var asyncPathsAppendToTurnHistory: Boolean = true
 
     /**
+     * When true, MultiPath dispatch records a compact schema-valid `PathRequestList` JSON
+     * assistant entry before fanning out, and [drainPendingAsyncResults] appends async path
+     * results as [ConverseRole.harness] entries prefixed with `[Path Result: <name> (...)]`
+     * so models can distinguish their own tool calls from completed tool outputs while
+     * reinforcing the required JSON dispatch contract.
+     * Defaults to false to preserve legacy history semantics.
+     */
+    private var recordMultiPathCallAttribution: Boolean = false
+
+    /**
+     * When true, [setStreamingCallbackRecursive] propagates streaming callbacks to
+     * internal control/background agents (`judgeAgent`, `goalAgent`, `healthAgent`,
+     * `summaryAgent`, `lorebookAgent`, `interventionAgent`, `preInitAgent`,
+     * `pathSafetyAgent`, and additional harness agent slots). Set to false when
+     * user-facing streams should receive only `dispatchAgent` and path output.
+     */
+    private var streamInternalControlAgents: Boolean = true
+
+    /**
      * When true, async harness agents (slots added with [PumpStationConcurrencyMode.Async])
      * are appended to [turnHistory] by the foreground drain on completion. The default
      * is false to preserve the historical fire-and-forget semantics of async harness
@@ -2574,12 +2634,21 @@ private fun pathKey(name: String): String = name.lowercase()
      * event queue and observer hook) so a trace can be exported via [getTraceReport] and visualized
      * by [com.TTT.Debug.TraceVisualizer].
      */
+    @Volatile
     private var tracingEnabled: Boolean = false
+
+    /**
+     * True once [enableTracing] or [disableTracing] has been invoked explicitly on this station.
+     * Prevents unconfigured stations from clobbering tracing configured directly on child agents.
+     */
+    @Volatile
+    private var tracingConfigured: Boolean = false
 
     /**
      * Tracing configuration in effect when [tracingEnabled] is true.
      */
-    private var traceConfig: TraceConfig = TraceConfig(enabled = true)
+    @Volatile
+    private var traceConfig: TraceConfig = TraceConfig(enabled = false)
 
     /**
      * Manifest of stashed content entries. Mirrors the [stash] map with richer metadata
@@ -2698,6 +2767,14 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     private var maxConsecutiveUnknownPaths: Int? = null
 
+    /**
+     * Loop guard: maximum consecutive turns where dispatch fails (exhausts
+     * JSON repair or receives an empty/invalid result) before halting with
+     * [PumpStationExitReason.Error] and [PumpStationError.DispatchJsonRepairFailed].
+     * Null (the default) preserves existing unbounded retry behavior.
+     */
+    private var maxConsecutiveDispatchFailures: Int? = null
+
 //=====================================Group Q: SafePrune (optional deterministic cleanup)==========================
 
     /**
@@ -2792,6 +2869,13 @@ private fun pathKey(name: String): String = name.lowercase()
      * the public API for the guard is the DSL `maxConsecutiveUnknownPaths` field.
      */
     internal var consecutiveUnknownPathCount: Int = 0
+
+    /**
+     * Counts consecutive dispatch failures (exhausted repair or empty/invalid
+     * dispatch output) for [maxConsecutiveDispatchFailures] enforcement.
+     * Reset to 0 on any valid dispatch or guard trip.
+     */
+    internal var consecutiveDispatchFailureCount: Int = 0
 
     /**
      * Name of the last selected path, used to detect same-path repetition.
@@ -3078,43 +3162,63 @@ private fun pathKey(name: String): String = name.lowercase()
         propagateSettingsToAllAgents()
     }
 
+    private fun collectAllHarnessAgents(): List<P2PInterface> = buildList {
+        judgeAgent?.let { add(it) }
+        dispatchAgent?.let { add(it) }
+        interventionAgent?.let { add(it) }
+        healthAgent?.let { add(it) }
+        lorebookAgent?.let { add(it) }
+        summaryAgent?.let { add(it) }
+        goalAgent?.let { add(it) }
+        postGoalAgent?.let { add(it) }
+        preInitAgent?.let { add(it) }
+        pathSafetyAgent?.let { add(it) }
+        for (slot in additionalHarnessAgentSlots)
+        {
+            slot.agent?.let { add(it) }
+        }
+    }
+
+    /**
+     * Propagates tracing enable/disable state to child [Pipeline] harness agents.
+     * When tracing has never been configured on this station, child agents keep their own state.
+     */
+    private fun propagateTracingStateToAgents()
+    {
+        if (!tracingEnabled && !tracingConfigured) return
+        val traceCfg = traceConfig
+        for (agent in collectAllHarnessAgents())
+        {
+            if (tracingEnabled)
+            {
+                (agent as? Pipeline)?.enableTracing(traceCfg)
+            }
+            else
+            {
+                (agent as? Pipeline)?.disableTracingInternal()
+            }
+        }
+    }
+
     /**
      * Propagates token budget and pipe settings to all agents recursively.
      */
     private fun propagateSettingsToAllAgents()
     {
-        val allAgents = buildList {
-            judgeAgent?.let { add(it) }
-            dispatchAgent?.let { add(it) }
-            interventionAgent?.let { add(it) }
-            healthAgent?.let { add(it) }
-            lorebookAgent?.let { add(it) }
-            summaryAgent?.let { add(it) }
-            goalAgent?.let { add(it) }
-            preInitAgent?.let { add(it) }
-            pathSafetyAgent?.let { add(it) }
-            for (slot in additionalHarnessAgentSlots)
-            {
-                slot.agent?.let { add(it) }
-            }
-        }
-
+        val allAgents = collectAllHarnessAgents()
         val budget = tokenBudgetSettings
         val settings = pipeSettings
-        val traceCfg = traceConfig
         for (agent in allAgents)
         {
             budget?.let { agent.setTokenBudgetRecursive(it) }
             settings?.let { agent.setPipeSettingsRecursively(it) }
-            // Propagate tracing to child agent pipelines so each one records its own LLM
-            // IO into the global PipeTracer under its own pipelineId. Without this, only
-            // the pump station's own runId stream is populated and the per-agent HTML
-            // exports come out empty (verified: agent-*.html was 0 bytes until this).
-            if (tracingEnabled)
-            {
-                (agent as? Pipeline)?.enableTracing(traceCfg)
-            }
         }
+        // Propagate tracing to child agent pipelines so each one records its own LLM
+        // IO into the global PipeTracer under its own pipelineId (or disables it when
+        // PumpStation tracing was explicitly disabled). Without this, only the pump
+        // station's own runId stream is populated and the per-agent HTML exports come
+        // out empty (verified: agent-*.html was 0 bytes until this).
+        propagateTracingStateToAgents()
     }
 
     /**
@@ -3338,23 +3442,28 @@ private fun pathKey(name: String): String = name.lowercase()
     {
         val activeChild = synchronized(streamingCallbackLock)
         {
-            if (retainedStreamingCallbacks.none { it === callback })
+            if(retainedStreamingCallbacks.none { it === callback })
             {
                 retainedStreamingCallbacks.add(callback)
             }
-            judgeAgent?.setStreamingCallbackForSession(callback)
+
             dispatchAgent?.setStreamingCallbackForSession(callback)
-            interventionAgent?.setStreamingCallbackForSession(callback)
-            healthAgent?.setStreamingCallbackForSession(callback)
-            lorebookAgent?.setStreamingCallbackForSession(callback)
-            summaryAgent?.setStreamingCallbackForSession(callback)
-            goalAgent?.setStreamingCallbackForSession(callback)
-            preInitAgent?.setStreamingCallbackForSession(callback)
-            pathSafetyAgent?.setStreamingCallbackForSession(callback)
-            for (slot in additionalHarnessAgentSlots)
+            if(streamInternalControlAgents)
             {
-                slot.agent?.setStreamingCallbackForSession(callback)
+                judgeAgent?.setStreamingCallbackForSession(callback)
+                interventionAgent?.setStreamingCallbackForSession(callback)
+                healthAgent?.setStreamingCallbackForSession(callback)
+                lorebookAgent?.setStreamingCallbackForSession(callback)
+                summaryAgent?.setStreamingCallbackForSession(callback)
+                goalAgent?.setStreamingCallbackForSession(callback)
+                preInitAgent?.setStreamingCallbackForSession(callback)
+                pathSafetyAgent?.setStreamingCallbackForSession(callback)
+                for(slot in additionalHarnessAgentSlots)
+                {
+                    slot.agent?.setStreamingCallbackForSession(callback)
+                }
             }
+
             pathList.values.forEach { it.setStreamingCallbackForSession(callback) }
             reservePaths.values.forEach { it.setStreamingCallbackForSession(callback) }
             activeForegroundChild.get()?.station
@@ -3591,6 +3700,7 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     private fun emitEvent(event: PumpStationEvent)
     {
+        recordHealthTelemetryFromEvent(event)
         eventObserver.get()?.invoke(event)
         eventObservers.forEach { it.callback(event) }
         // Mirror to the global PipeTracer when tracing is enabled. The funnel is implemented
@@ -3678,6 +3788,69 @@ private fun pathKey(name: String): String = name.lowercase()
     internal val healthAgentBuilderFunctionInternal get() = healthAgentBuilderFunction
     internal val healthAgentTurnIntervalInternal get() = healthAgentTurnInterval
     internal val healthAgentErrorRatioThresholdInternal get() = healthAgentErrorRatioThreshold
+    internal val healthAgentConcurrencyModeInternal get() = healthAgentConcurrencyMode
+    internal val healthTriggerFunctionInternal get() = healthTriggerFunction
+    internal val preHealthContextFunctionInternal get() = preHealthContextFunction
+    internal val postHealthCheckFunctionInternal get() = postHealthCheckFunction
+    internal val healthCheckInFlightInternal get() = healthCheckInFlight
+    internal val pendingHealthTerminationInternal get() = pendingHealthTermination
+
+    internal fun recordHealthTelemetryFromEvent(event: PumpStationEvent)
+    {
+        synchronized(healthTelemetryLock) {
+            when(event)
+            {
+                is PathCompleted ->
+                {
+                    if(recentPathOutcomes.size >= 10) recentPathOutcomes.removeFirst()
+                    recentPathOutcomes.addLast(true)
+                    val preview = event.result?.text?.replace('\n', ' ')?.trim()?.take(160).orEmpty()
+                    if(recentOutcomeDigests.size >= 12) recentOutcomeDigests.removeFirst()
+                    recentOutcomeDigests.addLast("[T${event.turnIndex}] ${event.pathName} -> OK: $preview")
+                }
+                is PathFailed ->
+                {
+                    if(recentPathOutcomes.size >= 10) recentPathOutcomes.removeFirst()
+                    recentPathOutcomes.addLast(false)
+                    val msg = (event.errorMessage ?: event.error.name).replace('\n', ' ').trim()
+                    if(recentErrorSummaries.size >= 10) recentErrorSummaries.removeFirst()
+                    recentErrorSummaries.addLast("[T${event.turnIndex}] ${event.pathName}: ${msg.take(240)}")
+                    if(recentOutcomeDigests.size >= 12) recentOutcomeDigests.removeFirst()
+                    recentOutcomeDigests.addLast("[T${event.turnIndex}] ${event.pathName} -> FAIL: ${msg.take(160)}")
+                }
+                is PathBatchFailed ->
+                {
+                    val msg = event.errorMessage.replace('\n', ' ').trim()
+                    if(recentErrorSummaries.size >= 10) recentErrorSummaries.removeFirst()
+                    recentErrorSummaries.addLast("[T${event.turnIndex}] dispatchBatch: ${msg.take(240)}")
+                }
+                else -> {}
+            }
+        }
+    }
+
+    internal fun snapshotRecentPathOutcomes(): List<Boolean> = synchronized(healthTelemetryLock) {
+        recentPathOutcomes.toList()
+    }
+
+    internal fun snapshotRecentErrorSummaries(): List<String> = synchronized(healthTelemetryLock) {
+        recentErrorSummaries.toList()
+    }
+
+    internal fun snapshotRecentOutcomeDigests(): List<String> = synchronized(healthTelemetryLock) {
+        recentOutcomeDigests.toList()
+    }
+
+    internal fun resetHealthTelemetry()
+    {
+        synchronized(healthTelemetryLock) {
+            recentPathOutcomes.clear()
+            recentErrorSummaries.clear()
+            recentOutcomeDigests.clear()
+        }
+        lastHealthCheckTurn = 0
+        pendingHealthTermination.set(false)
+    }
     internal val judgeAgentInternal get() = judgeAgent
     internal val dispatchAgentInternal get() = dispatchAgent
     internal val interventionAgentInternal get() = interventionAgent
@@ -3689,10 +3862,14 @@ private fun pathKey(name: String): String = name.lowercase()
     internal val lorebookAgentInternal get() = lorebookAgent
     internal val summaryAgentInternal get() = summaryAgent
     internal val backgroundTurnIntervalInternal get() = backgroundTurnInterval
+    internal val lorebookTurnIntervalInternal get() = lorebookTurnInterval
+    internal val summaryTurnIntervalInternal get() = summaryTurnInterval
     internal val maxConcurrentBackgroundAgentsInternal get() = maxConcurrentBackgroundAgents
     internal val asyncJobsScopedToStationInternal get() = asyncJobsScopedToStation
     internal val asyncAgentsAppendToTurnHistoryInternal get() = asyncAgentsAppendToTurnHistory
     internal val asyncPathsAppendToTurnHistoryInternal get() = asyncPathsAppendToTurnHistory
+    internal val recordMultiPathCallAttributionInternal get() = recordMultiPathCallAttribution
+    internal val streamInternalControlAgentsInternal get() = streamInternalControlAgents
     internal val foregroundTurnIntervalInternal get() = foregroundTurnInterval
     internal val additionalHarnessAgentSlotsInternal get() = additionalHarnessAgentSlots
     internal val compactionThresholdInternal get() = compactionThreshold
@@ -3758,6 +3935,8 @@ private fun pathKey(name: String): String = name.lowercase()
     internal val lastSelectedPathNameInternal get() = lastSelectedPathName
     internal val maxConsecutiveUnknownPathsInternal: Int?
         get() = maxConsecutiveUnknownPaths
+    internal val maxConsecutiveDispatchFailuresInternal: Int?
+        get() = maxConsecutiveDispatchFailures
 
     //=====================================Tracing Accessors================================================
     // Internal accessors so PumpStationHelpers.kt and PumpStationLoop.kt extension functions can read
@@ -3765,6 +3944,7 @@ private fun pathKey(name: String): String = name.lowercase()
     // global PipeTracer. The helper does its own null checks; we only need to expose the flag.
 
     internal val tracingEnabledInternal get() = tracingEnabled
+    internal val traceConfigInternal get() = traceConfig
 
     //=====================================Group L accessors======================================================
     // Internal accessor for the private [maxGoalFailAttempts] field so that
@@ -4070,9 +4250,10 @@ private fun pathKey(name: String): String = name.lowercase()
 
 
     /**
-     * Enables tracing for this PumpStation with the specified configuration. When enabled, every
-     * [PumpStationEvent] emitted by the loop is mirrored into the global [PipeTracer] so the trace
-     * can be exported via [getTraceReport] and visualized by [com.TTT.Debug.TraceVisualizer].
+     * Enables (or disables, when [TraceConfig.enabled] is false) tracing for this PumpStation with
+     * the specified configuration. When enabled, every [PumpStationEvent] emitted by the loop that
+     * passes [TraceConfig.detailLevel] is mirrored into the global [PipeTracer] so the trace can
+     * be exported via [getTraceReport] and visualized by [com.TTT.Debug.TraceVisualizer].
      *
      * The PumpStation trace is keyed by [taskState.runId] (generated in [P2PInit]). Calling
      * [enableTracing] before [executeLocal] ensures the trace stream is created at the start of
@@ -4083,10 +4264,32 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     fun enableTracing(config: TraceConfig = TraceConfig(enabled = true)): PumpStation
     {
-        this.tracingEnabled = true
+        this.tracingConfigured = true
+        this.tracingEnabled = config.enabled
         this.traceConfig = config
-        PipeTracer.enable()
+        if (config.enabled)
+        {
+            PipeTracer.enable()
+        }
+        // Applied outside the enabled guard to match DistributionGrid.enableTracing() and
+        // preserve ContainerMaxHistoryPropagationTest when TraceConfig(maxHistory = N) is passed.
         PipeTracer.setMaxHistory(config.maxHistory)
+        propagateTracingStateToAgents()
+        return this
+    }
+
+    /**
+     * Disables tracing for this PumpStation and propagates the disabled state to child [Pipeline]
+     * harness agents without modifying the global [PipeTracer] singleton.
+     *
+     * @return This PumpStation for method chaining.
+     */
+    fun disableTracing(): PumpStation
+    {
+        this.tracingConfigured = true
+        this.tracingEnabled = false
+        this.traceConfig = this.traceConfig.copy(enabled = false)
+        propagateTracingStateToAgents()
         return this
     }
 
@@ -4708,7 +4911,8 @@ private fun pathKey(name: String): String = name.lowercase()
             runId = taskState.runId,
             turnIndex = taskState.turnIndex,
             pathName = pathName,
-            riskLevel = riskLevel
+            riskLevel = riskLevel,
+            inputPreview = input.text.take(400).ifBlank { null }
         ))
 
         // --- Execute the path ---
@@ -4731,6 +4935,11 @@ private fun pathKey(name: String): String = name.lowercase()
             // Timeouts are path-level, not harness-level, failures: skip
             // lastError so the loop continues instead of breaking into
             // runFinalizationPhase on the first transport timeout.
+            val structuredError = extractStructuredPathError(e)
+            val cleanErrorMessage = structuredError?.message?.takeIf { it.isNotBlank() }
+                ?: e.message?.takeIf { it.isNotBlank() }
+                ?: e::class.simpleName
+                ?: "Path execution failed"
             val errorCode = classifyPathException(e)
             emitEventInternal(PathFailed(
                 runId = taskState.runId,
@@ -4738,14 +4947,31 @@ private fun pathKey(name: String): String = name.lowercase()
                 pathName = pathName,
                 riskLevel = riskLevel,
                 error = errorCode,
-                errorMessage = e.message
+                errorMessage = cleanErrorMessage
             ))
             if (errorCode != PumpStationError.PathTimeout)
             {
                 taskState.lastError = PumpStationError.PathExecutionException
             }
             taskState.currentPathName = priorPathName
-            return input
+            val failureText = if(structuredError != null && structuredError.message.isNotBlank())
+            {
+                formatStructuredPathError(pathName, structuredError)
+            }
+
+            else
+            {
+                buildLlmErrorMessage(
+                    errorCode,
+                    mapOf(
+                        "pathName" to pathName,
+                        "input" to input.text.take(400),
+                        "exceptionMessage" to cleanErrorMessage
+                    )
+                )
+            }
+
+            return MultimodalContent(text = failureText)
         }
         finally
         {
@@ -4825,6 +5051,11 @@ private fun pathKey(name: String): String = name.lowercase()
         {
             val resultContent = MultimodalContent()
             resultContent.addText(transformed.toString())
+            if(transformed.binaryContent.isNotEmpty())
+            {
+                resultContent.binaryContent.addAll(transformed.binaryContent)
+            }
+
             resultContent.metadata["pathName"] = pathName
             resultContent.metadata["turnIndex"] = taskState.turnIndex
             val turnEntry = ConverseData(role = ConverseRole.assistant, content = resultContent)
@@ -5669,7 +5900,7 @@ private fun pathKey(name: String): String = name.lowercase()
     /**
      * Sets the maximum number of raw turn history entries to retain.
      *
-     * @param value The maximum raw turn history size, or null to disable the cap.
+     * @param value The maximum raw turn history size, or null / <= 0 to disable the cap.
      * @return This PumpStation instance for method chaining.
      */
     fun setMaxRawTurnHistorySize(value: Int?): PumpStation
@@ -5955,9 +6186,26 @@ private fun pathKey(name: String): String = name.lowercase()
     }
 
     /**
-     * Sets the maximum number of [ConverseHistory] elements allowed in the turn history.
+     * Sets the maximum number of consecutive turns where dispatch fails
+     * (exhausts repair or returns an empty/unparseable result) before the
+     * harness halts with [PumpStationExitReason.Error] and
+     * [PumpStationError.DispatchJsonRepairFailed].
      *
-     * @param max The maximum turn history size.
+     * @param max The maximum consecutive failed dispatch turns, or null to
+     *   disable the guard.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setMaxConsecutiveDispatchFailures(max: Int?): PumpStation
+    {
+        this.maxConsecutiveDispatchFailures = max
+        return this
+    }
+
+    /**
+     * Sets the maximum number of [ConverseHistory] elements allowed in the turn history.
+     * Values `<= 0` disable count-based history pruning.
+     *
+     * @param max The maximum turn history size (`<= 0` for unlimited).
      * @return This PumpStation instance for method chaining.
      */
     fun setMaxTurnHistorySize(max: Int): PumpStation
@@ -6355,6 +6603,50 @@ private fun pathKey(name: String): String = name.lowercase()
         return this
     }
 
+    /**
+     * Sets the optional turn interval for [lorebookAgent]. When null, falls back to
+     * [backgroundTurnInterval]; values `<= 0` disable periodic interval runs while
+     * preserving context-pressure and explicit force triggers.
+     *
+     * @param interval The lorebook turn interval, or null to inherit [backgroundTurnInterval].
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setLorebookTurnInterval(interval: Int?): PumpStation
+    {
+        this.lorebookTurnInterval = interval
+        return this
+    }
+
+    /**
+     * Returns the optional per-agent turn interval override for [lorebookAgent],
+     * or null when inheriting [backgroundTurnInterval].
+     *
+     * @return The lorebook turn interval override, or null.
+     */
+    fun getLorebookTurnInterval(): Int? = lorebookTurnInterval
+
+    /**
+     * Sets the optional turn interval for [summaryAgent]. When null, falls back to
+     * [backgroundTurnInterval]; values `<= 0` disable periodic interval runs while
+     * preserving context-pressure, compaction, and explicit force triggers.
+     *
+     * @param interval The summary turn interval, or null to inherit [backgroundTurnInterval].
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setSummaryTurnInterval(interval: Int?): PumpStation
+    {
+        this.summaryTurnInterval = interval
+        return this
+    }
+
+    /**
+     * Returns the optional per-agent turn interval override for [summaryAgent],
+     * or null when inheriting [backgroundTurnInterval].
+     *
+     * @return The summary turn interval override, or null.
+     */
+    fun getSummaryTurnInterval(): Int? = summaryTurnInterval
+
     //---------------------------------------Async Substrate Setters----------------------------------------------------
 
     /**
@@ -6375,6 +6667,52 @@ private fun pathKey(name: String): String = name.lowercase()
      * Returns the current default for async-path history append behavior.
      */
     fun isAsyncPathsAppendToTurnHistory(): Boolean = asyncPathsAppendToTurnHistory
+
+    /**
+     * Enables or disables structured MultiPath call/result attribution in [turnHistory].
+     * When enabled, dispatched path calls are recorded as compact `PathRequestList` JSON
+     * [ConverseRole.assistant] entries and drained async path results are recorded as
+     * [ConverseRole.harness] entries with a `[Path Result: <pathName> (...)]` header while
+     * keeping `taskState.lastPathResult` unwrapped.
+     *
+     * @param enabled True to enable attribution, false for legacy unlabeled history entries.
+     * @return This [PumpStation] instance for method chaining.
+     */
+    fun setRecordMultiPathCallAttribution(enabled: Boolean): PumpStation
+    {
+        this.recordMultiPathCallAttribution = enabled
+        return this
+    }
+
+    /**
+     * Returns whether structured MultiPath call/result attribution is enabled.
+     *
+     * @return True when MultiPath calls and results are attributed in [turnHistory].
+     */
+    fun isRecordMultiPathCallAttribution(): Boolean = recordMultiPathCallAttribution
+
+    /**
+     * Controls whether [setStreamingCallbackRecursive] propagates streaming callbacks
+     * to internal control and background agents (`judgeAgent`, `goalAgent`, `healthAgent`,
+     * `summaryAgent`, `lorebookAgent`, `interventionAgent`, `preInitAgent`, `pathSafetyAgent`,
+     * and additional harness agent slots).
+     *
+     * @param enabled True to broadcast to internal control agents, false to stream only
+     *                `dispatchAgent` and paths.
+     * @return This [PumpStation] instance for method chaining.
+     */
+    fun setStreamInternalControlAgents(enabled: Boolean): PumpStation
+    {
+        this.streamInternalControlAgents = enabled
+        return this
+    }
+
+    /**
+     * Returns whether internal control and background agents receive propagated streaming callbacks.
+     *
+     * @return True when streaming callbacks propagate to internal control agents.
+     */
+    fun isStreamInternalControlAgents(): Boolean = streamInternalControlAgents
 
     /**
      * Sets the station-wide default for whether async harness agents are appended
@@ -6534,6 +6872,8 @@ private fun pathKey(name: String): String = name.lowercase()
         drained.sortBy { it.seq }
         var merged = 0
         val mergedContents = mutableMapOf<Long, MultimodalContent>()
+        val drainedAsyncBinaries = mutableListOf<com.TTT.Pipe.BinaryContent>()
+        var sawAsyncPath = false
         kotlinx.coroutines.runBlocking {
             historyMutex.withLock {
                 for (entry in drained)
@@ -6550,6 +6890,7 @@ private fun pathKey(name: String): String = name.lowercase()
                     var publishedContent = content
                     if (entry.source == "asyncPath")
                     {
+                        sawAsyncPath = true
                         content.metadata["asyncPathSeq"] = entry.seq
                         if (entry.passPipeline) content.passPipeline = true
                         if (entry.terminatePipeline) content.terminatePipeline = true
@@ -6561,8 +6902,10 @@ private fun pathKey(name: String): String = name.lowercase()
                             sourcePath = entry.pathName,
                             createdTurn = entry.turnIndex
                         )
+                        publishedContent.metadata["asyncPathSeq"] = entry.seq
                         taskState.lastPathResult = publishedContent
                         taskState.latestContent = publishedContent
+                        drainedAsyncBinaries.addAll(publishedContent.binaryContent)
                         mergedContents[entry.seq] = publishedContent
                     }
                     val shouldAppend = when (entry.source)
@@ -6574,14 +6917,56 @@ private fun pathKey(name: String): String = name.lowercase()
                     {
                         continue
                     }
-                    val turnEntry = ConverseData(
-                        role = ConverseRole.assistant,
-                        content = publishedContent
-                    )
+                    val turnEntry = if(entry.source == "asyncPath" && recordMultiPathCallAttribution)
+                    {
+                        val attributedText = formatAttributedPathResult(
+                            pathName = entry.pathName,
+                            callSummary = entry.callSummary,
+                            body = publishedContent.text
+                        )
+                        ConverseData(
+                            role = ConverseRole.harness,
+                            content = publishedContent.copy(text = attributedText).apply {
+                                metadata.putAll(publishedContent.metadata)
+                            }
+                        )
+                    }
+
+                    else
+                    {
+                        ConverseData(
+                            role = ConverseRole.assistant,
+                            content = publishedContent
+                        )
+                    }
                     turnHistory.add(turnEntry)
                     rawTurnHistory.add(turnEntry)
                     mergedContents[entry.seq] = publishedContent
                     merged++
+                }
+
+                if(sawAsyncPath && drainedAsyncBinaries.isNotEmpty())
+                {
+                    val latest = taskState.latestContent
+                    if(latest != null)
+                    {
+                        val aggregatedLatest = latest.copy(
+                            binaryContent = drainedAsyncBinaries.toMutableList()
+                        ).apply {
+                            repeatPipe = latest.repeatPipe
+                            passPipeline = latest.passPipeline
+                            interuptPipeline = latest.interuptPipeline
+                            skipReasoningPipe = latest.skipReasoningPipe
+                            currentPipe = latest.currentPipe
+                            metadata.putAll(latest.metadata)
+                            val jumpTarget = latest.getJumpToPipe()
+                            if(jumpTarget.isNotEmpty())
+                            {
+                                if(jumpTarget == "skip-to-next-pipe") skipToNextPipe() else jumpToPipe(jumpTarget)
+                            }
+                        }
+                        taskState.latestContent = aggregatedLatest
+                    }
                 }
             }
         }
@@ -6762,6 +7147,62 @@ private fun pathKey(name: String): String = name.lowercase()
         this.healthAgentConcurrencyMode = mode
         return this
     }
+
+    /**
+     * Sets the optional generic health-trigger hook. Returning a non-null trigger
+     * reason wakes [healthAgent] with that reason; returning null leaves it dormant
+     * unless another built-in trigger fires.
+     *
+     * @param fn Trigger predicate callback, or null to clear.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setHealthTriggerFunction(fn: (suspend (harness: PumpStation) -> String?)?): PumpStation
+    {
+        this.healthTriggerFunction = fn
+        return this
+    }
+
+    /**
+     * Returns the configured [healthTriggerFunction] callback.
+     */
+    fun getHealthTriggerFunction(): (suspend (harness: PumpStation) -> String?)? = healthTriggerFunction
+
+    /**
+     * Sets the optional pre-health-context hook invoked before serializing [HealthContext].
+     *
+     * @param fn Context enrichment callback, or null to clear.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setPreHealthContextFunction(fn: (suspend (context: HealthContext, harness: PumpStation) -> HealthContext)?): PumpStation
+    {
+        this.preHealthContextFunction = fn
+        return this
+    }
+
+    /**
+     * Returns the configured [preHealthContextFunction] callback.
+     */
+    fun getPreHealthContextFunction(): (suspend (context: HealthContext, harness: PumpStation) -> HealthContext)? =
+        preHealthContextFunction
+
+    /**
+     * Sets the optional post-health-check hook invoked after parsing [HealthReport]
+     * and before emitting [HealthCheckCompleted] or acting on `terminateHarness`.
+     *
+     * @param fn Post-check callback, or null to clear.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setPostHealthCheckFunction(fn: (suspend (report: HealthReport, harness: PumpStation) -> HealthReport)?): PumpStation
+    {
+        this.postHealthCheckFunction = fn
+        return this
+    }
+
+    /**
+     * Returns the configured [postHealthCheckFunction] callback.
+     */
+    fun getPostHealthCheckFunction(): (suspend (report: HealthReport, harness: PumpStation) -> HealthReport)? =
+        postHealthCheckFunction
 
 //---------------------------------------Prompts and Metadata------------------------------------------------------
 
@@ -7051,9 +7492,55 @@ private fun pathKey(name: String): String = name.lowercase()
             policy.retainRejectedDispatchOutputInTurnHistory
         this.failurePolicy.includeRejectedDispatchOutputInRepairPrompt =
             policy.includeRejectedDispatchOutputInRepairPrompt
+        this.failurePolicy.normalizePathInputParameters =
+            policy.normalizePathInputParameters
+        this.failurePolicy.allowFuzzySuffixParamMatch =
+            policy.allowFuzzySuffixParamMatch
         this.requirePathSelectionRationale = policy.requirePathSelectionRationale
         return this
     }
+
+    /**
+     * Enables or disables schema-aware path input parameter normalization prior to execution.
+     *
+     * @param enabled True to normalize parameter keys and scalar types against `pathSchema`.
+     * @return This [PumpStation] instance for method chaining.
+     */
+    fun setNormalizePathInputParameters(enabled: Boolean): PumpStation
+    {
+        this.failurePolicy.normalizePathInputParameters = enabled
+        return this
+    }
+
+    /**
+     * Returns whether schema-aware path input parameter normalization is enabled.
+     *
+     * @return True when [PumpStationFailurePolicy.normalizePathInputParameters] is enabled.
+     */
+    fun getNormalizePathInputParameters(): Boolean =
+        this.failurePolicy.normalizePathInputParameters
+
+    /**
+     * Enables or disables trailing whole-token (suffix) fuzzy parameter matching
+     * (e.g., `name` -> `symbolName`). When false (default), only leading whole-token
+     * (prefix) matches and tight Levenshtein matches are considered.
+     *
+     * @param enabled True to allow unambiguous suffix token matches.
+     * @return This [PumpStation] instance for method chaining.
+     */
+    fun setAllowFuzzySuffixParamMatch(enabled: Boolean): PumpStation
+    {
+        this.failurePolicy.allowFuzzySuffixParamMatch = enabled
+        return this
+    }
+
+    /**
+     * Returns whether trailing whole-token (suffix) fuzzy parameter matching is enabled.
+     *
+     * @return True when [PumpStationFailurePolicy.allowFuzzySuffixParamMatch] is enabled.
+     */
+    fun getAllowFuzzySuffixParamMatch(): Boolean =
+        this.failurePolicy.allowFuzzySuffixParamMatch
 
 //---------------------------------------Harness Agent List Setters------------------------------------------------
 

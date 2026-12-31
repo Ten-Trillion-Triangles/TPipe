@@ -60,11 +60,22 @@ class AnthropicResponseParser(private val json: Json) : ResponseParser
         val extractedContent = extractTextContent(content)
         val finishReason = stopReason
 
+        val promptDetails = if(usage.cacheReadInputTokens != null || usage.cacheCreationInputTokens != null)
+        {
+            genericOpenAIPipe.env.PromptTokensDetails(
+                cachedTokens = usage.cacheReadInputTokens,
+                cacheCreationTokens = usage.cacheCreationInputTokens
+            )
+        }
+        else
+        {
+            null
+        }
         val usageInfo = UsageInfo(
             promptTokens = usage.inputTokens,
             completionTokens = usage.outputTokens,
             totalTokens = usage.inputTokens + usage.outputTokens,
-            promptTokensDetails = null,
+            promptTokensDetails = promptDetails,
             completionTokensDetails = null
         )
 
