@@ -9,6 +9,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
+import kotlinx.serialization.json.decodeFromJsonElement
+
 private val DSML_INVOKE_REGEX = Regex(
     """<[｜|]\s*DSML\s*[｜|]\s*invoke\b[^>]*\bname\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)</[｜|]\s*DSML\s*[｜|]\s*invoke\s*>"""
 )
@@ -21,7 +23,9 @@ private val DSML_STRING_ATTR_REGEX = Regex("""\bstring\s*=\s*"(true|false)"""", 
 
 private val DSML_NUMBER_REGEX = Regex("""-?\d+(?:\.\d+)?""")
 
-private val STRUCTURED_PARAM_NAMES = setOf("paths", "inputData", "args")
+private val STRUCTURED_PARAM_NAMES = setOf("paths", "inputData", "args", "arguments", "parameters", "input")
+
+private val DIRECT_INPUT_WRAPPER_ALIASES = listOf("args", "arguments", "parameters", "input")
 
 private val DSML_LENIENT_JSON = Json {
     ignoreUnknownKeys = true
@@ -71,20 +75,26 @@ internal fun parseDsmlDispatchRequests(text: String): List<PathRequest>
         val pathsParam = params["paths"]
         if(pathsParam is JsonArray)
         {
-            val wrapperJson = JsonObject(mapOf("paths" to pathsParam)).toString()
-            val parsedList = try
+            for(item in pathsParam)
             {
-                extractJson<PathRequestList>(wrapperJson)
+                val itemObj = item as? JsonObject ?: continue
+                val (normalizedItem, _) = normalizePathRequestObject(itemObj)
+                val parsed = try
+                {
+                    DSML_LENIENT_JSON.decodeFromJsonElement<PathRequest>(normalizedItem)
+                }
+
+                catch(_: Exception)
+                {
+                    null
+                }
+
+                if(parsed != null && parsed.pathName.isNotBlank())
+                {
+                    requests.add(parsed)
+                }
             }
 
-            catch(_: Exception)
-            {
-                null
-            }
-
-            parsedList?.paths
-                ?.filter { it.pathName.isNotBlank() }
-                ?.let { requests.addAll(it) }
             continue
         }
 
@@ -101,7 +111,10 @@ internal fun parseDsmlDispatchRequests(text: String): List<PathRequest>
         {
             val rationale = (params["pathSelectionRationale"] as? JsonPrimitive)?.contentOrNull
             val gateway = (params["gatewayRequest"] as? JsonPrimitive)?.contentOrNull
-            val inputDataObj = params["inputData"] as? JsonObject
+            val inputDataObj = resolveStructuredInputObject(params["inputData"])
+                ?: DIRECT_INPUT_WRAPPER_ALIASES.firstNotNullOfOrNull { key ->
+                    resolveStructuredInputObject(params[key])
+                }
             val resolvedInput = inputDataObj ?: JsonObject(
                 params.filterKeys { key ->
                     key != "pathName" &&
@@ -121,7 +134,7 @@ internal fun parseDsmlDispatchRequests(text: String): List<PathRequest>
             continue
         }
 
-        val inputDataObj = params["inputData"] as? JsonObject
+        val inputDataObj = resolveStructuredInputObject(params["inputData"])
         if(inputDataObj != null)
         {
             val rationale = (params["pathSelectionRationale"] as? JsonPrimitive)?.contentOrNull
@@ -132,6 +145,33 @@ internal fun parseDsmlDispatchRequests(text: String): List<PathRequest>
                     pathSelectionRationale = rationale,
                     gatewayRequest = gateway,
                     inputData = inputDataObj
+                )
+            )
+            continue
+        }
+
+        val isSuperPathEnvelope = params.containsKey("op") || params.containsKey("pathName")
+        val aliasedInputObj = if(!isSuperPathEnvelope)
+        {
+            DIRECT_INPUT_WRAPPER_ALIASES.firstNotNullOfOrNull { key ->
+                resolveStructuredInputObject(params[key])
+            }
+        }
+
+        else
+        {
+            null
+        }
+        if(aliasedInputObj != null)
+        {
+            val rationale = (params["pathSelectionRationale"] as? JsonPrimitive)?.contentOrNull
+            val gateway = (params["gatewayRequest"] as? JsonPrimitive)?.contentOrNull
+            requests.add(
+                PathRequest(
+                    pathName = invokeName,
+                    pathSelectionRationale = rationale,
+                    gatewayRequest = gateway,
+                    inputData = aliasedInputObj
                 )
             )
             continue
@@ -204,4 +244,24 @@ catch(_: Exception)
     {
         null
     }
+}
+
+
+private fun resolveStructuredInputObject(element: JsonElement?): JsonObject?
+{
+    if(element is JsonObject)
+    {
+        return element
+    }
+
+    if(element is JsonPrimitive && element.isString)
+    {
+        val trimmed = element.content.trim()
+        if(trimmed.startsWith("{"))
+        {
+            return tryParseJsonElement(trimmed) as? JsonObject
+        }
+    }
+
+    return null
 }

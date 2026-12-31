@@ -1629,7 +1629,24 @@ internal fun PumpStation.buildPathInput(path: PathObject, request: PathRequest):
     {
         val effectiveInputData = if(failurePolicy.normalizePathInputParameters)
         {
-            normalizeJsonObjectForSchema(request.inputData, path.pathSchema).first
+            val (normalized, rules) = normalizeJsonObjectForSchema(
+                request.inputData,
+                path.pathSchema,
+                allowSuffixMatch = failurePolicy.allowFuzzySuffixParamMatch
+            )
+            if(rules.isNotEmpty())
+            {
+                emitEventInternal(
+                    DispatchAutoRepaired(
+                        runId = taskState.runId,
+                        turnIndex = taskState.turnIndex,
+                        rulesApplied = rules,
+                        multiPath = pathExecutionShape == PathExecutionShape.MultiPath
+                    )
+                )
+            }
+
+            normalized
         }
 
         else

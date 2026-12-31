@@ -495,6 +495,15 @@ data class PcpContext(@kotlinx.serialization.Transient val cinit : Boolean = fal
      */
     var currentUserId: String = System.getProperty("user.name")
 
+    /**
+     * When true, unambiguous fuzzy parameter matching for native PCP functions also
+     * allows trailing whole-token (suffix) matches (e.g., `name` -> `symbolName`).
+     * Defaults to false (leading whole-token prefix and tight Levenshtein matching only).
+     * Marked transient to preserve golden wire-format serialization compatibility.
+     */
+    @kotlinx.serialization.Transient
+    var allowFuzzySuffixParamMatch: Boolean = false
+
 
 
     /**

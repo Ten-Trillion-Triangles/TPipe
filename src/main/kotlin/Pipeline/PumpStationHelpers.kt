@@ -2,6 +2,7 @@ package com.TTT.Pipeline
 
 import com.TTT.Context.ContextWindow
 import com.TTT.Context.ConverseHistory
+import com.TTT.Context.ConverseRole
 import com.TTT.Debug.PipeTracer
 import com.TTT.Debug.TraceEvent
 import com.TTT.Debug.TraceEventType
@@ -13,6 +14,7 @@ import com.TTT.PipeContextProtocol.PcPRequest
 import com.TTT.Util.extractAllJsonObjects
 import com.TTT.Util.extractJson
 import com.TTT.Util.isDefault
+import com.TTT.Util.levenshteinDistance
 import com.TTT.Util.serializeConverseHistory
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -1052,34 +1054,6 @@ internal fun PumpStation.suggestSimilarPathNames(unknownName: String, maxSuggest
         .map { it.first }
 }
 
-
-private fun levenshteinDistance(a: String, b: String): Int
-{
-    if(a == b) return 0
-    if(a.isEmpty()) return b.length
-    if(b.isEmpty()) return a.length
-
-    val prev = IntArray(b.length + 1) { it }
-    val curr = IntArray(b.length + 1)
-    for(i in 1..a.length)
-    {
-        curr[0] = i
-        for(j in 1..b.length)
-        {
-            val cost = if(a[i - 1] == b[j - 1]) 0 else 1
-            curr[j] = minOf(
-                prev[j] + 1,
-                curr[j - 1] + 1,
-                prev[j - 1] + cost
-            )
-        }
-
-        curr.copyInto(prev)
-    }
-
-    return prev[b.length]
-}
-
 //=========================================Context Fill Ratio==================================================
 
 /**
@@ -1129,13 +1103,33 @@ internal fun PumpStation.computeErrorRatio(): Double
 //=========================================Prompt Composition==================================================
 
 /**
+ * Resolves the `{entryUserPrompt}` placeholder inside default PumpStation system prompts.
+ * When [entryUserPrompt] is blank, replaces `"The original task is: {entryUserPrompt}"` with
+ * a pointer to the first user message in conversation history instead of emitting a dangling
+ * empty label or forcing callers to invent a misleading placeholder sentence.
+ */
+private fun PumpStation.applyEntryUserPromptPlaceholder(template: String): String
+{
+    if(entryUserPrompt.isNotBlank())
+    {
+        return template.replace("{entryUserPrompt}", entryUserPrompt)
+    }
+
+    return template
+        .replace(
+            "The original task is: {entryUserPrompt}",
+            "The original task is the first user message in the conversation history below."
+        )
+        .replace("{entryUserPrompt}", "")
+}
+
+/**
  * Build the system prompt for the judge agent. Composes personality, role framing,
  * systemTask, userGuidelines, and entryUserPrompt into a layered prompt.
  */
 internal fun PumpStation.buildJudgeSystemPrompt(): String
 {
-    val basePrompt = DEFAULT_JUDGE_PROMPT
-        .replace("{entryUserPrompt}", entryUserPrompt)
+    val basePrompt = applyEntryUserPromptPlaceholder(DEFAULT_JUDGE_PROMPT)
     val composition = buildString {
         if (personality.isNotBlank()) append("Personality: $personality\n")
         if (systemTask.isNotBlank()) append("System task: $systemTask\n")
@@ -1154,11 +1148,10 @@ internal fun PumpStation.buildDispatchSystemPrompt(): String
         PathExecutionShape.SinglePath -> DEFAULT_DISPATCH_PROMPT
         PathExecutionShape.MultiPath -> DEFAULT_DISPATCH_PROMPT_MULTI
     }
-    return template
+    return applyEntryUserPromptPlaceholder(template)
         .replace("{personality}", personality)
         .replace("{systemTask}", systemTask)
         .replace("{userGuidelines}", userGuidelines)
-        .replace("{entryUserPrompt}", entryUserPrompt)
 }
 
 /**
@@ -1166,8 +1159,7 @@ internal fun PumpStation.buildDispatchSystemPrompt(): String
  */
 internal fun PumpStation.buildGoalSystemPrompt(): String
 {
-    return DEFAULT_GOAL_PROMPT
-        .replace("{entryUserPrompt}", entryUserPrompt)
+    return applyEntryUserPromptPlaceholder(DEFAULT_GOAL_PROMPT)
 }
 
 /**
@@ -1175,8 +1167,7 @@ internal fun PumpStation.buildGoalSystemPrompt(): String
  */
 internal fun PumpStation.buildHealthSystemPrompt(): String
 {
-    return DEFAULT_HEALTH_PROMPT
-        .replace("{entryUserPrompt}", entryUserPrompt)
+    return applyEntryUserPromptPlaceholder(DEFAULT_HEALTH_PROMPT)
 }
 
 /**
@@ -1184,8 +1175,7 @@ internal fun PumpStation.buildHealthSystemPrompt(): String
  */
 internal fun PumpStation.buildLorebookSystemPrompt(): String
 {
-    return DEFAULT_LOREBOOK_PROMPT
-        .replace("{entryUserPrompt}", entryUserPrompt)
+    return applyEntryUserPromptPlaceholder(DEFAULT_LOREBOOK_PROMPT)
 }
 
 internal fun PumpStation.buildJudgeFooter(): String = DEFAULT_JUDGE_FOOTER
@@ -1247,8 +1237,17 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalC
         contextElements = contextWindow.contextElements.toMutableList()
         converseHistory = transportedHistory
     }
+    // Avoid appending a redundant dispatch nudge on Turn 0 when structured history contains only the
+    // initial user message; otherwise ConverseHistoryMessageBuilder inserts a synthetic "Acknowledged."
+    // assistant bridge between the user's request and "Select the next path to invoke.".
+    val omitInitialDispatchNudge =
+        taskState.phase == PumpStationPhase.Dispatch &&
+            historyTransportInternal == com.TTT.Enums.PumpStationHistoryTransport.ContextOnly &&
+            transportedHistory.history.size == 1 &&
+            transportedHistory.history[0].role == com.TTT.Context.ConverseRole.user
+    val turnText = if(omitInitialDispatchNudge) "" else buildUserMessageForTurn(history)
     val content = MultimodalContent(
-        text = buildUserMessageForTurn(history),
+        text = turnText,
         binaryContent = taskState.latestContent?.binaryContent ?: mutableListOf(),
         context = newContext,
         miniBankContext = miniBank,
@@ -1267,6 +1266,54 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalC
     return content
 }
 
+internal const val ATTRIBUTED_PATH_RESULT_PREFIX = "[Path Result: "
+
+
+/**
+ * Returns true when [latestContent] is already represented in [history], matching
+ * exact text, exact `asyncPathSeq` attribution metadata, or a formatted
+ * `[Path Result: ...]\n<body>` harness entry (for restored histories without metadata).
+ *
+ * @param history Curated station turn history.
+ * @param latestContent Current `taskState.latestContent` candidate.
+ * @return True if injecting `[LATEST PRIOR AGENT OUTPUT]` would duplicate an entry in [history].
+ */
+internal fun isLatestContentInHistory(
+    history: ConverseHistory,
+    latestContent: MultimodalContent
+): Boolean
+{
+    val latestText = latestContent.text
+    val latestSeq = latestContent.metadata["asyncPathSeq"]
+    val attributedSuffix = "\n$latestText"
+
+    return history.history.any { entry ->
+        val entryText = entry.content.text
+        if(entryText == latestText)
+        {
+            return@any true
+        }
+
+        if(entry.role != ConverseRole.harness)
+        {
+            return@any false
+        }
+
+        if(latestSeq != null &&
+            entry.content.metadata["asyncPathSeq"] == latestSeq &&
+            entryText.endsWith(attributedSuffix)
+        )
+        {
+            return@any true
+        }
+
+        entryText.startsWith(ATTRIBUTED_PATH_RESULT_PREFIX) &&
+            entryText.endsWith(attributedSuffix) &&
+            entryText.removeSuffix(attributedSuffix).endsWith("]")
+    }
+}
+
+
 /**
  * Build dispatch input with optional latest-output placement and deduplication.
  *
@@ -1275,15 +1322,17 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalC
 internal fun PumpStation.buildDispatchContent(): MultimodalContent
 {
     val baseContent = buildTurnContent()
-    val latestText = taskState.latestContent?.text.orEmpty()
+    val latestContent = taskState.latestContent
+    val latestText = latestContent?.text.orEmpty()
 
-    if(!latestContentInjectionEnabledInternal || latestText.isBlank())
+    if(!latestContentInjectionEnabledInternal || latestContent == null || latestText.isBlank())
     {
         return baseContent
     }
 
     if(deduplicateLatestContentAgainstHistoryInternal &&
-        turnHistory.history.any { it.content.text == latestText })
+        isLatestContentInHistory(turnHistory, latestContent)
+    )
     {
         return baseContent
     }

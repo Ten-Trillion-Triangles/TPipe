@@ -78,13 +78,14 @@ class DispatchRepairCachePrefixTest
         val initialHistory = initialInput.context.converseHistory.history
         val retryHistory = retryInput.context.converseHistory.history
 
-        assertTrue(retryHistory.size >= initialHistory.size + 2)
+        assertEquals(initialHistory.size + 1, retryHistory.size)
         for(i in initialHistory.indices)
         {
             assertEquals(initialHistory[i].role, retryHistory[i].role)
             assertEquals(initialHistory[i].content.text, retryHistory[i].content.text)
         }
 
+        assertEquals(ConverseRole.user, retryHistory[0].role)
         assertEquals(ConverseRole.assistant, retryHistory.last().role)
         assertTrue(retryHistory.last().content.text.contains("not valid json at all"))
         assertTrue(retryInput.text.contains("PathRequestList"))
@@ -218,7 +219,7 @@ class DispatchRepairCachePrefixTest
         val retryHistory = dispatchPipe.seenInputs[1].context.converseHistory.history
 
         assertTrue(initialHistory.isNotEmpty())
-        assertTrue(retryHistory.size >= initialHistory.size + 2)
+        assertEquals(initialHistory.size + 1, retryHistory.size)
         assertTrue(retryHistory.any { it.content.text.contains("Do the work") })
         assertEquals(ConverseRole.assistant, retryHistory.last().role)
         assertTrue(retryHistory.last().content.text.contains("not valid json at all"))

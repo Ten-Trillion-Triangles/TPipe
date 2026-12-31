@@ -672,6 +672,15 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         set(value) { failurePolicy.normalizePathInputParameters = value }
 
     /**
+     * Whether unambiguous fuzzy parameter matching also allows trailing whole-token
+     * (suffix) matches (e.g., `name` -> `symbolName`). Defaults to `false` (prefix-only
+     * whole-token and tight Levenshtein matching).
+     */
+    var allowFuzzySuffixParamMatch: Boolean
+        get() = failurePolicy.allowFuzzySuffixParamMatch
+        set(value) { failurePolicy.allowFuzzySuffixParamMatch = value }
+
+    /**
      * Failure recovery policy for common failure modes.
      */
     var failurePolicy: PumpStationFailurePolicy = PumpStationFailurePolicy()

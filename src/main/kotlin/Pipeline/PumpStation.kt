@@ -6849,6 +6849,7 @@ private fun pathKey(name: String): String = name.lowercase()
                             sourcePath = entry.pathName,
                             createdTurn = entry.turnIndex
                         )
+                        publishedContent.metadata["asyncPathSeq"] = entry.seq
                         taskState.lastPathResult = publishedContent
                         taskState.latestContent = publishedContent
                         drainedAsyncBinaries.addAll(publishedContent.binaryContent)
@@ -6872,7 +6873,9 @@ private fun pathKey(name: String): String = name.lowercase()
                         )
                         ConverseData(
                             role = ConverseRole.harness,
-                            content = publishedContent.copy(text = attributedText)
+                            content = publishedContent.copy(text = attributedText).apply {
+                                metadata.putAll(publishedContent.metadata)
+                            }
                         )
                     }
 
@@ -7438,6 +7441,8 @@ private fun pathKey(name: String): String = name.lowercase()
             policy.includeRejectedDispatchOutputInRepairPrompt
         this.failurePolicy.normalizePathInputParameters =
             policy.normalizePathInputParameters
+        this.failurePolicy.allowFuzzySuffixParamMatch =
+            policy.allowFuzzySuffixParamMatch
         this.requirePathSelectionRationale = policy.requirePathSelectionRationale
         return this
     }
@@ -7461,6 +7466,28 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     fun getNormalizePathInputParameters(): Boolean =
         this.failurePolicy.normalizePathInputParameters
+
+    /**
+     * Enables or disables trailing whole-token (suffix) fuzzy parameter matching
+     * (e.g., `name` -> `symbolName`). When false (default), only leading whole-token
+     * (prefix) matches and tight Levenshtein matches are considered.
+     *
+     * @param enabled True to allow unambiguous suffix token matches.
+     * @return This [PumpStation] instance for method chaining.
+     */
+    fun setAllowFuzzySuffixParamMatch(enabled: Boolean): PumpStation
+    {
+        this.failurePolicy.allowFuzzySuffixParamMatch = enabled
+        return this
+    }
+
+    /**
+     * Returns whether trailing whole-token (suffix) fuzzy parameter matching is enabled.
+     *
+     * @return True when [PumpStationFailurePolicy.allowFuzzySuffixParamMatch] is enabled.
+     */
+    fun getAllowFuzzySuffixParamMatch(): Boolean =
+        this.failurePolicy.allowFuzzySuffixParamMatch
 
 //---------------------------------------Harness Agent List Setters------------------------------------------------
 

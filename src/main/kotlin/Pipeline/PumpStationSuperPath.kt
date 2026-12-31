@@ -1050,20 +1050,41 @@ open class SuperPath(override var killSwitch: KillSwitch? = null) : PathObject(k
         summary: String
     ): MultimodalContent
     {
-        val effectiveInput = if(station.failurePolicy.normalizePathInputParameters)
+        val (effectiveInput, repairRules) = if(station.failurePolicy.normalizePathInputParameters)
         {
-            normalizeJsonInputForSchema(input, target.pathSchema).first
+            normalizeJsonInputForSchema(
+                input,
+                target.pathSchema,
+                allowSuffixMatch = station.failurePolicy.allowFuzzySuffixParamMatch
+            )
         }
 
         else
         {
-            input
+            input to emptyList()
+        }
+
+        if(repairRules.isNotEmpty())
+        {
+            station.emitEventInternal(
+                DispatchAutoRepaired(
+                    runId = station.taskState.runId,
+                    turnIndex = station.taskState.turnIndex,
+                    rulesApplied = repairRules,
+                    multiPath = station.pathExecutionShape == PathExecutionShape.MultiPath
+                )
+            )
         }
 
         val inputContent = MultimodalContent(text = effectiveInput)
         val result = target.execute(inputContent, station, history, summary)
         result.metadata["routedVia"] = "$pathName/${target.pathName}"
         result.metadata["superPathOp"] = OP_INVOKE
+        if(repairRules.isNotEmpty())
+        {
+            result.metadata["paramRepairsApplied"] = repairRules
+        }
+
         return result
     }
 

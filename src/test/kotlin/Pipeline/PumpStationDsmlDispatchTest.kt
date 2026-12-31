@@ -230,4 +230,60 @@ class PumpStationDsmlDispatchTest
         assertNull(req.inputData["pathSelectionRationale"])
         assertNull(req.inputData["gatewayRequest"])
     }
+
+    @Test
+    fun `parseDispatchOutputMulti unwraps args arguments parameters and input wrappers on direct DSML invokes`()
+    {
+        val station = createMultiStation()
+        val raw = """
+            <｜DSML｜ calls>
+            <｜DSML｜ invoke name="shell_exec">
+            <｜DSML｜ parameter name="args" string="false">{"command":"node --test"}</｜DSML｜ parameter>
+            </｜DSML｜ invoke>
+            <｜DSML｜ invoke name="shell_exec">
+            <｜DSML｜ parameter name="arguments" string="true">{"command":"git status"}</｜DSML｜ parameter>
+            </｜DSML｜ invoke>
+            <｜DSML｜ invoke name="shell_exec">
+            <｜DSML｜ parameter name="parameters" string="true">{"command":"ls -la"}</｜DSML｜ parameter>
+            </｜DSML｜ invoke>
+            <｜DSML｜ invoke name="shell_exec">
+            <｜DSML｜ parameter name="input" string="false">{"command":"pwd"}</｜DSML｜ parameter>
+            </｜DSML｜ invoke>
+            </｜DSML｜ calls>
+        """.trimIndent()
+
+        val parsed = station.parseDispatchOutputMulti(MultimodalContent(text = raw))
+        assertNotNull(parsed)
+        assertEquals(4, parsed.paths.size)
+        assertEquals("node --test", parsed.paths[0].inputData["command"]?.jsonPrimitive?.content)
+        assertNull(parsed.paths[0].inputData["args"])
+        assertEquals("git status", parsed.paths[1].inputData["command"]?.jsonPrimitive?.content)
+        assertNull(parsed.paths[1].inputData["arguments"])
+        assertEquals("ls -la", parsed.paths[2].inputData["command"]?.jsonPrimitive?.content)
+        assertNull(parsed.paths[2].inputData["parameters"])
+        assertEquals("pwd", parsed.paths[3].inputData["command"]?.jsonPrimitive?.content)
+        assertNull(parsed.paths[3].inputData["input"])
+    }
+
+    @Test
+    fun `parseDispatchOutputMulti normalizes alias keys inside DSML paths array wrapper`()
+    {
+        val station = createMultiStation()
+        val raw = """
+            <｜DSML｜ invoke name="dispatch">
+            <｜DSML｜ parameter name="paths" string="false">[
+              {"name":"shell_exec","args":{"command":"echo hi"}},
+              {"tool":"fs_read_range","arguments":"{\"path\":\"README.md\"}"}
+            ]</｜DSML｜ parameter>
+            </｜DSML｜ invoke>
+        """.trimIndent()
+
+        val parsed = station.parseDispatchOutputMulti(MultimodalContent(text = raw))
+        assertNotNull(parsed)
+        assertEquals(2, parsed.paths.size)
+        assertEquals("shell_exec", parsed.paths[0].pathName)
+        assertEquals("echo hi", parsed.paths[0].inputData["command"]?.jsonPrimitive?.content)
+        assertEquals("fs_read_range", parsed.paths[1].pathName)
+        assertEquals("README.md", parsed.paths[1].inputData["path"]?.jsonPrimitive?.content)
+    }
 }

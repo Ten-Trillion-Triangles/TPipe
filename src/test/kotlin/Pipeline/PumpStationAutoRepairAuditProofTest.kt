@@ -504,6 +504,91 @@ class PumpStationAutoRepairAuditProofTest
     }
 
     @Test
+    fun `Fuzzy param normalizer remaps unique matches, respects suffix toggle, fails closed on ambiguity, and emits event`() = runBlocking {
+        val schema = """{"type":"object","required":["symbolName"],"properties":{"symbolName":{"type":"string"},"maxBytes":{"type":"integer"},"symbolFilter":{"type":"string"}}}"""
+        val singleSchema = """{"type":"object","required":["symbolName"],"properties":{"symbolName":{"type":"string"},"maxBytes":{"type":"integer"}}}"""
+
+        // 1. Prefix match + fuzzy-then-coerce + DispatchAutoRepaired event.
+        val observedEvents = mutableListOf<PumpStationEvent>()
+        val station = pumpStation("fuzzy-norm-on") {
+            pathExecutionShape = PathExecutionShape.MultiPath
+            dispatchAgent = Pipeline()
+            path("describe_symbol") {
+                this.schema = singleSchema
+                setExecutionFunction { c, _, _, _ -> c }
+            }
+            superPath("docs_tools") {
+                path("describe_doc_symbol") {
+                    this.schema = singleSchema
+                    setExecutionFunction { c, _, _, _ -> c }
+                }
+            }
+        }
+        station.setEventObserver { observedEvents.add(it) }
+
+        val prefixReq = station.parseDispatchOutputMulti(
+            MultimodalContent(text = """{"paths":[{"pathName":"describe_symbol","inputData":{"symbol":"PumpStation","max":"256"}}]}""")
+        )!!.paths[0]
+        val builtPrefix = station.buildPathInput(station.resolvePath("describe_symbol")!!, prefixReq)
+        val prefixObj = com.TTT.Util.extractJson<kotlinx.serialization.json.JsonObject>(builtPrefix.text)!!
+        assertEquals("PumpStation", prefixObj["symbolName"]?.jsonPrimitive?.content)
+        assertEquals(256, prefixObj["maxBytes"]?.jsonPrimitive?.int)
+        assertTrue(
+            observedEvents.filterIsInstance<DispatchAutoRepaired>()
+                .flatMap { it.rulesApplied }
+                .contains("schema_fuzzy_key_remap")
+        )
+
+        // 2. Suffix match ("name" -> "symbolName") blocked when allowFuzzySuffixParamMatch = false.
+        val suffixReq = station.parseDispatchOutputMulti(
+            MultimodalContent(text = """{"paths":[{"pathName":"describe_symbol","inputData":{"name":"PumpStation"}}]}""")
+        )!!.paths[0]
+        val builtSuffixOff = station.buildPathInput(station.resolvePath("describe_symbol")!!, suffixReq)
+        val suffixOffObj = com.TTT.Util.extractJson<kotlinx.serialization.json.JsonObject>(builtSuffixOff.text)!!
+        assertNull(suffixOffObj["symbolName"])
+        assertEquals("PumpStation", suffixOffObj["name"]?.jsonPrimitive?.content)
+
+        // 3. Suffix match allowed when allowFuzzySuffixParamMatch = true.
+        station.setAllowFuzzySuffixParamMatch(true)
+        val builtSuffixOn = station.buildPathInput(station.resolvePath("describe_symbol")!!, suffixReq)
+        val suffixOnObj = com.TTT.Util.extractJson<kotlinx.serialization.json.JsonObject>(builtSuffixOn.text)!!
+        assertEquals("PumpStation", suffixOnObj["symbolName"]?.jsonPrimitive?.content)
+
+        // 4. Ambiguity between required symbolName and optional symbolFilter ALWAYS fails closed.
+        val (ambigObj, ambigRules) = normalizeJsonObjectForSchema(
+            com.TTT.Util.extractJson("""{"symbol":"PumpStation"}""")!!,
+            schema,
+            allowSuffixMatch = true
+        )
+        assertNull(ambigObj["symbolName"])
+        assertNull(ambigObj["symbolFilter"])
+        assertEquals("PumpStation", ambigObj["symbol"]?.jsonPrimitive?.content)
+        assertTrue(ambigRules.isEmpty())
+
+        // 5. SuperPath.invokeInner applies fuzzy remap and records paramRepairsApplied metadata.
+        val superPath = station.resolvePath("docs_tools") as SuperPath
+        val spResult = superPath.execute(
+            MultimodalContent(text = """{"op":"invoke","pathName":"describe_doc_symbol","args":{"symbol":"Manifold"}}"""),
+            station,
+            null,
+            ""
+        )
+        assertTrue(spResult.text.contains("symbolName"))
+        assertTrue(spResult.text.contains("Manifold"))
+        @Suppress("UNCHECKED_CAST")
+        val spRepairs = spResult.metadata["paramRepairsApplied"] as? List<String>
+        assertNotNull(spRepairs)
+        assertTrue(spRepairs.contains("schema_fuzzy_key_remap"))
+
+        // 6. normalizePathInputParameters = false disables fuzzy matching completely.
+        station.setNormalizePathInputParameters(false)
+        val builtDisabled = station.buildPathInput(station.resolvePath("describe_symbol")!!, prefixReq)
+        val disabledObj = com.TTT.Util.extractJson<kotlinx.serialization.json.JsonObject>(builtDisabled.text)!!
+        assertNull(disabledObj["symbolName"])
+        assertEquals("PumpStation", disabledObj["symbol"]?.jsonPrimitive?.content)
+    }
+
+    @Test
     fun `Claim 10 - Pipe preserves supportsNativeJson only when preserveNativeJsonOnPumpStationDispatch is opted in`() = runBlocking {
         // Default (false): legacy behavior forces supportsNativeJson = false.
         val defaultPipe = ScriptedDispatchPipe(

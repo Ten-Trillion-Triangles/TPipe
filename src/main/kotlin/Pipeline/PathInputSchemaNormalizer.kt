@@ -1,6 +1,8 @@
 package com.TTT.Pipeline
 
 import com.TTT.Util.extractJson
+import com.TTT.Util.findUniqueFuzzyParamRemaps
+import com.TTT.Util.normalizeCompactParamKey
 import com.TTT.Util.repairJsonStructural
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -16,8 +18,6 @@ private val SCHEMA_NORM_JSON = Json {
     allowComments = true
 }
 
-private val KEY_STRIP_REGEX = Regex("""[._\-\s]+""")
-
 private val REQUIRED_KEY_ALIASES: Map<String, Set<String>> = mapOf(
     "command" to setOf("cmd", "shellCommand", "shell_command"),
     "path" to setOf("file", "filePath", "file_path", "dir", "directory"),
@@ -30,17 +30,22 @@ private val REQUIRED_KEY_ALIASES: Map<String, Set<String>> = mapOf(
  * JSON Schema (`properties` and `required`):
  * 1. Unique case/separator remap (`max_bytes` -> `maxBytes`, `start_line` -> `startLine`).
  * 2. Safe alias recovery for missing required keys (`cmd` -> `command`, `filePath` -> `path`).
- * 3. Explicit string-to-scalar coercion for `integer`, `number`, and `boolean` schema properties.
+ * 3. Unambiguous fuzzy remap for remaining unknown keys vs unset properties
+ *    (`symbol` -> `symbolName`, `symblName` -> `symbolName`). Always fails closed on ambiguity.
+ * 4. Explicit string-to-scalar coercion for `integer`, `number`, and `boolean` schema properties.
  *
  * When [schemaJson] is blank or defines no `properties`, returns [input] untouched.
  *
  * @param input Raw parsed argument object.
  * @param schemaJson Target path's JSON Schema string.
+ * @param allowSuffixMatch Whether trailing whole-token (suffix) fuzzy matches are allowed
+ *        (e.g., `name` -> `symbolName`). Defaults to `false` (prefix-only + tight Levenshtein).
  * @return Pair of normalized [JsonObject] and list of applied repair rule names.
  */
 internal fun normalizeJsonObjectForSchema(
     input: JsonObject,
-    schemaJson: String
+    schemaJson: String,
+    allowSuffixMatch: Boolean = false
 ): Pair<JsonObject, List<String>>
 {
     if(input.isEmpty() || schemaJson.isBlank())
@@ -60,7 +65,7 @@ internal fun normalizeJsonObjectForSchema(
         ?: emptyList()
 
     val normalizedPropsIndex = properties.keys
-        .groupBy { normalizeCompactKey(it) }
+        .groupBy { normalizeCompactParamKey(it) }
 
     val updated = LinkedHashMap<String, JsonElement>(input)
     val rules = LinkedHashSet<String>()
@@ -74,7 +79,7 @@ internal fun normalizeJsonObjectForSchema(
             continue
         }
 
-        val matches = normalizedPropsIndex[normalizeCompactKey(key)] ?: continue
+        val matches = normalizedPropsIndex[normalizeCompactParamKey(key)] ?: continue
         if(matches.size == 1)
         {
             val canonical = matches[0]
@@ -105,7 +110,18 @@ internal fun normalizeJsonObjectForSchema(
         rules.add("schema_required_alias_remap")
     }
 
-    // Step C: explicit string-to-primitive coercion when schema declares integer/number/boolean.
+    // Step C: unambiguous fuzzy remap for remaining unknown keys vs unset schema properties.
+    val remainingUnknown = updated.keys.filter { !properties.containsKey(it) }
+    val unsetDeclared = properties.keys.filter { !updated.containsKey(it) }
+    val fuzzyRemaps = findUniqueFuzzyParamRemaps(remainingUnknown, unsetDeclared, allowSuffixMatch)
+    for((fromKey, toKey) in fuzzyRemaps)
+    {
+        val value = updated.remove(fromKey) ?: continue
+        updated[toKey] = value
+        rules.add("schema_fuzzy_key_remap")
+    }
+
+    // Step D: explicit string-to-primitive coercion when schema declares integer/number/boolean.
     for(key in updated.keys.toList())
     {
         val propSchema = properties[key] as? JsonObject ?: continue
@@ -131,11 +147,13 @@ internal fun normalizeJsonObjectForSchema(
  *
  * @param inputJson Raw JSON string passed to a path or `SuperPath` child.
  * @param schemaJson Target path's JSON Schema string.
+ * @param allowSuffixMatch Whether trailing whole-token (suffix) fuzzy matches are allowed.
  * @return Pair of normalized JSON string and list of applied repair rule names.
  */
 internal fun normalizeJsonInputForSchema(
     inputJson: String,
-    schemaJson: String
+    schemaJson: String,
+    allowSuffixMatch: Boolean = false
 ): Pair<String, List<String>>
 {
     if(inputJson.isBlank() || schemaJson.isBlank())
@@ -155,7 +173,7 @@ internal fun normalizeJsonInputForSchema(
         SCHEMA_NORM_JSON.parseToJsonElement(repairJsonStructural(trimmed)) as? JsonObject
     }.getOrNull() ?: return inputJson to emptyList()
 
-    val (normalized, rules) = normalizeJsonObjectForSchema(obj, schemaJson)
+    val (normalized, rules) = normalizeJsonObjectForSchema(obj, schemaJson, allowSuffixMatch)
     if(rules.isEmpty())
     {
         return inputJson to emptyList()
@@ -163,10 +181,6 @@ internal fun normalizeJsonInputForSchema(
 
     return normalized.toString() to rules
 }
-
-
-private fun normalizeCompactKey(key: String): String =
-    key.lowercase().replace(KEY_STRIP_REGEX, "")
 
 
 private fun coerceStringPrimitive(raw: String, declaredType: String): JsonPrimitive?

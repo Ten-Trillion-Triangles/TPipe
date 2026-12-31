@@ -29,7 +29,7 @@ class PumpStationMultiTurnHistoryTest
         assertEquals(ConverseRole.user, turn0Content.context.converseHistory.history[0].role)
         assertEquals("Build chronicle-kv", turn0Content.context.converseHistory.history[0].content.text)
         assertFalse(turn0Content.text.contains("Build chronicle-kv"))
-        assertEquals("Select the next path to invoke.", turn0Content.text)
+        assertEquals("", turn0Content.text)
 
         // Simulate Turn 0 path completion and Turn 1 dispatch
         station.turnHistory.add(ConverseData(role = ConverseRole.assistant, content = MultimodalContent(text = "Wrote DESIGN.md")))
@@ -37,11 +37,60 @@ class PumpStationMultiTurnHistoryTest
         val msgsT0 = ConverseHistoryMessageBuilder.buildMultiTurnMessages(turn0Content.context.converseHistory, turn0Content.text)
         val msgsT1 = ConverseHistoryMessageBuilder.buildMultiTurnMessages(turn1Content.context.converseHistory, turn1Content.text)
 
+        assertEquals(1, msgsT0.size, "Turn 0 must not synthesize an assistant acknowledgment bridge")
+        assertEquals("user", msgsT0[0].role)
+        assertEquals("Build chronicle-kv", msgsT0[0].text)
         assertEquals(msgsT0[0], msgsT1[0], "Initial user message must remain byte-for-byte identical between T0 and T1")
         assertEquals("assistant", msgsT1[1].role)
         assertEquals("Wrote DESIGN.md", msgsT1[1].text)
         assertEquals("user", msgsT1[2].role)
         assertEquals("Select the next path to invoke.", msgsT1[2].text)
+    }
+
+    @Test
+    fun `blank entryUserPrompt omits placeholder task claim in default system prompts`()
+    {
+        val station = PumpStation()
+        station.entryUserPrompt = ""
+
+        val dispatchPrompt = station.buildDispatchSystemPrompt()
+        val judgePrompt = station.buildJudgeSystemPrompt()
+        val goalPrompt = station.buildGoalSystemPrompt()
+
+        assertFalse(dispatchPrompt.contains("The original task is: \n"))
+        assertTrue(dispatchPrompt.contains("first user message in the conversation history"))
+        assertTrue(judgePrompt.contains("first user message in the conversation history"))
+        assertTrue(goalPrompt.contains("first user message in the conversation history"))
+
+        station.entryUserPrompt = "Ship feature X"
+        assertTrue(station.buildDispatchSystemPrompt().contains("The original task is: Ship feature X"))
+        assertTrue(station.buildJudgeSystemPrompt().contains("The original task is: Ship feature X"))
+        assertTrue(station.buildGoalSystemPrompt().contains("The original task is: Ship feature X"))
+    }
+
+    @Test
+    fun `pipe execute accepts blank text when structured converseHistory is populated`() = runBlocking {
+        var receivedCount = 0
+        val pipe = object : Pipe()
+        {
+            override suspend fun generateContent(content: MultimodalContent): MultimodalContent
+            {
+                receivedCount = content.context.converseHistory.history.size
+                return MultimodalContent(text = "ok")
+            }
+
+            override suspend fun generateText(promptInjector: String): String = ""
+
+            override fun truncateModuleContext(): Pipe = this
+        }
+
+        val input = MultimodalContent(text = "").apply {
+            context.converseHistory.add(ConverseData(role = ConverseRole.user, content = MultimodalContent(text = "Create skill")))
+        }
+
+        val out = pipe.execute(input)
+        assertEquals("ok", out.text)
+        assertEquals(1, receivedCount)
     }
 
     @Test

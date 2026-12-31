@@ -1,6 +1,9 @@
 package com.TTT.PipeContextProtocol
 
 import com.TTT.Context.ContextAccessDeniedException
+import com.TTT.Util.findUniqueFuzzyParamRemaps
+import com.TTT.Util.normalizeCompactParamKey
+import com.TTT.Util.suggestSimilarParamNames
 
 /**
  * Handler for PCP requests that involve native function calls.
@@ -59,7 +62,7 @@ class PcpFunctionHandler : PcpExecutor
      */
     private suspend fun executeSecure(request: PcPRequest, context: PcpContext): PcpRequestResult
     {
-        val functionResponse = handleFunctionRequest(request)
+        val functionResponse = handleFunctionRequest(request, context.allowFuzzySuffixParamMatch)
         val nativeOutput = if(functionResponse.returnValueKey.isEmpty())
         {
             null
@@ -94,7 +97,22 @@ class PcpFunctionHandler : PcpExecutor
      * @param request The PCP request from LLM
      * @return PcpFunctionResponse with execution results
      */
-    suspend fun handleFunctionRequest(request: PcPRequest): PcpFunctionResponse 
+    suspend fun handleFunctionRequest(request: PcPRequest): PcpFunctionResponse =
+        handleFunctionRequest(request, allowSuffixMatch = false)
+
+    /**
+     * Process PCP requests containing native function calls with optional suffix-token
+     * fuzzy parameter matching.
+     *
+     * @param request The PCP request from LLM
+     * @param allowSuffixMatch Whether trailing whole-token (suffix) fuzzy parameter matches
+     *        are permitted (e.g., `name` -> `symbolName`). Defaults to `false`.
+     * @return PcpFunctionResponse with execution results
+     */
+    suspend fun handleFunctionRequest(
+        request: PcPRequest,
+        allowSuffixMatch: Boolean
+    ): PcpFunctionResponse
     {
         return try 
         {
@@ -109,8 +127,18 @@ class PcpFunctionHandler : PcpExecutor
             }
             
             // Convert arguments to parameter map
-            val parameters = convertArgumentsToParameters(functionName, request.argumentsOrFunctionParams, request.callParams)
-            
+            val rawParameters = convertArgumentsToParameters(functionName, request.argumentsOrFunctionParams, request.callParams)
+            val signature = getFunctionSignature(functionName)
+            val parameters = if(signature != null)
+            {
+                normalizeNamedParameters(signature, rawParameters, allowSuffixMatch).first
+            }
+
+            else
+            {
+                rawParameters
+            }
+
             // Validate function parameters
             val parameterValidation = validateFunctionParameters(functionName, parameters)
             if(!parameterValidation.isValid)
@@ -232,10 +260,70 @@ class PcpFunctionHandler : PcpExecutor
     }
     
     /**
+     * Normalizes caller-supplied parameter keys against [signature] using deterministic,
+     * fail-closed steps:
+     * 1. Unique compact case/separator remap (`symbol_name` -> `symbolName`).
+     * 2. Unambiguous fuzzy remap (`symbol` -> `symbolName`, `symblName` -> `symbolName`).
+     */
+    private fun normalizeNamedParameters(
+        signature: FunctionSignature,
+        parameters: Map<String, String>,
+        allowSuffixMatch: Boolean
+    ): Pair<Map<String, String>, List<String>>
+    {
+        val declaredNames = signature.parameters.map { it.name }.toSet()
+        if(parameters.isEmpty() || declaredNames.isEmpty())
+        {
+            return parameters to emptyList()
+        }
+
+        val updated = LinkedHashMap<String, String>(parameters)
+        val rules = mutableListOf<String>()
+        val normalizedIndex = declaredNames.groupBy { normalizeCompactParamKey(it) }
+
+        // Step A: unique case/separator remap.
+        for(key in updated.keys.toList())
+        {
+            if(key in declaredNames)
+            {
+                continue
+            }
+
+            val matches = normalizedIndex[normalizeCompactParamKey(key)] ?: continue
+            if(matches.size == 1)
+            {
+                val canonical = matches[0]
+                if(!updated.containsKey(canonical))
+                {
+                    val value = updated.remove(key) ?: continue
+                    updated[canonical] = value
+                    rules.add("pcp_key_case_remap:$key->$canonical")
+                }
+            }
+        }
+
+        // Step B: unambiguous fuzzy remap against unset declared parameters.
+        val remainingUnknown = updated.keys.filter { it !in declaredNames }
+        val unsetDeclared = declaredNames.filter { !updated.containsKey(it) }
+        val fuzzyRemaps = findUniqueFuzzyParamRemaps(remainingUnknown, unsetDeclared, allowSuffixMatch)
+        for((fromKey, toKey) in fuzzyRemaps)
+        {
+            val value = updated.remove(fromKey) ?: continue
+            updated[toKey] = value
+            rules.add("pcp_fuzzy_param_remap:$fromKey->$toKey")
+        }
+
+        return updated to rules
+    }
+
+    /**
      * Validate function parameters against signature.
      */
     private fun validateParameters(signature: FunctionSignature, parameters: Map<String, String>): FunctionValidationResult
     {
+        val declaredNames = signature.parameters.map { it.name }.toSet()
+        val unexpectedKeys = parameters.keys.filter { it !in declaredNames }
+
         // Check each parameter in signature
         for(paramInfo in signature.parameters)
         {
@@ -245,7 +333,31 @@ class PcpFunctionHandler : PcpExecutor
             // Check required parameters
             if(!paramInfo.isOptional && providedValue == null)
             {
-                return FunctionValidationResult(false, "Missing required parameter: $paramName")
+                val baseError = "Missing required parameter: $paramName"
+                val detail = if(unexpectedKeys.isNotEmpty())
+                {
+                    val suggestions = unexpectedKeys
+                        .flatMap { suggestSimilarParamNames(it, declaredNames) }
+                        .distinct()
+                    val suggestionSuffix = if(suggestions.isNotEmpty())
+                    {
+                        "; did you mean ${suggestions.joinToString(", ")}?"
+                    }
+
+                    else
+                    {
+                        ""
+                    }
+
+                    " (unexpected parameter: ${unexpectedKeys.joinToString(", ")}$suggestionSuffix)"
+                }
+
+                else
+                {
+                    ""
+                }
+
+                return FunctionValidationResult(false, "$baseError$detail")
             }
             
             // Validate enum values

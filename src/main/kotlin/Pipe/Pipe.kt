@@ -7653,9 +7653,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
          *
          * @see [allowEmptyUserPrompt] [allowEmptyContentObject]
          */
-        if(inputContent.isEmpty() || userPrompt.isEmpty())
+        val hasStructuredHistory = incomingConverseHistory.history.isNotEmpty()
+        if((inputContent.isEmpty() && !hasStructuredHistory) || userPrompt.isEmpty())
         {
-            if(userPrompt.isEmpty() && inputContent.text.isEmpty() && !allowEmptyUserPrompt && !allowEmptyContentObject)
+            if(userPrompt.isEmpty() && inputContent.text.isEmpty() && !hasStructuredHistory && !allowEmptyUserPrompt && !allowEmptyContentObject)
             {
                 inputContent.terminate()
                 trace(TraceEventType.PIPE_FAILURE, TracePhase.INITIALIZATION,
@@ -7664,7 +7665,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 throw Exception("Empty user prompt, or content object was passed into this pipe.")
             }
 
-            if(inputContent.isEmpty() && !allowEmptyContentObject)
+            if(inputContent.isEmpty() && !hasStructuredHistory && !allowEmptyContentObject)
             {
                 inputContent.terminate()
                 trace(TraceEventType.PIPE_FAILURE, TracePhase.INITIALIZATION,
@@ -7854,12 +7855,13 @@ abstract class Pipe : P2PInterface, ProviderInterface
                     preValidationFunction?.invoke(contextWindow, inputContent) ?: contextWindow
                 }
 
+                contextWindow = deferredContextResult.await()
+
                 if(tracingEnabled)
                 {
                     var contextWindowJson = ""
                     contextWindowJson = serialize(contextWindow)
 
-                    contextWindow = deferredContextResult.await()
                     trace(TraceEventType.VALIDATION_SUCCESS, TracePhase.PRE_VALIDATION,
                         metadata = mapOf("contextWindow" to contextWindowJson))
                 }
@@ -9578,7 +9580,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
             TodoInjectionPoint.AfterUserPrompt ->
             {
-                content.text = "${content.text}\n\n$block"
+                content.text = if(content.text.isEmpty()) block else "${content.text}\n\n$block"
             }
 
             TodoInjectionPoint.BeforeUserPromptWithConverse ->
