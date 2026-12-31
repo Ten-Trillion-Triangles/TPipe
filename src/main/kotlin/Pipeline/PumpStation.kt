@@ -1513,6 +1513,24 @@ suspend fun interruptNow(text: String)
         return this
     }
 
+    /**
+     * Immediately executes one forced compaction cycle using the configured compaction
+     * strategy and summary agent, bypassing the context fill-ratio threshold.
+     * Intended for out-of-band slash commands invoked while the station is idle between turns.
+     *
+     * @return The [CompactionResult] produced by the compaction attempt loop.
+     */
+    suspend fun compactNow(): CompactionResult
+    {
+        if(turnHistory.history.isEmpty())
+        {
+            return CompactionResult.SkippedBelowThreshold
+        }
+
+        force(PumpStationForceTarget.Compaction)
+        return runCompactionPhase()
+    }
+
 //======================================Gateway System (Group G)====================================================
 
     /**
