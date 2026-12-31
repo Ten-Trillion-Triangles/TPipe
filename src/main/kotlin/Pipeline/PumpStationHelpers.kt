@@ -1,9 +1,14 @@
 package com.TTT.Pipeline
 
 import com.TTT.Context.ContextWindow
+import com.TTT.Context.ConverseData
 import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ConverseRole
+import com.TTT.Context.LoreBook
+import com.TTT.Debug.EventPriorityMapper
 import com.TTT.Debug.PipeTracer
+import com.TTT.Debug.TraceConfig
+import com.TTT.Debug.TraceDetailLevel
 import com.TTT.Debug.TraceEvent
 import com.TTT.Debug.TraceEventType
 import com.TTT.Debug.TracePhase
@@ -71,14 +76,193 @@ private fun contentPreview(content: MultimodalContent?): Pair<String, Int>
     return combined to (text.length + reasoning.length)
 }
 
+/**
+ * Mirror [Pipe] / [Manifold] / [Junction] content capture semantics:
+ * content payloads and text previews are captured only at [TraceDetailLevel.VERBOSE] and
+ * [TraceDetailLevel.DEBUG] when [TraceConfig.includeContext] is true.
+ */
+internal fun shouldIncludePumpStationContent(config: TraceConfig): Boolean = when (config.detailLevel)
+{
+    TraceDetailLevel.MINIMAL,
+    TraceDetailLevel.NORMAL -> false
+    TraceDetailLevel.VERBOSE,
+    TraceDetailLevel.DEBUG -> config.includeContext
+}
+
+/**
+ * Mirror [Pipe] / [Manifold] / [Junction] context-snapshot capture semantics:
+ * [TraceEvent.contextSnapshot] is captured at [TraceDetailLevel.NORMAL] and above when
+ * [TraceConfig.includeContext] is true.
+ */
+internal fun shouldIncludePumpStationContext(config: TraceConfig): Boolean = when (config.detailLevel)
+{
+    TraceDetailLevel.MINIMAL -> false
+    TraceDetailLevel.NORMAL,
+    TraceDetailLevel.VERBOSE,
+    TraceDetailLevel.DEBUG -> config.includeContext
+}
+
+private fun copyLoreBookForTrace(source: LoreBook): LoreBook
+{
+    return LoreBook(cinit = source.cinit).apply {
+        key = source.key
+        value = source.value
+        weight = source.weight
+        linkedKeys = source.linkedKeys.toMutableList()
+        aliasKeys = source.aliasKeys.toMutableList()
+        requiredKeys = source.requiredKeys.toMutableList()
+    }
+}
+
+private fun copyLeafMultimodalContentForTrace(source: MultimodalContent): MultimodalContent
+{
+    return MultimodalContent(
+        text = source.text,
+        binaryContent = source.binaryContent.toMutableList(),
+        terminatePipeline = source.terminatePipeline,
+        modelReasoning = source.modelReasoning
+    ).apply {
+        passPipeline = source.passPipeline
+        interuptPipeline = source.interuptPipeline
+    }
+}
+
+/**
+ * Build an immutable, acyclic snapshot of this station's active [ContextWindow] plus active
+ * [turnHistory] (stored in `snapshot.converseHistory`, mirroring how [PumpStation] assembles
+ * agent context). Retries briefly on [ConcurrentModificationException] so concurrent background
+ * lorebook or agent updates can never abort trace emission.
+ */
+private fun PumpStation.buildContextSnapshotForTrace(): ContextWindow?
+{
+    repeat(3) {
+        try
+        {
+            val snapshot = ContextWindow(isInitialized = contextWindow.isInitialized)
+            snapshot.version = contextWindow.version
+            val lorePairs = contextWindow.loreBookKeys.entries.map { it.key to it.value }
+            for ((k, v) in lorePairs)
+            {
+                snapshot.loreBookKeys[k] = copyLoreBookForTrace(v)
+            }
+            snapshot.contextElements.addAll(contextWindow.contextElements.toList())
+            val sourceHistory = if (turnHistory.history.isNotEmpty())
+                turnHistory.history.toList()
+            else
+                contextWindow.converseHistory.history.toList()
+            for (entry in sourceHistory)
+            {
+                snapshot.converseHistory.history.add(
+                    ConverseData(
+                        role = entry.role,
+                        content = copyLeafMultimodalContentForTrace(entry.content),
+                        uuid = entry.uuid
+                    )
+                )
+            }
+            return snapshot
+        }
+        catch (_: RuntimeException)
+        {
+            // Retry on concurrent unsynchronized collection mutations (CME, IOOBE, NSEE, NPE)
+            // from background coroutines so tracing never aborts the harness loop.
+        }
+    }
+    return null
+}
+
+private fun appendContentPreviewMetadata(baseMetadata: MutableMap<String, Any>, content: MultimodalContent?)
+{
+    val (preview, len) = contentPreview(content)
+    if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
+    if (len > 0) baseMetadata["contentLength"] = len
+    if (content?.modelReasoning?.isNotEmpty() == true)
+    {
+        baseMetadata["modelReasoning"] = content.modelReasoning
+        baseMetadata["modelReasoningLen"] = content.modelReasoning.length
+    }
+    if (content?.binaryContent?.isNotEmpty() == true)
+    {
+        baseMetadata["binaryCount"] = content.binaryContent.size
+    }
+}
+
+private fun resolvePumpStationEventType(event: PumpStationEvent): TraceEventType = when (event)
+{
+    is HarnessStarted -> TraceEventType.PUMP_STATION_STARTED
+    is PreInitCompleted -> TraceEventType.PUMP_STATION_STARTED
+    is HarnessWarning -> TraceEventType.PUMP_STATION_HARNESS_WARNING
+    is HarnessCompleted -> TraceEventType.PUMP_STATION_COMPLETED
+    is HarnessFailed -> TraceEventType.PUMP_STATION_FAILED
+    is HarnessSuspended -> TraceEventType.PUMP_STATION_SUSPENDED
+    is HarnessResumed -> TraceEventType.PUMP_STATION_RESUMED
+    is WaitStarted -> TraceEventType.PUMP_STATION_WAIT_STARTED
+    is WaitCompleted -> TraceEventType.PUMP_STATION_WAIT_COMPLETED
+    is SuperPathRouted -> TraceEventType.PUMP_STATION_SUPERPATH_ROUTED
+    is SuperPathVisibilityChanged -> TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED
+    is InterruptOverflowDropped -> TraceEventType.PUMP_STATION_INTERRUPT_OVERFLOW_DROPPED
+    is HealthCheckStarted -> TraceEventType.PUMP_STATION_HEALTH_CHECK_STARTED
+    is HealthCheckCompleted -> TraceEventType.PUMP_STATION_HEALTH_CHECK_COMPLETED
+    is JudgeStarted -> TraceEventType.PUMP_STATION_JUDGE_STARTED
+    is JudgeSkipped -> TraceEventType.PUMP_STATION_JUDGE_SKIPPED
+    is JudgeCompleted -> TraceEventType.PUMP_STATION_JUDGE_COMPLETED
+    is DispatchStarted -> TraceEventType.PUMP_STATION_DISPATCH_STARTED
+    is DispatchRepairStarted -> TraceEventType.PUMP_STATION_DISPATCH_REPAIR_STARTED
+    is DispatchAutoRepaired -> TraceEventType.PUMP_STATION_DISPATCH_AUTO_REPAIRED
+    is DispatchCompleted -> TraceEventType.PUMP_STATION_DISPATCH_COMPLETED
+    is PathSelected -> TraceEventType.PUMP_STATION_PATH_SELECTED
+    is PathSafetyStarted -> TraceEventType.PUMP_STATION_PATH_SAFETY_STARTED
+    is PathSafetyCompleted -> TraceEventType.PUMP_STATION_PATH_SAFETY_COMPLETED
+    is PathStarted -> TraceEventType.PUMP_STATION_PATH_STARTED
+    is PathCompleted -> TraceEventType.PUMP_STATION_PATH_COMPLETED
+    is PathFailed -> TraceEventType.PUMP_STATION_PATH_FAILED
+    is PathHidden -> TraceEventType.PUMP_STATION_PATH_HIDDEN
+    is PathBatchStarted -> TraceEventType.PUMP_STATION_PATH_BATCH_STARTED
+    is PathBatchCompleted -> TraceEventType.PUMP_STATION_PATH_BATCH_COMPLETED
+    is PathBatchFailed -> TraceEventType.PUMP_STATION_PATH_BATCH_FAILED
+    is PathValidationCompleted -> TraceEventType.PUMP_STATION_PATH_VALIDATION_COMPLETED
+    is InterventionStarted -> TraceEventType.PUMP_STATION_INTERVENTION_STARTED
+    is InterventionCompleted -> TraceEventType.PUMP_STATION_INTERVENTION_COMPLETED
+    is ForegroundAgentCompleted -> TraceEventType.PUMP_STATION_FOREGROUND_AGENT_COMPLETED
+    is MemoryUpdateStarted -> TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED
+    is MemoryUpdateCompleted -> TraceEventType.PUMP_STATION_MEMORY_UPDATE_COMPLETED
+    is MemoryWriteEvaluated -> TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED
+    is StashCreated -> TraceEventType.PUMP_STATION_STASH_CREATED
+    is CompactionStarted -> TraceEventType.PUMP_STATION_COMPACTION_STARTED
+    is CompactionCompleted -> TraceEventType.PUMP_STATION_COMPACTION_COMPLETED
+    is CompactionAttemptCompleted -> TraceEventType.PUMP_STATION_COMPACTION_COMPLETED
+    is CompactionInflated -> TraceEventType.PUMP_STATION_COMPACTION_INFLATED
+    is CompactionRolledBack -> TraceEventType.PUMP_STATION_COMPACTION_ROLLED_BACK
+    is CompactionHandedOffToTruncation -> TraceEventType.PUMP_STATION_COMPACTION_HANDED_OFF
+    is SafePruneApplied -> TraceEventType.PUMP_STATION_SAFE_PRUNE_APPLIED
+    is SafePruneDryRunCompleted -> TraceEventType.PUMP_STATION_SAFE_PRUNE_DRY_RUN_COMPLETED
+    is GoalValidationStarted -> TraceEventType.PUMP_STATION_GOAL_VALIDATION_STARTED
+    is GoalValidationCompleted -> TraceEventType.PUMP_STATION_GOAL_VALIDATION_COMPLETED
+    is PostGoalCompleted -> TraceEventType.PUMP_STATION_POST_GOAL_COMPLETED
+    is ReservePathRevealed -> TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED
+    is LoopGuardTripped -> TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED
+    is ContextBlowoutDetected -> TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED
+    is BackgroundAgentQueued -> TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED
+    is ForceApplied -> TraceEventType.PUMP_STATION_FORCE_APPLIED
+    is ForceSkipped -> TraceEventType.PUMP_STATION_FORCE_SKIPPED
+    is GatewayEvaluated -> TraceEventType.PUMP_STATION_GATEWAY_EVALUATED
+    is GatewayStageAdvanced -> TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED
+    is GatewaySkipped -> TraceEventType.PUMP_STATION_GATEWAY_SKIPPED
+    is AsyncTurnAppended -> TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED
+    is NestedP2PCompleted -> TraceEventType.PUMP_STATION_NESTED_P2P_COMPLETED
+    is SteeringInjected -> TraceEventType.PUMP_STATION_STEERING_INJECTED
+    is InterruptFired -> TraceEventType.PUMP_STATION_INTERRUPT_FIRED
+}
+
 //=========================================Trace Funnel============================================================
 
 /**
  * Mirror a [PumpStationEvent] into the global [PipeTracer] when tracing is enabled. The funnel
- * performs the [PumpStationEvent] → [TraceEvent] conversion (mapping each sealed subtype to its
- * PUMP_STATION_* event type and extracting relevant fields into metadata) and is the single entry
- * point for trace emission. The visualizer reads its `turnIndex` from the trace event metadata,
- * so each event carries a consistent `turnIndex` regardless of where it was emitted.
+ * enforces [TraceConfig.detailLevel] via [EventPriorityMapper.shouldTrace] before converting the
+ * event, then applies [TraceConfig.includeContext] and [TraceConfig.includeMetadata] during
+ * [PumpStationEvent] → [TraceEvent] conversion. The visualizer reads its `turnIndex` from the
+ * trace event metadata, so each event carries a consistent structural header (`turnIndex`,
+ * `phase`, `runId`) regardless of where it was emitted.
  *
  * This helper is called by PumpStation's single event publication funnel after
  * in-process observers have been notified, so tracing and runtime observers see
@@ -88,8 +272,11 @@ internal fun PumpStation.tracePumpStationEvent(event: PumpStationEvent)
 {
     if(!tracingEnabledInternal) return
     val traceId = taskState.runId.takeIf { it.isNotBlank() } ?: return
+    val config = traceConfigInternal
+    val eventType = resolvePumpStationEventType(event)
+    if(!EventPriorityMapper.shouldTrace(eventType, config.detailLevel)) return
 
-    val traceEvent = convertPumpStationEvent(event) ?: return
+    val traceEvent = convertPumpStationEvent(event, config, eventType) ?: return
     PipeTracer.addEvent(traceId, traceEvent)
 }
 
@@ -109,81 +296,88 @@ internal fun classifyPathException(e: Throwable): PumpStationError = when
 }
 
 /**
- * Convert a [PumpStationEvent] to a [TraceEvent] for visualization. Returns null for events that
- * have no trace representation (currently none, but the safety net keeps the funnel total).
+ * Convert a [PumpStationEvent] to a [TraceEvent] for visualization, honoring [config]. Returns null
+ * for events that have no trace representation (currently none, but the safety net keeps the funnel
+ * total).
  *
  * The mapping is exhaustive over the [PumpStationEvent] sealed interface. Each branch carries the
- * most useful fields in the metadata map so the visualizer can render rich detail panels without
- * having to deserialize the original sealed type.
+ * most useful fields in the metadata map when [TraceConfig.includeMetadata] is true; when false,
+ * only the three structural grouping keys (`turnIndex`, `phase`, `runId`) are retained so the
+ * turn-centric visualizer continues to group turn cards cleanly.
  */
-private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceEvent?
+private fun PumpStation.convertPumpStationEvent(
+    event: PumpStationEvent,
+    config: TraceConfig,
+    eventType: TraceEventType = resolvePumpStationEventType(event)
+): TraceEvent?
 {
     val pipeId = taskState.runId
     val pipeName = "PumpStation"
-    val baseMetadata: MutableMap<String, Any> = mutableMapOf(
+    val includeContent = shouldIncludePumpStationContent(config)
+    val includeContextSnapshot = shouldIncludePumpStationContext(config)
+    val structuralMetadata: Map<String, Any> = mapOf(
         "turnIndex" to event.turnIndex,
         "phase" to event.phase.name,
         "runId" to event.runId
     )
+    val baseMetadata: MutableMap<String, Any> = structuralMetadata.toMutableMap()
 
-    val eventType: TraceEventType
     var agentContent: MultimodalContent? = null
     when (event)
     {
         is HarnessStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_STARTED
-            /*
-             * Surface the original input preview so the trace visualizer can
-             * show what the harness was tasked with, even after the input has
-             * been compacted out of turn history. Clipped at
-             * [CONTENT_PREVIEW_MAX] with the standard ellipsis suffix.
-             */
-            val previewText = event.originalInput?.text.orEmpty()
-            val clipped = if (previewText.length > CONTENT_PREVIEW_MAX)
-                previewText.substring(0, CONTENT_PREVIEW_MAX) + ELLIPSIS
-            else
-                previewText
-            baseMetadata["originalInputPreview"] = clipped
+            if (includeContent)
+            {
+                /*
+                 * Surface the original input preview so the trace visualizer can
+                 * show what the harness was tasked with, even after the input has
+                 * been compacted out of turn history. Clipped at
+                 * [CONTENT_PREVIEW_MAX] with the standard ellipsis suffix.
+                 */
+                val previewText = event.originalInput?.text.orEmpty()
+                val clipped = if (previewText.length > CONTENT_PREVIEW_MAX)
+                    previewText.substring(0, CONTENT_PREVIEW_MAX) + ELLIPSIS
+                else
+                    previewText
+                baseMetadata["originalInputPreview"] = clipped
+            }
         }
-        is PreInitCompleted -> eventType = TraceEventType.PUMP_STATION_STARTED
+        is PreInitCompleted -> Unit
         is HarnessWarning ->
         {
-            eventType = TraceEventType.PUMP_STATION_HARNESS_WARNING
             baseMetadata["warningCode"] = event.code.name
             baseMetadata["mechanisms"] = event.mechanisms.joinToString(",") { it.name }
         }
         is HarnessCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPLETED
             baseMetadata["exitReason"] = event.exitReason.name
-            baseMetadata["finalOutput"] = event.finalOutput?.toString() ?: ""
+            if (includeContent)
+            {
+                baseMetadata["finalOutput"] = event.finalOutput?.toString() ?: ""
+            }
         }
         is HarnessFailed ->
         {
-            eventType = TraceEventType.PUMP_STATION_FAILED
             baseMetadata["error"] = event.error.name
             baseMetadata["errorMessage"] = event.errorMessage ?: ""
             baseMetadata["exitReason"] = event.exitReason.name
         }
         is HarnessSuspended ->
         {
-            eventType = TraceEventType.PUMP_STATION_SUSPENDED
             baseMetadata["pausedAt"] = event.pausedAt.map { it.name }
             baseMetadata["reason"] = event.reason ?: ""
         }
-        is HarnessResumed -> eventType = TraceEventType.PUMP_STATION_RESUMED
+        is HarnessResumed -> Unit
 
         is WaitStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_WAIT_STARTED
             baseMetadata["waitName"] = event.waitName
             baseMetadata["specLabel"] = event.specLabel
             baseMetadata["timeoutMs"] = event.timeoutMs ?: -1L
         }
         is WaitCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_WAIT_COMPLETED
             baseMetadata["waitName"] = event.waitName
             baseMetadata["specLabel"] = event.specLabel
             baseMetadata["satisfied"] = event.satisfied
@@ -192,7 +386,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is SuperPathRouted ->
         {
-            eventType = TraceEventType.PUMP_STATION_SUPERPATH_ROUTED
             baseMetadata["superPathName"] = event.superPathName
             baseMetadata["op"] = event.op
             baseMetadata["targetPathName"] = event.targetPathName ?: ""
@@ -201,7 +394,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
 
         is SuperPathVisibilityChanged ->
         {
-            eventType = TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED
             baseMetadata["superPathName"] = event.superPathName
             baseMetadata["visiblePathNames"] = event.visiblePathNames
             baseMetadata["hiddenPathNames"] = event.hiddenPathNames
@@ -211,16 +403,17 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
 
         is InterruptOverflowDropped ->
         {
-            eventType = TraceEventType.PUMP_STATION_INTERRUPT_OVERFLOW_DROPPED
             baseMetadata["boundaryPhase"] = event.boundaryPhase.name
             baseMetadata["droppedCount"] = event.droppedCount
-            baseMetadata["firstDroppedText"] = event.firstDroppedText ?: ""
+            if (includeContent)
+            {
+                baseMetadata["firstDroppedText"] = event.firstDroppedText ?: ""
+            }
         }
 
-        is HealthCheckStarted -> eventType = TraceEventType.PUMP_STATION_HEALTH_CHECK_STARTED
+        is HealthCheckStarted -> Unit
         is HealthCheckCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_HEALTH_CHECK_COMPLETED
             baseMetadata["status"] = event.status.name
             baseMetadata["warnings"] = event.warnings
             baseMetadata["terminateHarness"] = event.terminateHarness
@@ -232,7 +425,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is JudgeStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_JUDGE_STARTED
             /*
              * The visualizer renders the "Always" vs "FlagTriggered" badge
              * per turn from this field.
@@ -241,48 +433,38 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is JudgeSkipped ->
         {
-            eventType = TraceEventType.PUMP_STATION_JUDGE_SKIPPED
             baseMetadata["reason"] = event.reason
             baseMetadata["judgeRunMode"] = event.judgeRunMode.name
         }
         is JudgeCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_JUDGE_COMPLETED
             baseMetadata["isComplete"] = event.isComplete
             baseMetadata["shouldTerminate"] = event.shouldTerminate
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
             event.cacheReadInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheReadTokens"] = it }
             event.cacheCreationInputTokens?.takeIf { it > 0 }?.let { baseMetadata["cacheCreationTokens"] = it }
         }
-        is DispatchStarted -> eventType = TraceEventType.PUMP_STATION_DISPATCH_STARTED
+        is DispatchStarted -> Unit
         is DispatchRepairStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_DISPATCH_REPAIR_STARTED
             baseMetadata["attempt"] = event.attempt
             baseMetadata["maxAttempts"] = event.maxAttempts
             baseMetadata["multiPath"] = event.multiPath
         }
         is DispatchAutoRepaired ->
         {
-            eventType = TraceEventType.PUMP_STATION_DISPATCH_AUTO_REPAIRED
             baseMetadata["rulesApplied"] = event.rulesApplied.joinToString(",")
             baseMetadata["multiPath"] = event.multiPath
         }
         is DispatchCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_DISPATCH_COMPLETED
             baseMetadata["selectedPathName"] = event.selectedPathName ?: ""
             /*
              * Emit JSON-encoded PathRequest so the trace viewer can render
@@ -290,16 +472,11 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
              * cleanly.
              */
             baseMetadata["pathRequest"] = event.pathRequest?.let { com.TTT.Util.serialize(it) } ?: ""
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
@@ -308,19 +485,16 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is PathSelected ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_SELECTED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
         }
         is PathSafetyStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_SAFETY_STARTED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
         }
         is PathSafetyCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_SAFETY_COMPLETED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
             baseMetadata["approved"] = event.approved
@@ -334,32 +508,24 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is PathStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_STARTED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
         }
         is PathCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_COMPLETED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is PathFailed ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_FAILED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["riskLevel"] = event.riskLevel.name
             baseMetadata["error"] = event.error.name
@@ -367,87 +533,67 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is PathHidden ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_HIDDEN
             baseMetadata["pathName"] = event.pathName
             baseMetadata["reason"] = event.reason
         }
         is PathBatchStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_BATCH_STARTED
             baseMetadata["pathNames"] = event.pathNames.joinToString(",")
             baseMetadata["batchRationale"] = event.batchRationale ?: ""
         }
         is PathBatchCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_BATCH_COMPLETED
             baseMetadata["totalPaths"] = event.totalPaths
             baseMetadata["succeededPaths"] = event.succeededPaths
             baseMetadata["failedPaths"] = event.failedPaths
         }
         is PathBatchFailed ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_BATCH_FAILED
             baseMetadata["errorMessage"] = event.errorMessage
             baseMetadata["repairAttempts"] = event.repairAttempts
         }
         is PathValidationCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_PATH_VALIDATION_COMPLETED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["approved"] = event.approved
             baseMetadata["reason"] = event.reason ?: ""
         }
         is InterventionStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_INTERVENTION_STARTED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["trigger"] = event.trigger.name
         }
         is InterventionCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_INTERVENTION_COMPLETED
             baseMetadata["nudges"] = event.nudges
             baseMetadata["shouldContinue"] = event.shouldContinue
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is ForegroundAgentCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_FOREGROUND_AGENT_COMPLETED
             baseMetadata["agentName"] = event.agentName
-            agentContent = event.result
-            val (preview, len) = contentPreview(event.result)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.result?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.result!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.result!!.modelReasoning.length
+                agentContent = event.result
+                appendContentPreviewMetadata(baseMetadata, event.result)
             }
-            if (event.result?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.result!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is MemoryUpdateStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED
             baseMetadata["memoryMode"] = event.memoryMode.name
         }
         is MemoryUpdateCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_MEMORY_UPDATE_COMPLETED
             baseMetadata["memoryMode"] = event.memoryMode.name
             baseMetadata["compactionPercent"] = event.result.compactionPercent
             baseMetadata["loreBookActive"] = event.result.loreBookActive
@@ -455,7 +601,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is MemoryWriteEvaluated ->
         {
-            eventType = TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED
             baseMetadata["kind"] = event.kind.name
             baseMetadata["approved"] = event.approved
             baseMetadata["updateCount"] = event.updateCount
@@ -465,7 +610,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is StashCreated ->
         {
-            eventType = TraceEventType.PUMP_STATION_STASH_CREATED
             baseMetadata["stashId"] = event.stashId
             baseMetadata["sourcePath"] = event.sourcePath ?: ""
             baseMetadata["reason"] = event.reason.name
@@ -473,13 +617,11 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is CompactionStarted ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_STARTED
             baseMetadata["strategy"] = event.strategy.name
             baseMetadata["memoryMode"] = event.memoryMode.name
         }
         is CompactionCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_COMPLETED
             baseMetadata["strategy"] = event.strategy.name
             baseMetadata["memoryMode"] = event.memoryMode.name
             baseMetadata["previousHistorySize"] = event.previousHistorySize
@@ -491,7 +633,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             // v3: per-attempt event. Uses the same event type as the legacy
             // COMPACTION_COMPLETED slot for visualizer compatibility; metadata
             // includes the attempt index and outcome class name.
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_COMPLETED
             baseMetadata["attempt"] = event.attempt
             baseMetadata["strategy"] = event.strategy.name
             baseMetadata["fanout"] = event.fanout?.name ?: "None"
@@ -499,7 +640,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is CompactionInflated ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_INFLATED
             baseMetadata["inputTokens"] = event.inputTokens
             baseMetadata["outputTokens"] = event.outputTokens
             baseMetadata["attempt"] = event.attempt
@@ -507,19 +647,16 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is CompactionRolledBack ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_ROLLED_BACK
             baseMetadata["backupGeneration"] = event.backupGeneration
             baseMetadata["reason"] = event.reason
         }
         is CompactionHandedOffToTruncation ->
         {
-            eventType = TraceEventType.PUMP_STATION_COMPACTION_HANDED_OFF
             baseMetadata["contextWindowBefore"] = event.contextWindowBefore
             baseMetadata["contextWindowAfter"] = event.contextWindowAfter
         }
         is SafePruneApplied ->
         {
-            eventType = TraceEventType.PUMP_STATION_SAFE_PRUNE_APPLIED
             baseMetadata["originalCount"] = event.report.originalCount
             baseMetadata["finalCount"] = event.report.finalCount
             baseMetadata["tokensRemoved"] = event.report.tokensRemoved
@@ -527,35 +664,30 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is SafePruneDryRunCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_SAFE_PRUNE_DRY_RUN_COMPLETED
             baseMetadata["originalCount"] = event.report.originalCount
             baseMetadata["finalCount"] = event.report.finalCount
             baseMetadata["tokensRemoved"] = event.report.tokensRemoved
             baseMetadata["enabledFlags"] = event.report.enabledFlags.joinToString(",") { it.name }
         }
-        is GoalValidationStarted -> eventType = TraceEventType.PUMP_STATION_GOAL_VALIDATION_STARTED
+        is GoalValidationStarted -> Unit
         is GoalValidationCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_GOAL_VALIDATION_COMPLETED
             baseMetadata["passed"] = event.passed
             baseMetadata["reason"] = event.reason ?: ""
         }
         is PostGoalCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_POST_GOAL_COMPLETED
             baseMetadata["passed"] = event.passed
             baseMetadata["reason"] = event.reason ?: ""
             baseMetadata["transformedContent"] = event.transformedContent
         }
         is ReservePathRevealed ->
         {
-            eventType = TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED
             baseMetadata["pathName"] = event.pathName
             baseMetadata["reservePathNames"] = event.reservePathNames
         }
         is LoopGuardTripped ->
         {
-            eventType = TraceEventType.PUMP_STATION_LOOP_GUARD_TRIPPED
             baseMetadata["guard"] = event.guard
             baseMetadata["pathName"] = event.pathName
             baseMetadata["detail"] = event.detail
@@ -565,31 +697,26 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is ContextBlowoutDetected ->
         {
-            eventType = TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED
             baseMetadata["fillRatio"] = event.fillRatio
             baseMetadata["threshold"] = event.threshold
             baseMetadata["afterPhase"] = event.afterPhase.name
         }
         is BackgroundAgentQueued ->
         {
-            eventType = TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED
             baseMetadata["agentName"] = event.agentName
         }
         is ForceApplied ->
         {
-            eventType = TraceEventType.PUMP_STATION_FORCE_APPLIED
             baseMetadata["target"] = event.target.name
             baseMetadata["source"] = event.source
         }
         is ForceSkipped ->
         {
-            eventType = TraceEventType.PUMP_STATION_FORCE_SKIPPED
             baseMetadata["target"] = event.target.name
             baseMetadata["reason"] = event.reason
         }
         is GatewayEvaluated ->
         {
-            eventType = TraceEventType.PUMP_STATION_GATEWAY_EVALUATED
             baseMetadata["gatewayName"] = event.gatewayName
             baseMetadata["stageName"] = event.stageName ?: ""
             baseMetadata["complete"] = event.complete
@@ -599,7 +726,6 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is GatewayStageAdvanced ->
         {
-            eventType = TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED
             baseMetadata["fromStage"] = event.fromStage ?: ""
             baseMetadata["toStage"] = event.toStage ?: ""
             baseMetadata["applied"] = event.applied.joinToString(", ")
@@ -607,44 +733,36 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         }
         is GatewaySkipped ->
         {
-            eventType = TraceEventType.PUMP_STATION_GATEWAY_SKIPPED
             baseMetadata["gatewayName"] = event.gatewayName
             baseMetadata["reason"] = event.reason
         }
         is AsyncTurnAppended ->
         {
-            eventType = TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED
             baseMetadata["source"] = event.source
             baseMetadata["pathName"] = event.pathName ?: ""
             baseMetadata["agentName"] = event.agentName ?: ""
             baseMetadata["seq"] = event.seq
-            agentContent = event.content
-            val (preview, len) = contentPreview(event.content)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
+            if (includeContent)
+            {
+                agentContent = event.content
+                appendContentPreviewMetadata(baseMetadata, event.content)
+            }
         }
         is NestedP2PCompleted ->
         {
-            eventType = TraceEventType.PUMP_STATION_NESTED_P2P_COMPLETED
             baseMetadata["pathName"] = event.pathName ?: ""
             baseMetadata["agentName"] = event.agentName
-            agentContent = event.response
-            val (preview, len) = contentPreview(event.response)
-            if (preview.isNotEmpty()) baseMetadata["contentPreview"] = preview
-            if (len > 0) baseMetadata["contentLength"] = len
-            if (event.response?.modelReasoning?.isNotEmpty() == true)
+            if (includeContent)
             {
-                baseMetadata["modelReasoning"] = event.response!!.modelReasoning
-                baseMetadata["modelReasoningLen"] = event.response!!.modelReasoning.length
+                agentContent = event.response
+                appendContentPreviewMetadata(baseMetadata, event.response)
             }
-            if (event.response?.binaryContent?.isNotEmpty() == true) baseMetadata["binaryCount"] = event.response!!.binaryContent.size
             event.inputTokens?.let { baseMetadata["inputTokens"] = it }
             event.outputTokens?.let { baseMetadata["outputTokens"] = it }
             event.totalTokens?.let { baseMetadata["totalTokens"] = it }
         }
         is SteeringInjected ->
         {
-            eventType = TraceEventType.PUMP_STATION_STEERING_INJECTED
             baseMetadata["boundaryPhase"] = event.boundaryPhase.name
             baseMetadata["persistent"] = event.persistent
             baseMetadata["injectionId"] = event.injectionId
@@ -654,11 +772,13 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
                 "injectionId" to event.injectionId,
                 "timestamp" to event.timestamp
             )
-            baseMetadata["contentPreview"] = event.contentPreview
+            if (includeContent)
+            {
+                baseMetadata["contentPreview"] = event.contentPreview
+            }
         }
         is InterruptFired ->
         {
-            eventType = TraceEventType.PUMP_STATION_INTERRUPT_FIRED
             baseMetadata["boundaryPhase"] = event.boundaryPhase.name
             baseMetadata["wasRewound"] = event.wasRewound
             baseMetadata["injectionId"] = event.injectionId
@@ -668,9 +788,15 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
                 "injectionId" to event.injectionId,
                 "timestamp" to event.timestamp
             )
-            baseMetadata["contentPreview"] = event.contentPreview
+            if (includeContent)
+            {
+                baseMetadata["contentPreview"] = event.contentPreview
+            }
         }
     }
+
+    val contextSnapshot = if (includeContextSnapshot) buildContextSnapshotForTrace() else null
+    val finalMetadata = if (config.includeMetadata) baseMetadata else structuralMetadata
 
     return TraceEvent(
         timestamp = event.timestamp,
@@ -678,9 +804,9 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
         pipeName = pipeName,
         eventType = eventType,
         phase = mapPumpStationPhaseToTracePhase(event.phase),
-        content = agentContent,
-        contextSnapshot = null,
-        metadata = baseMetadata
+        content = if (includeContent) agentContent?.let { copyLeafMultimodalContentForTrace(it) } else null,
+        contextSnapshot = contextSnapshot,
+        metadata = finalMetadata
     )
 }
 

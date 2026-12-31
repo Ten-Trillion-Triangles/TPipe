@@ -2634,12 +2634,21 @@ private fun pathKey(name: String): String = name.lowercase()
      * event queue and observer hook) so a trace can be exported via [getTraceReport] and visualized
      * by [com.TTT.Debug.TraceVisualizer].
      */
+    @Volatile
     private var tracingEnabled: Boolean = false
+
+    /**
+     * True once [enableTracing] or [disableTracing] has been invoked explicitly on this station.
+     * Prevents unconfigured stations from clobbering tracing configured directly on child agents.
+     */
+    @Volatile
+    private var tracingConfigured: Boolean = false
 
     /**
      * Tracing configuration in effect when [tracingEnabled] is true.
      */
-    private var traceConfig: TraceConfig = TraceConfig(enabled = true)
+    @Volatile
+    private var traceConfig: TraceConfig = TraceConfig(enabled = false)
 
     /**
      * Manifest of stashed content entries. Mirrors the [stash] map with richer metadata
@@ -3153,43 +3162,63 @@ private fun pathKey(name: String): String = name.lowercase()
         propagateSettingsToAllAgents()
     }
 
+    private fun collectAllHarnessAgents(): List<P2PInterface> = buildList {
+        judgeAgent?.let { add(it) }
+        dispatchAgent?.let { add(it) }
+        interventionAgent?.let { add(it) }
+        healthAgent?.let { add(it) }
+        lorebookAgent?.let { add(it) }
+        summaryAgent?.let { add(it) }
+        goalAgent?.let { add(it) }
+        postGoalAgent?.let { add(it) }
+        preInitAgent?.let { add(it) }
+        pathSafetyAgent?.let { add(it) }
+        for (slot in additionalHarnessAgentSlots)
+        {
+            slot.agent?.let { add(it) }
+        }
+    }
+
+    /**
+     * Propagates tracing enable/disable state to child [Pipeline] harness agents.
+     * When tracing has never been configured on this station, child agents keep their own state.
+     */
+    private fun propagateTracingStateToAgents()
+    {
+        if (!tracingEnabled && !tracingConfigured) return
+        val traceCfg = traceConfig
+        for (agent in collectAllHarnessAgents())
+        {
+            if (tracingEnabled)
+            {
+                (agent as? Pipeline)?.enableTracing(traceCfg)
+            }
+            else
+            {
+                (agent as? Pipeline)?.disableTracingInternal()
+            }
+        }
+    }
+
     /**
      * Propagates token budget and pipe settings to all agents recursively.
      */
     private fun propagateSettingsToAllAgents()
     {
-        val allAgents = buildList {
-            judgeAgent?.let { add(it) }
-            dispatchAgent?.let { add(it) }
-            interventionAgent?.let { add(it) }
-            healthAgent?.let { add(it) }
-            lorebookAgent?.let { add(it) }
-            summaryAgent?.let { add(it) }
-            goalAgent?.let { add(it) }
-            preInitAgent?.let { add(it) }
-            pathSafetyAgent?.let { add(it) }
-            for (slot in additionalHarnessAgentSlots)
-            {
-                slot.agent?.let { add(it) }
-            }
-        }
-
+        val allAgents = collectAllHarnessAgents()
         val budget = tokenBudgetSettings
         val settings = pipeSettings
-        val traceCfg = traceConfig
         for (agent in allAgents)
         {
             budget?.let { agent.setTokenBudgetRecursive(it) }
             settings?.let { agent.setPipeSettingsRecursively(it) }
-            // Propagate tracing to child agent pipelines so each one records its own LLM
-            // IO into the global PipeTracer under its own pipelineId. Without this, only
-            // the pump station's own runId stream is populated and the per-agent HTML
-            // exports come out empty (verified: agent-*.html was 0 bytes until this).
-            if (tracingEnabled)
-            {
-                (agent as? Pipeline)?.enableTracing(traceCfg)
-            }
         }
+        // Propagate tracing to child agent pipelines so each one records its own LLM
+        // IO into the global PipeTracer under its own pipelineId (or disables it when
+        // PumpStation tracing was explicitly disabled). Without this, only the pump
+        // station's own runId stream is populated and the per-agent HTML exports come
+        // out empty (verified: agent-*.html was 0 bytes until this).
+        propagateTracingStateToAgents()
     }
 
     /**
@@ -3915,6 +3944,7 @@ private fun pathKey(name: String): String = name.lowercase()
     // global PipeTracer. The helper does its own null checks; we only need to expose the flag.
 
     internal val tracingEnabledInternal get() = tracingEnabled
+    internal val traceConfigInternal get() = traceConfig
 
     //=====================================Group L accessors======================================================
     // Internal accessor for the private [maxGoalFailAttempts] field so that
@@ -4220,9 +4250,10 @@ private fun pathKey(name: String): String = name.lowercase()
 
 
     /**
-     * Enables tracing for this PumpStation with the specified configuration. When enabled, every
-     * [PumpStationEvent] emitted by the loop is mirrored into the global [PipeTracer] so the trace
-     * can be exported via [getTraceReport] and visualized by [com.TTT.Debug.TraceVisualizer].
+     * Enables (or disables, when [TraceConfig.enabled] is false) tracing for this PumpStation with
+     * the specified configuration. When enabled, every [PumpStationEvent] emitted by the loop that
+     * passes [TraceConfig.detailLevel] is mirrored into the global [PipeTracer] so the trace can
+     * be exported via [getTraceReport] and visualized by [com.TTT.Debug.TraceVisualizer].
      *
      * The PumpStation trace is keyed by [taskState.runId] (generated in [P2PInit]). Calling
      * [enableTracing] before [executeLocal] ensures the trace stream is created at the start of
@@ -4233,10 +4264,32 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     fun enableTracing(config: TraceConfig = TraceConfig(enabled = true)): PumpStation
     {
-        this.tracingEnabled = true
+        this.tracingConfigured = true
+        this.tracingEnabled = config.enabled
         this.traceConfig = config
-        PipeTracer.enable()
+        if (config.enabled)
+        {
+            PipeTracer.enable()
+        }
+        // Applied outside the enabled guard to match DistributionGrid.enableTracing() and
+        // preserve ContainerMaxHistoryPropagationTest when TraceConfig(maxHistory = N) is passed.
         PipeTracer.setMaxHistory(config.maxHistory)
+        propagateTracingStateToAgents()
+        return this
+    }
+
+    /**
+     * Disables tracing for this PumpStation and propagates the disabled state to child [Pipeline]
+     * harness agents without modifying the global [PipeTracer] singleton.
+     *
+     * @return This PumpStation for method chaining.
+     */
+    fun disableTracing(): PumpStation
+    {
+        this.tracingConfigured = true
+        this.tracingEnabled = false
+        this.traceConfig = this.traceConfig.copy(enabled = false)
+        propagateTracingStateToAgents()
         return this
     }
 
