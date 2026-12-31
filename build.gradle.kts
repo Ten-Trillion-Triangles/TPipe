@@ -7,6 +7,7 @@ import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.GradleBuild
 import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.attributes.Category
+import org.gradle.api.attributes.java.TargetJvmVersion
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.authentication.http.BasicAuthentication
 import org.gradle.external.javadoc.StandardJavadocDocletOptions
@@ -106,6 +107,17 @@ artifacts {
 
 group = "com.TTT"
 version = "1.0.0"
+
+// The published Gradle module metadata is built from(components["shadow"]), which
+// only emits the shadowRuntimeElements variant. The shadow component does not
+// inherit the java component TargetJvmVersion attribute, so without this the
+// .module would carry no `org.gradle.jvm.version`. Declare it explicitly
+// (TPipe compiles to JVM 24 bytecode).
+configurations.configureEach {
+    if (name == "shadowRuntimeElements") {
+        attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 24)
+    }
+}
 
 application {
     mainClass = "com.TTT.ApplicationKt"
