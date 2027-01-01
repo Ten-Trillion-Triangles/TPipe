@@ -172,6 +172,17 @@ pumpStation("name") {
     healthTriggerFunction = { station -> null }
     preHealthContextFunction = { ctx, station -> ctx }
     postHealthCheckFunction = { report, station -> report }
+    pathLoopDetection {
+        maxIdenticalCalls = 3
+        identicalCallWindow = 8
+        maxCycleRepeats = 3
+        maxCycleLength = 4
+        maxConsecutiveSameOutput = 5
+        minTurnsBetweenTriggers = 4
+        blockOnLoopTrigger = true
+        exemptPaths = setOf("wait")
+        progressResetPaths = setOf("fs_edit", "fs_write")
+    }
     lorebookAgent = pipeline()
     summaryAgent = pipeline()
     goalAgent = pipeline()
@@ -362,6 +373,20 @@ Returns the normalized implementation plan, or `null` when the plan is disabled.
 
 Stores the normalized plan in the staged builder. The value is copied during builder promotion and applied to the built station. Source: `Pipeline/PumpStationDsl.kt:823`.
 
+### Proactive Path-Loop Detection Functions
+
+#### `setPathLoopDetectionConfig(config: PumpStationPathLoopDetectionConfig?): PumpStation`
+
+Enables or updates proactive path-call loop detection. Passing `null` (the default) disables built-in loop detection and resets any buffered loop-detector state. Returns `this` for chaining. Source: `Pipeline/PumpStation.kt`.
+
+#### `getPathLoopDetectionConfig(): PumpStationPathLoopDetectionConfig?`
+
+Returns the active `PumpStationPathLoopDetectionConfig`, or `null` when disabled. Source: `Pipeline/PumpStation.kt`.
+
+#### `pathLoopDetection(block: PumpStationPathLoopDetectionBuilder.() -> Unit): PumpStationBuilder<S>`
+
+DSL helper inside `pumpStation { }` that constructs a `PumpStationPathLoopDetectionConfig` and applies it via `setPathLoopDetectionConfig(...)`. Safe to call either before or after `path { }` / `superPath { }` promotion. Source: `Pipeline/PumpStationDsl.kt`.
+
 ### Prompt Configuration
 
 `PromptConfigurationBlock` lives in `Pipeline/PumpStationDsl.kt`. Its values are copied into the built `PumpStation`, including when a builder is promoted through `path { }`.
@@ -456,6 +481,8 @@ The enums referenced by the API are documented in full in **[PumpStation Models 
 - `PumpStationHistoryTransport` — TextOnly, ContextOnly, TextAndContext
 - `PumpStationLatestContentPosition` — Prefix, BeforeHistory, AfterHistory, Suffix
 - `HealthStatus` — Healthy, Degraded, Critical, Unknown
+- `PathLoopKind` — IdenticalCall, RepeatingCycle, OutputStagnation, ConsecutiveSameOuterPath
+- `PathLoopAction` — TriggerHealthAgent, SteerDirectly
 - `WarningCode` — NoExitSignalConfigured
 - `ExitMechanism` — JudgeAlways, JudgeFlagTriggered, PathPassPipeline, PathTerminatePipeline
 - `ChunkFanoutMode` — Sequential, Parallel

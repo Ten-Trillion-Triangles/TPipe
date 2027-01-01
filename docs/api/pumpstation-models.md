@@ -249,7 +249,7 @@ data class MemoryWriteEvaluated(
 
 ### HealthContext
 
-`Pipeline/PumpStationModels.kt:162` — Structured context passed to the health agent as JSON in `MultimodalContent.text`.
+`Pipeline/PumpStationModels.kt` — Structured context passed to the health agent as JSON in `MultimodalContent.text`.
 
 ```kotlin
 @Serializable
@@ -265,11 +265,86 @@ data class HealthContext(
     val reservePathNames: List<String>,
     val contextFillPercent: Double,
     val turnHistorySummary: List<String>,
-    val recentErrors: List<String>
+    val recentErrors: List<String>,
+    val recentOutcomeDigest: List<String> = emptyList(),
+    val triggerReason: String? = null,
+    val detectedLoop: PathLoopSignal? = null
 )
 ```
 
-Built by `buildHealthContext` in `Pipeline/PumpStationHelpers.kt:530`.
+Built by `buildHealthContextData` / `buildHealthContext` in `Pipeline/PumpStationLoop.kt`. When `pathLoopDetection` fires on the current turn, `detectedLoop` carries the structured `PathLoopSignal` and `triggerReason` is set to `detectedLoop.triggerReason`.
+
+### PathLoopKind
+
+`Pipeline/PumpStationModels.kt` — Classification of a proactive path-call loop detected by `PumpStation`:
+
+```kotlin
+@Serializable
+enum class PathLoopKind
+{
+    IdenticalCall,
+    RepeatingCycle,
+    OutputStagnation,
+    ConsecutiveSameOuterPath
+}
+```
+
+### PathLoopAction
+
+`Pipeline/PumpStationModels.kt` — Action taken by `PumpStation` when `PumpStationPathLoopDetectionConfig` detects an active loop:
+
+```kotlin
+@Serializable
+enum class PathLoopAction
+{
+    TriggerHealthAgent,
+    SteerDirectly
+}
+```
+
+### PathLoopSignal
+
+`Pipeline/PumpStationModels.kt` — Structured evidence carried on `HealthContext.detectedLoop`:
+
+```kotlin
+@Serializable
+data class PathLoopSignal(
+    val kind: PathLoopKind,
+    val triggerReason: String,
+    val triggerKey: String,
+    val effectivePathNames: List<String>,
+    val repeatCount: Int,
+    val cycleLength: Int = 1,
+    val sampleInputPreview: String? = null,
+    val sampleOutputPreview: String? = null,
+    val summary: String
+)
+```
+
+### PumpStationPathLoopDetectionConfig
+
+`Pipeline/PumpStationModels.kt` — Opt-in configuration for proactive path-call loop detection. Correlates `SuperPath` inner tool names, normalized inputs, and multimodal outputs (including `BinaryContent` payloads so visually distinct screenshots do not collide):
+
+```kotlin
+data class PumpStationPathLoopDetectionConfig(
+    val maxIdenticalCalls: Int? = 3,
+    val identicalCallWindow: Int = 8,
+    val maxCycleRepeats: Int? = 3,
+    val maxCycleLength: Int = 4,
+    val maxConsecutiveSameOutput: Int? = 5,
+    val maxConsecutiveSameOuterPath: Int? = null,
+    val minTurnsBetweenTriggers: Int = 4,
+    val action: PathLoopAction = PathLoopAction.TriggerHealthAgent,
+    val blockOnLoopTrigger: Boolean = false,
+    val exemptPaths: Set<String> = emptySet(),
+    val progressResetPaths: Set<String> = emptySet(),
+    val directSteeringHintBuilder: ((PathLoopSignal) -> String)? = null
+)
+```
+
+### PumpStationPathLoopDetectionBuilder
+
+`Pipeline/PumpStationDsl.kt` — DSL builder used by `pathLoopDetection { ... }` inside `pumpStation { }`. Exposes mutable properties matching `PumpStationPathLoopDetectionConfig` and produces an immutable config on build.
 
 ### HealthReport
 
@@ -716,7 +791,7 @@ The full event taxonomy is documented below. Each event has a corresponding `Tra
 
 | Event | Data | Phase | Description |
 |-------|------|-------|-------------|
-| `HealthCheckStarted` | (no extra fields) | `HealthCheck` | Emitted at the start of `runHealthCheckPhase`. |
+| `HealthCheckStarted` | `triggerReason: String? = null` | `HealthCheck` | Emitted at the start of `runHealthCheckPhase`. Carries the trigger reason (e.g. `"forced"`, `"turn_interval"`, `"error_ratio"`, `"path_loop:identical_call"`, `"path_loop:repeating_cycle"`, `"path_loop:output_stagnation"`, or the custom string from `healthTriggerFunction`). |
 | `HealthCheckCompleted` | `status: HealthStatus`, `warnings: Int`, `terminateHarness: Boolean`, `warningMessages: List<String>`, `suggestions: List<String>`, `inputTokens: Int?`, `outputTokens: Int?`, `totalTokens: Int?` | `HealthCheck` | Emitted at the end of `runHealthCheckPhase`. |
 
 ### Foreground and Background Events

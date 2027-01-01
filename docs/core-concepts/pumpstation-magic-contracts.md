@@ -156,7 +156,7 @@ The function takes priority over the agent when set.
 
 ## Health Contract
 
-The health agent fires before the judge when the configured turn interval or error ratio is exceeded. It is proactive (not reactive like the intervention agent).
+The health agent fires before the judge when forced, when the configured turn interval or rolling error ratio is exceeded, when opt-in `pathLoopDetection` detects an active path-call loop, or when `healthTriggerFunction` returns a non-null trigger reason. It is proactive (not reactive like the intervention agent).
 
 ### Default Prompt
 
@@ -194,7 +194,7 @@ Respond with a HealthReport JSON object containing:
 
 ### Data Classes
 
-`HealthContext` and `HealthReport` live in `Pipeline/PumpStationModels.kt:162`:
+`HealthContext`, `PathLoopSignal`, and `HealthReport` live in `Pipeline/PumpStationModels.kt`:
 
 ```kotlin
 @Serializable
@@ -210,7 +210,10 @@ data class HealthContext(
     val reservePathNames: List<String>,
     val contextFillPercent: Double,
     val turnHistorySummary: List<String>,
-    val recentErrors: List<String>
+    val recentErrors: List<String>,
+    val recentOutcomeDigest: List<String> = emptyList(),
+    val triggerReason: String? = null,
+    val detectedLoop: PathLoopSignal? = null
 )
 
 @Serializable
@@ -241,10 +244,10 @@ enum class HealthStatus {
 
 ### Resulting Harness Behavior
 
-- `terminateHarness: true` → set `taskState.latestContent.terminatePipeline = true`, which propagates to the next phase boundary and halts the loop
-- otherwise → continue normally
+- `terminateHarness: true` → set `taskState.latestContent.terminatePipeline = true` and `pendingHealthTermination = true`, which halts the loop at the health-phase boundary (unless overridden by `postHealthCheckFunction`)
+- otherwise → continue normally (hosts commonly use `postHealthCheckFunction` to enqueue append-only `BeforeDispatch` steering advisories via `steeringService.enqueueOneShot(...)`)
 
-The health agent runs based on `healthAgentTurnInterval` (turns since last check) or `healthAgentErrorRatioThreshold` (running error ratio). Both are nullable; setting either enables the health phase. Concurrency mode (`Blocking` or `Async`) determines whether the judge waits for the health verdict.
+The health agent runs based on `healthAgentTurnInterval` (turns since last check), `healthAgentErrorRatioThreshold` (rolling 10-call error ratio), `pathLoopDetectionConfig` (identical calls, repeating cycles, output stagnation, or soft outer-path streaks, attaching `HealthContext.detectedLoop`), or `healthTriggerFunction`. Concurrency mode (`Blocking` or `Async`) determines whether the judge waits for the health verdict; forced checks and loop-triggered checks with `blockOnLoopTrigger = true` always run synchronously. When `pathLoopDetectionConfig.action == PathLoopAction.SteerDirectly`, detected loops enqueue an append-only `BeforeDispatch` steering hint even if no `healthAgent` is configured.
 
 
 ## Lorebook Contract

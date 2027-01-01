@@ -104,7 +104,7 @@ input → preInit → JUDGE → DISPATCH → PathObject → postGenerate → pat
 Per-turn, the harness (in order):
 
 1. Refreshes agent instances, system prompts, and propagated settings
-2. Runs the optional `healthAgent` if interval or error-ratio is exceeded
+2. Runs the optional `healthAgent` if forced, interval or error-ratio is exceeded, built-in `pathLoopDetection` detects a loop, or `healthTriggerFunction` returns a reason
 3. Runs the `judgeAgent` (or skips it in FlagTriggered mode without a flag)
 4. If the judge says complete or terminates, transitions to `runExitFlow`
 5. Runs the `dispatchAgent` and parses a `PathRequest`
@@ -475,7 +475,9 @@ pumpStation("example") {
 **Location:** `PumpStation.healthAgent` / `setHealthAgent(...)` / `PumpStationBuilder.healthAgent`
 **Default prompt:** `DEFAULT_HEALTH_PROMPT` in `Pipeline/PumpStationDefaults.kt`
 
-The health agent fires **before** the judge on a turn if `healthAgentTurnInterval` turns have passed since the last health check, the rolling 10-call error ratio exceeds `healthAgentErrorRatioThreshold`, or `healthTriggerFunction` returns a non-null trigger reason. It is proactive (not reactive like `interventionAgent`). When `healthAgentConcurrencyMode == PumpStationConcurrencyMode.Async` and the check is not forced, `runHealthCheckPhase()` snapshots `HealthContext` and runs the check in the background without blocking the turn (deduplicating overlapping checks). Forced checks always run synchronously.
+The health agent fires **before** the judge on a turn if `healthAgentTurnInterval` turns have passed since the last health check, the rolling 10-call error ratio exceeds `healthAgentErrorRatioThreshold`, built-in `pathLoopDetection` detects an active path-call loop, or `healthTriggerFunction` returns a non-null trigger reason. It is proactive (not reactive like `interventionAgent`). When `healthAgentConcurrencyMode == PumpStationConcurrencyMode.Async` and the check is neither forced nor a loop trigger with `blockOnLoopTrigger = true`, `runHealthCheckPhase()` snapshots `HealthContext` and runs the check in the background without blocking the turn (deduplicating overlapping checks). Forced checks — and loop-triggered checks with `blockOnLoopTrigger = true` — run synchronously so any `BeforeDispatch` steering hint lands before the next dispatch.
+
+When `pathLoopDetectionConfig.action == PathLoopAction.SteerDirectly`, a detected loop enqueues an append-only one-shot steering hint directly at `PumpStationPausePhase.BeforeDispatch` even when no `healthAgent` is configured.
 
 Host hooks let you customize trigger, context, and advisory handling without hardcoding domain logic into `PumpStation`:
 - `healthTriggerFunction: (suspend (PumpStation) -> String?)?` — custom anomaly/trigger predicate; return a reason string to wake `healthAgent`, or `null` to stay dormant.
@@ -502,7 +504,8 @@ data class HealthContext(
     val turnHistorySummary: List<String>,
     val recentErrors: List<String>,
     val recentOutcomeDigest: List<String> = emptyList(),
-    val triggerReason: String? = null
+    val triggerReason: String? = null,
+    val detectedLoop: PathLoopSignal? = null
 )
 ```
 
@@ -825,6 +828,7 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `asyncJobGracePeriodMs` | `Long?`                                     | `null`  | Optional millisecond grace period given to in-flight async coroutines after finalization before `cancelAsyncJobs` cancels the `asyncScope`. `null` (the default) is unbounded. See [Async Substrate](#async-substrate) below. |
 | `asyncJobsScopedToStation` | `Boolean`                                | `true`  | When `true`, async work runs on the station-scoped `asyncScope`; when `false`, async work runs on `GlobalScope` (the pre-substrate fire-and-forget behavior). |
 | `forcePolicy { }`            | `PumpStationForceConfiguration?`         | `null`  | Arms one-shot force flags at construction. Each declared target fires at the first gate that evaluates it. See [Force Flags](#force-flags). |
+| `pathLoopDetection { }`      | `PumpStationPathLoopDetectionConfig?`    | `null`  | Configures opt-in proactive path-call loop detection (identical calls, repeating cycles, output stagnation, or soft outer-path streak) that wakes `healthAgent` or steers directly at `BeforeDispatch`. See [Proactive Path-Loop Detection (`pathLoopDetection`)](#proactive-path-loop-detection-pathloopdetection). |
 
 ### Agent Setters
 
@@ -1273,7 +1277,7 @@ The advisory is non-blocking — the harness continues. The `mechanisms` field o
 | `PumpStationPhase`   | When                                                  | What runs |
 |----------------------|-------------------------------------------------------|-----------|
 | `PreInit`            | Once at start                                         | `preInitAgent`, `preInitFunction`, then `HarnessStarted` event |
-| `HealthCheck`        | Top of each turn (if interval or error ratio hit)      | `healthAgent` |
+| `HealthCheck`        | Top of each turn (if forced, interval, error ratio, path-loop detection, or `healthTriggerFunction` fires) | `healthAgent` (or direct `BeforeDispatch` steering when `PathLoopAction.SteerDirectly`) |
 | `Judge`              | Top of each turn (or skipped in FlagTriggered)        | `judgeAgent` |
 | `Dispatch`           | After judge, if not complete and not halt             | `dispatchAgent` |
 | `PathSafety`         | For medium/high risk paths                            | `pathSafetyAgent` (or `pathSafetyFunction`) |
@@ -1681,6 +1685,17 @@ Default `null` (disabled). When set, after the call count for a path exceeds the
 The `pathLimitExceededFunction` DITL hook can override the static policy with a dynamic result.
 
 All three loop-guard events are emitted on `PumpStationPhase.PathExecution` and share the same wire shape — see [`LoopGuardTripped`](api/pumpstation-models.md#path-and-loop-guard-events) for the field-level contract and the `guard` discriminator.
+
+### Proactive Path-Loop Detection (`pathLoopDetection`)
+
+Unlike the hard-ceiling loop guards above (which inspect only outer `pathName` and immediately halt or hide paths), `pathLoopDetection` is an opt-in, **soft** detector (`null` by default) that correlates `PathStarted`, `SuperPathRouted`, `PathCompleted`, and `PathFailed` events across a bounded 32-call ring buffer to detect succeeding or failing loops and wake `healthAgent` (or steer directly via `PathLoopAction.SteerDirectly`) without halting the harness:
+
+- **`IdenticalCall`** (`maxIdenticalCalls`, `identicalCallWindow`): same `(effectivePathName, inputHash)` repeated within a sliding window without intervening `progressResetPaths` mutations.
+- **`RepeatingCycle`** (`maxCycleRepeats`, `maxCycleLength`): consecutive repeats of a multi-call cycle (`A -> B -> A -> B`) matching `(effectivePathName, inputHash, outputHash)`.
+- **`OutputStagnation`** (`maxConsecutiveSameOutput`): consecutive calls to the same effective tool returning identical non-empty output (including a content hash over `MultimodalContent.binaryContent` so visually distinct screenshots do not falsely collide).
+- **`ConsecutiveSameOuterPath`** (`maxConsecutiveSameOuterPath`, default `null`): optional soft streak check on the same outer path name.
+
+`exemptPaths` excludes legitimate polling/wait tools (exact match or `/tool` suffix match), `progressResetPaths` advances the progress epoch on mutating paths (preventing false positives during normal TDD edit-test cycles), and `blockOnLoopTrigger = true` runs the loop-triggered health check synchronously so any steering hint lands at `BeforeDispatch` before the next dispatch turn. See [`PumpStationPathLoopDetectionConfig`](api/pumpstation-models.md#pumpstationpathloopdetectionconfig).
 
 
 ## Reserve Paths

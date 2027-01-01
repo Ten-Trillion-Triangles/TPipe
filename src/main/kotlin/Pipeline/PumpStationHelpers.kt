@@ -471,7 +471,10 @@ private fun PumpStation.convertPumpStationEvent(
             }
         }
 
-        is HealthCheckStarted -> Unit
+        is HealthCheckStarted ->
+        {
+            event.triggerReason?.let { baseMetadata["triggerReason"] = it }
+        }
         is HealthCheckCompleted ->
         {
             baseMetadata["status"] = event.status.name

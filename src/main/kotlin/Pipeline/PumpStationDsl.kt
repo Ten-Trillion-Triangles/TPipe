@@ -303,6 +303,13 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var postHealthCheckFunction: (suspend (HealthReport, PumpStation) -> HealthReport)? = null
 
     /**
+     * Optional configuration for proactive path-call loop detection that wakes
+     * [healthAgent] (or injects append-only steering when [PathLoopAction.SteerDirectly]).
+     * Null disables built-in path-call loop detection.
+     */
+    var pathLoopDetectionConfig: PumpStationPathLoopDetectionConfig? = null
+
+    /**
      * Harness agent slots. The DSL `harnessAgent { }` and `harnessAgentBuilder { }`
      * blocks append to this list. Captured here, applied to the station in [build].
      */
@@ -1160,6 +1167,32 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     }
 
     /**
+     * Configure proactive path-call loop detection that wakes `healthAgent` (or steers
+     * directly at `BeforeDispatch`) when identical calls, short repeating cycles, or
+     * output stagnation are observed.
+     *
+     * Example:
+     * ```
+     * pumpStation {
+     *     pathLoopDetection {
+     *         maxIdenticalCalls = 3
+     *         maxCycleRepeats = 3
+     *         maxConsecutiveSameOutput = 5
+     *         blockOnLoopTrigger = true
+     *     }
+     * }
+     * ```
+     */
+    fun pathLoopDetection(block: PumpStationPathLoopDetectionBuilder.() -> Unit): PumpStationBuilder<S>
+    {
+        val targetBuilder = resolveActiveBuilder()
+        val builder = PumpStationPathLoopDetectionBuilder()
+        builder.block()
+        targetBuilder.pathLoopDetectionConfig = builder.build()
+        return this
+    }
+
+    /**
      * Configure compaction for the harness. The captured configuration is applied
      * to the built station via [build] so the per-attempt orchestrator picks up
      * the developer-chosen strategy, fan-out mode, retry budget, chunk budget, and
@@ -1357,6 +1390,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         healthTriggerFunction = source.healthTriggerFunction
         preHealthContextFunction = source.preHealthContextFunction
         postHealthCheckFunction = source.postHealthCheckFunction
+        pathLoopDetectionConfig = source.pathLoopDetectionConfig
         harnessAgentSlots.addAll(source.harnessAgentSlots)
         personality = source.personality
         systemTask = source.systemTask
@@ -1525,6 +1559,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setHealthTriggerFunction(healthTriggerFunction)
             .setPreHealthContextFunction(preHealthContextFunction)
             .setPostHealthCheckFunction(postHealthCheckFunction)
+            .setPathLoopDetectionConfig(pathLoopDetectionConfig)
             .setLorebookAgent(lorebookAgent)
             .setSummaryAgent(summaryAgent)
             .setGoalAgent(goalAgent)
@@ -3558,3 +3593,66 @@ class PromptConfigurationBlock(private val builder: PumpStationBuilder<*>)
         get() = builder.recordMultiPathCallAttribution
         set(value) { builder.recordMultiPathCallAttribution = value }
 }
+
+
+/**
+ * DSL builder for [PumpStationPathLoopDetectionConfig].
+ */
+@PumpStationDslMarker
+class PumpStationPathLoopDetectionBuilder
+{
+    /** Maximum identical `(effectivePathName, inputHash)` calls in [identicalCallWindow]. Null disables. */
+    var maxIdenticalCalls: Int? = 3
+
+    /** Sliding observation window size for [maxIdenticalCalls]. */
+    var identicalCallWindow: Int = 8
+
+    /** Maximum consecutive repeats of a length `2..maxCycleLength` cycle. Null disables. */
+    var maxCycleRepeats: Int? = 3
+
+    /** Maximum cycle length checked by [maxCycleRepeats]. */
+    var maxCycleLength: Int = 4
+
+    /** Maximum consecutive identical non-empty outputs from the same effective path. Null disables. */
+    var maxConsecutiveSameOutput: Int? = 5
+
+    /** Optional soft ceiling on consecutive calls to the same outer path. Null disables. */
+    var maxConsecutiveSameOuterPath: Int? = null
+
+    /** Minimum harness turns between repeated triggers for the same loop signature. */
+    var minTurnsBetweenTriggers: Int = 4
+
+    /** Whether a detected loop wakes `healthAgent` or enqueues a direct `BeforeDispatch` steering hint. */
+    var action: PathLoopAction = PathLoopAction.TriggerHealthAgent
+
+    /** When true, runs the loop-triggered health check synchronously even if concurrency mode is `Async`. */
+    var blockOnLoopTrigger: Boolean = false
+
+    /** Outer or effective path names (or `/tool` suffixes) excluded from loop detection. */
+    var exemptPaths: Set<String> = emptySet()
+
+    /** Outer or effective path names (or `/tool` suffixes) whose completion advances the progress epoch. */
+    var progressResetPaths: Set<String> = emptySet()
+
+    /** Optional formatter for [PathLoopAction.SteerDirectly] steering hints. */
+    var directSteeringHintBuilder: ((PathLoopSignal) -> String)? = null
+
+    /**
+     * Builds the immutable [PumpStationPathLoopDetectionConfig].
+     */
+    internal fun build(): PumpStationPathLoopDetectionConfig = PumpStationPathLoopDetectionConfig(
+        maxIdenticalCalls = maxIdenticalCalls,
+        identicalCallWindow = identicalCallWindow,
+        maxCycleRepeats = maxCycleRepeats,
+        maxCycleLength = maxCycleLength,
+        maxConsecutiveSameOutput = maxConsecutiveSameOutput,
+        maxConsecutiveSameOuterPath = maxConsecutiveSameOuterPath,
+        minTurnsBetweenTriggers = minTurnsBetweenTriggers,
+        action = action,
+        blockOnLoopTrigger = blockOnLoopTrigger,
+        exemptPaths = exemptPaths,
+        progressResetPaths = progressResetPaths,
+        directSteeringHintBuilder = directSteeringHintBuilder
+    )
+}
+

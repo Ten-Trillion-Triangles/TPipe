@@ -276,6 +276,75 @@ enum class HealthStatus
 }
 
 /**
+ * Classification of a path-call loop detected by [PumpStation]'s built-in loop detector.
+ */
+@kotlinx.serialization.Serializable
+enum class PathLoopKind
+{
+    /** Same effective path and normalized input repeated within a sliding window. */
+    IdenticalCall,
+    /** Consecutive repeating multi-call cycle (e.g. A -> B -> A -> B). */
+    RepeatingCycle,
+    /** Same effective path returning identical non-empty output consecutively despite varying inputs. */
+    OutputStagnation,
+    /** Soft ceiling on consecutive calls to the same outer path name. */
+    ConsecutiveSameOuterPath
+}
+
+/**
+ * Action taken by [PumpStation] when [PumpStationPathLoopDetectionConfig] detects an active loop.
+ */
+@kotlinx.serialization.Serializable
+enum class PathLoopAction
+{
+    /** Wake [PumpStation.healthAgent] with [HealthContext.detectedLoop] populated. */
+    TriggerHealthAgent,
+    /** Enqueue a one-shot anti-loop steering hint directly at [PumpStationPausePhase.BeforeDispatch]. */
+    SteerDirectly
+}
+
+/**
+ * Structured evidence describing a path-call loop detected by [PumpStation].
+ * Carried on [HealthContext.detectedLoop] so `healthAgent` and DITL hooks can inspect
+ * the exact repeating path(s), counts, and sample inputs/outputs.
+ */
+@kotlinx.serialization.Serializable
+data class PathLoopSignal(
+    val kind: PathLoopKind,
+    val triggerReason: String,
+    val triggerKey: String,
+    val effectivePathNames: List<String>,
+    val repeatCount: Int,
+    val cycleLength: Int = 1,
+    val sampleInputPreview: String? = null,
+    val sampleOutputPreview: String? = null,
+    val summary: String
+)
+
+/**
+ * Configuration for [PumpStation]'s opt-in, proactive path-call loop detector.
+ *
+ * Unlike hard-ceiling loop guards (`maxConsecutiveSamePath`, `maxTotalPathCallsPerPath`),
+ * this detector correlates [SuperPath] inner tools, normalized inputs, and multimodal outputs
+ * to wake `healthAgent` (or enqueue an append-only `BeforeDispatch` steering hint when
+ * [action] is [PathLoopAction.SteerDirectly]) without immediately halting the harness.
+ */
+data class PumpStationPathLoopDetectionConfig(
+    val maxIdenticalCalls: Int? = 3,
+    val identicalCallWindow: Int = 8,
+    val maxCycleRepeats: Int? = 3,
+    val maxCycleLength: Int = 4,
+    val maxConsecutiveSameOutput: Int? = 5,
+    val maxConsecutiveSameOuterPath: Int? = null,
+    val minTurnsBetweenTriggers: Int = 4,
+    val action: PathLoopAction = PathLoopAction.TriggerHealthAgent,
+    val blockOnLoopTrigger: Boolean = false,
+    val exemptPaths: Set<String> = emptySet(),
+    val progressResetPaths: Set<String> = emptySet(),
+    val directSteeringHintBuilder: ((PathLoopSignal) -> String)? = null
+)
+
+/**
  * Structured context passed to healthAgent as JSON in MultimodalContent.text.
  * Contains all state healthAgent needs to assess harness wellness.
  */
@@ -294,7 +363,8 @@ data class HealthContext(
     val turnHistorySummary: List<String>,
     val recentErrors: List<String>,
     val recentOutcomeDigest: List<String> = emptyList(),
-    val triggerReason: String? = null
+    val triggerReason: String? = null,
+    val detectedLoop: PathLoopSignal? = null
 )
 
 /**
@@ -864,7 +934,8 @@ data class HealthCheckStarted(
     override val runId: String,
     override val turnIndex: Int,
     override val timestamp: Long = System.currentTimeMillis(),
-    override val phase: PumpStationPhase = PumpStationPhase.HealthCheck
+    override val phase: PumpStationPhase = PumpStationPhase.HealthCheck,
+    val triggerReason: String? = null
 ) : PumpStationEvent
 
 /**

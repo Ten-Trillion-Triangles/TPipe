@@ -2537,12 +2537,33 @@ internal fun PumpStation.applyCompactionResult(
 }
 
 /**
- * Run the proactive health check. Fires if interval or error ratio triggers.
+ * Run the proactive health check. Fires if forced, turn interval, error ratio,
+ * built-in path-loop detection, or custom [healthTriggerFunction] triggers.
  */
 internal suspend fun PumpStation.runHealthCheckPhase()
 {
-    // A forced health check bypasses the interval, error-ratio, and custom trigger gates.
+    // A forced health check bypasses the interval, error-ratio, loop-detector, and custom trigger gates.
     val forced = consumeForce(PumpStationForceTarget.HealthCheck)
+    val loopConfig = pathLoopDetectionConfigInternal
+    val detectedLoop = if(loopConfig != null)
+    {
+        pathLoopDetectorInternal.evaluate(taskState.turnIndex, loopConfig)
+    }
+
+    else null
+
+    // Direct steering action operates even when no healthAgent is configured.
+    if(detectedLoop != null && loopConfig != null && loopConfig.action == PathLoopAction.SteerDirectly)
+    {
+        val hintText = loopConfig.directSteeringHintBuilder?.invoke(detectedLoop)
+            ?: PumpStationPathLoopDetector.defaultDirectSteeringHint(detectedLoop)
+        steeringService.enqueueOneShot(
+            PumpStationPausePhase.BeforeDispatch,
+            MultimodalContent(text = hintText)
+        )
+        if(!forced) return
+    }
+
     if(healthAgentInternal == null && healthAgentBuilderFunctionInternal == null)
     {
         if(forced) emitForceSkipped(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "no health agent configured")
@@ -2556,6 +2577,7 @@ internal suspend fun PumpStation.runHealthCheckPhase()
         forced -> "forced"
         healthAgentTurnIntervalInternal != null && turnsSinceLast >= healthAgentTurnIntervalInternal!! -> "turn_interval"
         healthAgentErrorRatioThresholdInternal != null && errorRatio >= healthAgentErrorRatioThresholdInternal!! -> "error_ratio"
+        detectedLoop != null -> detectedLoop.triggerReason
         else -> healthTriggerFunctionInternal?.invoke(this)
     }
     if(triggerReason == null) return
@@ -2583,17 +2605,18 @@ internal suspend fun PumpStation.runHealthCheckPhase()
         val turnIndexSnapshot = taskState.turnIndex
         lastHealthCheckTurnInternal = turnIndexSnapshot
 
-        val baseContext = buildHealthContextData(triggerReason)
+        val baseContext = buildHealthContextData(triggerReason, detectedLoop)
         val finalContext = preHealthContextFunctionInternal?.invoke(baseContext, this) ?: baseContext
         val healthContextContent = MultimodalContent(text = serialize(finalContext, false))
+        val runSynchronously = forced || (detectedLoop != null && loopConfig?.blockOnLoopTrigger == true)
 
-        if(healthAgentConcurrencyModeInternal == PumpStationConcurrencyMode.Async && !forced)
+        if(healthAgentConcurrencyModeInternal == PumpStationConcurrencyMode.Async && !runSynchronously)
         {
             val launched = backgroundMutex.withLock {
                 val job = launchAsyncJob {
                     try
                     {
-                        executeHealthCheckWork(agent, healthContextContent, turnIndexSnapshot)
+                        executeHealthCheckWork(agent, healthContextContent, turnIndexSnapshot, triggerReason)
                     }
                     catch(e: kotlinx.coroutines.CancellationException)
                     {
@@ -2627,7 +2650,7 @@ internal suspend fun PumpStation.runHealthCheckPhase()
         {
             try
             {
-                executeHealthCheckWork(agent, healthContextContent, turnIndexSnapshot)
+                executeHealthCheckWork(agent, healthContextContent, turnIndexSnapshot, triggerReason)
             }
             finally
             {
@@ -2645,13 +2668,15 @@ internal suspend fun PumpStation.runHealthCheckPhase()
 private suspend fun PumpStation.executeHealthCheckWork(
     agent: P2PInterface,
     healthContextContent: MultimodalContent,
-    turnIndexSnapshot: Int
+    turnIndexSnapshot: Int,
+    triggerReason: String?
 )
 {
     emitEventInternal(
         HealthCheckStarted(
             runId = taskState.runId,
-            turnIndex = turnIndexSnapshot
+            turnIndex = turnIndexSnapshot,
+            triggerReason = triggerReason
         )
     )
     val result = agent.executeLocal(healthContextContent)
@@ -3446,7 +3471,10 @@ internal suspend fun PumpStation.updateSummary()
  * Build the structured JSON context for the health agent. Serializes a
  * [HealthContext] snapshot of the current harness state.
  */
-internal fun PumpStation.buildHealthContextData(triggerReason: String? = null): HealthContext
+internal fun PumpStation.buildHealthContextData(
+    triggerReason: String? = null,
+    detectedLoop: PathLoopSignal? = null
+): HealthContext
 {
     return HealthContext(
         runId = taskState.runId,
@@ -3462,7 +3490,8 @@ internal fun PumpStation.buildHealthContextData(triggerReason: String? = null): 
         turnHistorySummary = turnHistory.history.takeLast(5).mapNotNull { it.content.text },
         recentErrors = snapshotRecentErrorSummaries(),
         recentOutcomeDigest = snapshotRecentOutcomeDigests(),
-        triggerReason = triggerReason
+        triggerReason = triggerReason,
+        detectedLoop = detectedLoop
     )
 }
 

@@ -54,6 +54,7 @@ class PumpStationPathLoopDetectionTest
                 identicalCallWindow = 8
                 minTurnsBetweenTriggers = 4
             }
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 
         val events = mutableListOf<PumpStationEvent>()
@@ -77,10 +78,11 @@ class PumpStationPathLoopDetectionTest
 
         assertEquals(1, capturedContexts.size, "Health agent should fire once on the 3rd identical call")
         val ctx = capturedContexts.single()
-        assertNotNull(ctx.detectedLoop, "HealthContext.detectedLoop must be populated")
-        assertEquals(PathLoopKind.IdenticalCall, ctx.detectedLoop!!.kind)
-        assertEquals(listOf("web_browser/browser.click"), ctx.detectedLoop!!.effectivePathNames)
-        assertEquals(3, ctx.detectedLoop!!.repeatCount)
+        val loop = ctx.detectedLoop
+        assertNotNull(loop, "HealthContext.detectedLoop must be populated")
+        assertEquals(PathLoopKind.IdenticalCall, loop.kind)
+        assertEquals(listOf("web_browser/browser.click"), loop.effectivePathNames)
+        assertEquals(3, loop.repeatCount)
         assertEquals("path_loop:identical_call", ctx.triggerReason)
 
         val started = events.filterIsInstance<HealthCheckStarted>().single()
@@ -95,6 +97,7 @@ class PumpStationPathLoopDetectionTest
         val station = pumpStation("cycle-loop") {
             dispatchAgent = Pipeline()
             healthAgent = contextCapturingHealthPipe(capturedContexts)
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
             pathLoopDetection {
                 maxIdenticalCalls = 10
                 maxCycleRepeats = 3
@@ -160,6 +163,7 @@ class PumpStationPathLoopDetectionTest
                 maxConsecutiveSameOutput = 5
                 minTurnsBetweenTriggers = 4
             }
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 
         runBlocking {
@@ -201,6 +205,7 @@ class PumpStationPathLoopDetectionTest
                 maxConsecutiveSameOutput = 3
                 minTurnsBetweenTriggers = 4
             }
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 
         runBlocking {
@@ -273,6 +278,7 @@ class PumpStationPathLoopDetectionTest
                 maxConsecutiveSameOutput = 3
                 progressResetPaths = setOf("fs_edit", "fs_write", "fs.edit")
             }
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 
         runBlocking {
@@ -321,6 +327,7 @@ class PumpStationPathLoopDetectionTest
                 maxConsecutiveSameOutput = 3
                 exemptPaths = setOf("wait", "terminal.status", "browser.wait", "take_notes")
             }
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 
         runBlocking {
@@ -369,6 +376,7 @@ class PumpStationPathLoopDetectionTest
                 identicalCallWindow = 8
                 minTurnsBetweenTriggers = 4
             }
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 
         runBlocking {
@@ -444,7 +452,9 @@ class PumpStationPathLoopDetectionTest
             healthAgentConcurrencyMode = PumpStationConcurrencyMode.Async
             healthAgent = object : Pipe()
             {
-                override suspend fun executeLocal(input: MultimodalContent): MultimodalContent
+                override suspend fun generateText(promptInjector: String): String = ""
+                override fun truncateModuleContext(): Pipe = this
+                override suspend fun executeLocal(content: MultimodalContent): MultimodalContent
                 {
                     kotlinx.coroutines.delay(40)
                     healthFinished.complete(true)
@@ -464,6 +474,7 @@ class PumpStationPathLoopDetectionTest
                 maxIdenticalCalls = 3
                 blockOnLoopTrigger = true
             }
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 
         runBlocking {
@@ -496,6 +507,7 @@ class PumpStationPathLoopDetectionTest
     {
         val station = pumpStation("direct-steer-loop") {
             dispatchAgent = Pipeline()
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
             pathLoopDetection {
                 maxIdenticalCalls = 3
                 action = PathLoopAction.SteerDirectly
@@ -538,6 +550,7 @@ class PumpStationPathLoopDetectionTest
                 maxConsecutiveSameOutput = null
                 maxConsecutiveSameOuterPath = 4
             }
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 
         runBlocking {
@@ -576,6 +589,7 @@ class PumpStationPathLoopDetectionTest
                 maxIdenticalCalls = 3
                 identicalCallWindow = 8
             }
+            path("noop") { setExecutionFunction { content, _, _, _ -> content } }
         }
 
         runBlocking {
@@ -700,9 +714,11 @@ class PumpStationPathLoopDetectionTest
 
     private fun capturingHealthPipe(sink: MutableList<String>): Pipe = object : Pipe()
     {
-        override suspend fun executeLocal(input: MultimodalContent): MultimodalContent
+        override suspend fun generateText(promptInjector: String): String = ""
+        override fun truncateModuleContext(): Pipe = this
+        override suspend fun executeLocal(content: MultimodalContent): MultimodalContent
         {
-            sink.add(input.text)
+            sink.add(content.text)
             return MultimodalContent(text = """{"status":"Healthy","warnings":[],"suggestions":[],"terminateHarness":false}""")
         }
     }
@@ -710,10 +726,12 @@ class PumpStationPathLoopDetectionTest
 
     private fun contextCapturingHealthPipe(sink: MutableList<HealthContext>): Pipe = object : Pipe()
     {
-        override suspend fun executeLocal(input: MultimodalContent): MultimodalContent
+        override suspend fun generateText(promptInjector: String): String = ""
+        override fun truncateModuleContext(): Pipe = this
+        override suspend fun executeLocal(content: MultimodalContent): MultimodalContent
         {
-            val parsed = deserialize<HealthContext>(input.text)
-            assertNotNull(parsed, "HealthContext JSON must deserialize cleanly: ${input.text}")
+            val parsed = deserialize<HealthContext>(content.text)
+            assertNotNull(parsed, "HealthContext JSON must deserialize cleanly: ${content.text}")
             sink.add(parsed)
             return MultimodalContent(
                 text = """{"status":"Degraded","warnings":["Loop observed"],"suggestions":["Change approach"],"terminateHarness":false}"""

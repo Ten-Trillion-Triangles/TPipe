@@ -1930,6 +1930,18 @@ suspend fun interruptNow(text: String)
 
     private val healthCheckInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
     private val pendingHealthTermination = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Optional configuration for proactive path-call loop detection. Null (the default)
+     * disables built-in loop detection and preserves existing health trigger behavior.
+     */
+    private var pathLoopDetectionConfig: PumpStationPathLoopDetectionConfig? = null
+
+    /**
+     * Bounded-memory path-call loop detector fed from [recordHealthTelemetryFromEvent].
+     */
+    private val pathLoopDetector = PumpStationPathLoopDetector()
+
     // JVM intrinsic monitor lock (`synchronized(healthTelemetryLock)`) guarding bounded in-memory telemetry buffers.
     private val healthTelemetryLock = Any()
     private val recentPathOutcomes = kotlin.collections.ArrayDeque<Boolean>()
@@ -3812,9 +3824,12 @@ private fun pathKey(name: String): String = name.lowercase()
     internal val postHealthCheckFunctionInternal get() = postHealthCheckFunction
     internal val healthCheckInFlightInternal get() = healthCheckInFlight
     internal val pendingHealthTerminationInternal get() = pendingHealthTermination
+    internal val pathLoopDetectionConfigInternal get() = pathLoopDetectionConfig
+    internal val pathLoopDetectorInternal get() = pathLoopDetector
 
     internal fun recordHealthTelemetryFromEvent(event: PumpStationEvent)
     {
+        val resolvedEffectivePath = pathLoopDetector.observe(event, pathLoopDetectionConfig)
         synchronized(healthTelemetryLock) {
             when(event)
             {
@@ -3822,19 +3837,21 @@ private fun pathKey(name: String): String = name.lowercase()
                 {
                     if(recentPathOutcomes.size >= 10) recentPathOutcomes.removeFirst()
                     recentPathOutcomes.addLast(true)
+                    val label = resolvedEffectivePath ?: event.pathName
                     val preview = event.result?.text?.replace('\n', ' ')?.trim()?.take(160).orEmpty()
                     if(recentOutcomeDigests.size >= 12) recentOutcomeDigests.removeFirst()
-                    recentOutcomeDigests.addLast("[T${event.turnIndex}] ${event.pathName} -> OK: $preview")
+                    recentOutcomeDigests.addLast("[T${event.turnIndex}] $label -> OK: $preview")
                 }
                 is PathFailed ->
                 {
                     if(recentPathOutcomes.size >= 10) recentPathOutcomes.removeFirst()
                     recentPathOutcomes.addLast(false)
+                    val label = resolvedEffectivePath ?: event.pathName
                     val msg = (event.errorMessage ?: event.error.name).replace('\n', ' ').trim()
                     if(recentErrorSummaries.size >= 10) recentErrorSummaries.removeFirst()
-                    recentErrorSummaries.addLast("[T${event.turnIndex}] ${event.pathName}: ${msg.take(240)}")
+                    recentErrorSummaries.addLast("[T${event.turnIndex}] $label: ${msg.take(240)}")
                     if(recentOutcomeDigests.size >= 12) recentOutcomeDigests.removeFirst()
-                    recentOutcomeDigests.addLast("[T${event.turnIndex}] ${event.pathName} -> FAIL: ${msg.take(160)}")
+                    recentOutcomeDigests.addLast("[T${event.turnIndex}] $label -> FAIL: ${msg.take(160)}")
                 }
                 is PathBatchFailed ->
                 {
@@ -3866,6 +3883,7 @@ private fun pathKey(name: String): String = name.lowercase()
             recentErrorSummaries.clear()
             recentOutcomeDigests.clear()
         }
+        pathLoopDetector.reset()
         lastHealthCheckTurn = 0
         pendingHealthTermination.set(false)
     }
@@ -7221,6 +7239,29 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     fun getPostHealthCheckFunction(): (suspend (report: HealthReport, harness: PumpStation) -> HealthReport)? =
         postHealthCheckFunction
+
+    /**
+     * Sets the optional configuration for proactive path-call loop detection.
+     * Passing null disables built-in path-call loop detection.
+     *
+     * @param config Loop detection configuration, or null to disable.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setPathLoopDetectionConfig(config: PumpStationPathLoopDetectionConfig?): PumpStation
+    {
+        this.pathLoopDetectionConfig = config
+        if(config == null)
+        {
+            pathLoopDetector.reset()
+        }
+
+        return this
+    }
+
+    /**
+     * Returns the configured [PumpStationPathLoopDetectionConfig], or null when disabled.
+     */
+    fun getPathLoopDetectionConfig(): PumpStationPathLoopDetectionConfig? = pathLoopDetectionConfig
 
 //---------------------------------------Prompts and Metadata------------------------------------------------------
 
