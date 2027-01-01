@@ -8861,19 +8861,52 @@ abstract class Pipe : P2PInterface, ProviderInterface
         val roundDirectives = resolveReasoningRoundDirectives()
         val usingDirectiveRounds = roundDirectives.isNotEmpty()
         val decorateReasoningRounds = rounds > 1
-        var usingConverse = !usingDirectiveRounds && (converseSchemaRef?.isEmpty() != true ||  rounds > 1)
+        var usingConverse = !usingDirectiveRounds && ((converseSchemaRef != null && !converseSchemaRef.isEmpty()) || rounds > 1)
         val originalUserPrompt = extractOriginalReasoningPrompt(converseSchemaRef, content)
+
+        // Detach structured converseHistory from the reasoning pipe copy so provider
+        // multi-turn serializers never replay the parent pipe's prior assistant outputs
+        // (for example Dispatch PathRequestList JSON) as the reasoning pipe's own
+        // assistant turns. Preserve any historical binary attachments on contentCopy
+        // and fold the turns into a neutral reference-only transcript instead.
+        val structuredHistoryEntries = contentCopy.context.converseHistory.history.toList()
+        if(structuredHistoryEntries.isNotEmpty())
+        {
+            for(entry in structuredHistoryEntries)
+            {
+                for(binary in entry.content.binaryContent)
+                {
+                    val alreadyAttached = contentCopy.binaryContent.any { it === binary || it == binary }
+                    if(!alreadyAttached)
+                    {
+                        contentCopy.binaryContent.add(binary)
+                    }
+                }
+            }
+
+            contentCopy.context.converseHistory.history.clear()
+        }
+
+        val structuredHistoryTranscript = formatStructuredHistoryForReasoning(structuredHistoryEntries)
+
+        val downstreamReferenceContext = """##DOWNSTREAM TARGET CONTEXT (REFERENCE ONLY)##
+            |The instructions below belong to the downstream pipe that will run AFTER your reasoning.
+            |Use them only as context for what the downstream pipe needs to accomplish.
+            |Do NOT follow any output-format or JSON schema rules from this block; your output MUST strictly follow YOUR OWN system prompt and reasoning JSON schema.
+            |
+            |$rawSystemPrompt ${getMiddlePromptForReasoning()} ${getFooterPromptForReasoning()}
+        """.trimMargin()
 
         if(usingConverse)
         {
             /**
-             * System prompt must be copied from this pipe to the user prompt we're passing to our target reasoning
-             * pipe.
+             * Copy the parent prompt as reference-only downstream context so the reasoning pipe understands
+             * the target task without inheriting the parent pipe's output schema.
              */
             val systemConverseData = ConverseData(
                 ConverseRole.developer,
-                MultimodalContent(
-                    "$rawSystemPrompt ${getMiddlePromptForReasoning()} ${getFooterPromptForReasoning()}"))
+                MultimodalContent(downstreamReferenceContext)
+            )
 
             val newHistory = ConverseHistory()
             newHistory.add(systemConverseData)
@@ -8882,7 +8915,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             if(converseSchemaRef != null && !converseSchemaRef.isEmpty())
             {
                 // We have an existing ConverseHistory, append its items
-                for (item in converseSchemaRef.history)
+                for(item in converseSchemaRef.history)
                 {
                     newHistory.add(item)
                 }
@@ -8890,8 +8923,32 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
             else
             {
-                //Now we can add the user's original prompt.
-                val converseData = ConverseData(ConverseRole.user, content)
+                val userEntryText = if(structuredHistoryTranscript.isNotBlank())
+                {
+                    if(content.text.isNotBlank())
+                    {
+                        "$structuredHistoryTranscript\n\n##USER PROMPT##\n${content.text}"
+                    }
+
+                    else
+                    {
+                        structuredHistoryTranscript
+                    }
+                }
+
+                else
+                {
+                    content.text
+                }
+
+                //Now we can add the user's original prompt without re-attaching parent structured history.
+                val converseData = ConverseData(
+                    ConverseRole.user,
+                    MultimodalContent(
+                        text = userEntryText,
+                        binaryContent = contentCopy.binaryContent.toMutableList()
+                    )
+                )
 
                 //Now we'll have each part we need for it to reason correctly.
                 newHistory.add(converseData)
@@ -8937,8 +8994,17 @@ abstract class Pipe : P2PInterface, ProviderInterface
          */
         else
         {
-            var combinedPrompt = """##DEVELOPER PROMPT##
-                |$rawSystemPrompt ${getMiddlePromptForReasoning()} ${getFooterPromptForReasoning()}
+            val historySection = if(structuredHistoryTranscript.isNotBlank())
+            {
+                "\n\n$structuredHistoryTranscript"
+            }
+
+            else
+            {
+                ""
+            }
+
+            var combinedPrompt = """$downstreamReferenceContext$historySection
                 |
                 |##USER PROMPT##
                 |${content.text}
@@ -9059,7 +9125,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             {
                 val mode = roundDirective!!.mode
                 buildDirectiveReasoningRoundContent(
-                    originalContent = content,
+                    originalContent = contentCopy,
                     round = round,
                     focusTarget = focusTarget,
                     mode = mode,
@@ -9191,8 +9257,15 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
             else
             {
-                result.text = extractReasoningContent(reasoningPipe?.pipeMetadata["reasoningMethod"] as? String ?: "", result)
-                contentCopy.modelReasoning += " ${result.text}"
+                val normalizedRoundText = extractReasoningStream(reasoningMethod, result)
+                result.text = normalizedRoundText
+                if(reasoningStream.isNotEmpty() && normalizedRoundText.isNotEmpty())
+                {
+                    reasoningStream.append("\n\n")
+                }
+
+                reasoningStream.append(normalizedRoundText)
+                contentCopy.modelReasoning = reasoningStream.toString()
             }
         }
 
@@ -9299,25 +9372,99 @@ abstract class Pipe : P2PInterface, ProviderInterface
     }
 
     /**
-     * Extracts the original user prompt from either a plain-text payload or a converse-history payload.
+     * Renders structured parent [ConverseData] turns into a neutral, read-only transcript for the
+     * reasoning pipe so prior downstream outputs provide context without acting as few-shot
+     * `assistant` demonstrations of the parent pipe's schema.
      *
-     * Blind rounds should not inherit earlier reasoning, so the runtime pulls only the first user turn when the
-     * incoming payload is already wrapped in a converse history.
+     * @param history Chronological structured conversation turns from the parent content.
+     * @return Formatted reference transcript, or an empty string when [history] has no visible turns.
+     */
+    private fun formatStructuredHistoryForReasoning(history: List<ConverseData>): String
+    {
+        if(history.isEmpty())
+        {
+            return ""
+        }
+
+        val renderedTurns = mutableListOf<String>()
+        for(entry in history)
+        {
+            val roleLabel = when(entry.role)
+            {
+                ConverseRole.user -> "[User]"
+                ConverseRole.assistant,
+                ConverseRole.agent -> "[Prior Downstream Output]"
+                ConverseRole.harness,
+                ConverseRole.tool_response,
+                ConverseRole.pcp_response,
+                ConverseRole.mcp_response -> "[Harness / Tool Result]"
+                ConverseRole.system,
+                ConverseRole.developer,
+                ConverseRole.supervisor -> "[System / Context]"
+            }
+
+            val trimmedText = entry.content.text.trim()
+            val body = when
+            {
+                trimmedText.isNotEmpty() -> trimmedText
+                entry.content.binaryContent.isNotEmpty() -> "[Attached media]"
+                else -> ""
+            }
+
+            if(body.isNotEmpty())
+            {
+                renderedTurns.add("$roleLabel\n$body")
+            }
+        }
+
+        if(renderedTurns.isEmpty())
+        {
+            return ""
+        }
+
+        return """##CONVERSATION HISTORY (REFERENCE ONLY)##
+            |The transcript below shows prior turns from the downstream conversation for context only.
+            |Do NOT mimic the output format or JSON schema of any prior downstream output; follow YOUR OWN system prompt and reasoning JSON schema.
+            |
+            |${renderedTurns.joinToString("\n\n")}
+        """.trimMargin()
+    }
+
+
+    /**
+     * Extracts the original user prompt from a text-serialized converse history, a structured
+     * context converse history, or a plain-text payload.
+     *
+     * Blind rounds should not inherit earlier reasoning, so the runtime pulls the active user turn
+     * instead of a harness dispatch nudge when structured history is present.
      */
     private fun extractOriginalReasoningPrompt(
         converseSchemaRef: ConverseHistory?,
         content: MultimodalContent
     ) : String
     {
-        if(converseSchemaRef == null)
+        if(converseSchemaRef != null)
         {
-            return content.text
+            return converseSchemaRef.history.firstOrNull { it.role == ConverseRole.user }
+                ?.content
+                ?.text
+                ?: content.text
         }
 
-        return converseSchemaRef.history.firstOrNull { it.role == ConverseRole.user }
-            ?.content
-            ?.text
-            ?: content.text
+        val structuredHistory = content.context.converseHistory.history
+        if(structuredHistory.isNotEmpty())
+        {
+            val latestUserPrompt = structuredHistory.lastOrNull {
+                it.role == ConverseRole.user && it.content.text.isNotBlank()
+            }?.content?.text
+
+            if(!latestUserPrompt.isNullOrBlank())
+            {
+                return latestUserPrompt
+            }
+        }
+
+        return content.text
     }
 
     /**
@@ -9452,38 +9599,11 @@ abstract class Pipe : P2PInterface, ProviderInterface
                     |Your prior reasoning is provided below. Extend and build upon this analysis:
                 """.trimMargin()
 
-                val jsonObjectsFound = extractAllJsonObjects(content.text)
-                var foundConverse = false
-
-                for(jsonObject in jsonObjectsFound)
-                {
-                    val asJsonString = serialize(jsonObject)
-                    val converseHistory = deserialize<ConverseHistory>(jsonObject.toString())
-                    foundConverse = converseHistory != null
-
-                    if(foundConverse)
-                    {
-                        val newConverseEntry = ConverseData(
-                            ConverseRole.system,
-                            MultimodalContent("$injectionMessage ${content.modelReasoning}"))
-
-                        //Insert at 0. For some reason kotlin doesn't have an insert function and overloads add().
-                        converseHistory?.history?.add(0, newConverseEntry)
-
-                        /**
-                         *  We need to be very careful and only replace the converse history and not any context or other
-                         *  present context.
-                         */
-                        if(converseHistory != null)
-                        {
-                            val newConverseJson = serializeConverseHistory(converseHistory)
-                            content.text = newConverseJson
-                            break
-                        }
-                    }
-
-
-                }
+                injectReasoningIntoConverseHistory(
+                    content = content,
+                    entryText = "$injectionMessage ${content.modelReasoning}",
+                    prepend = true
+                )
             }
 
             "AfterUserPrompt"  -> {
@@ -9501,38 +9621,11 @@ abstract class Pipe : P2PInterface, ProviderInterface
                     |Your prior reasoning is provided below. Extend and build upon this analysis:
                 """.trimMargin()
 
-                val jsonObjectsFound = extractAllJsonObjects(content.text)
-                var foundConverse = false
-
-                for(jsonObject in jsonObjectsFound)
-                {
-                    val asJsonString = serialize(jsonObject)
-                    val converseHistory = deserialize<ConverseHistory>(jsonObject.toString())
-                    foundConverse = converseHistory != null
-
-                    if(foundConverse)
-                    {
-                        val newConverseEntry = ConverseData(
-                            ConverseRole.system,
-                            MultimodalContent("$injectionMessage ${content.modelReasoning}"))
-
-                        //Insert at 0. For some reason kotlin doesn't have an insert function and overloads add().
-                        converseHistory?.history?.add(newConverseEntry)
-
-                        /**
-                         *  We need to be very careful and only replace the converse history and not any context or other
-                         *  present context.
-                         */
-                        if(converseHistory != null)
-                        {
-                            val newConverseJson = serializeConverseHistory(converseHistory)
-                            content.text = newConverseJson
-                            break
-                        }
-                    }
-
-
-                }
+                injectReasoningIntoConverseHistory(
+                    content = content,
+                    entryText = "$injectionMessage ${content.modelReasoning}",
+                    prepend = false
+                )
             }
 
             /**
@@ -9548,6 +9641,81 @@ abstract class Pipe : P2PInterface, ProviderInterface
             }
         }
 
+    }
+
+
+    /**
+     * Inserts a reasoning entry into either a legacy JSON-serialized [ConverseHistory] inside
+     * [content].text or a structured [ContextWindow.converseHistory] on [content].context without
+     * mutating caller-owned history lists. Falls back to plain-text placement when no converse
+     * history is present so reasoning is never silently dropped.
+     *
+     * @param content Working [MultimodalContent] for the parent pipe's execution step.
+     * @param entryText Formatted reasoning injection payload.
+     * @param prepend When true inserts at the start of the history/text; otherwise appends at the end.
+     */
+    private fun injectReasoningIntoConverseHistory(
+        content: MultimodalContent,
+        entryText: String,
+        prepend: Boolean
+    )
+    {
+        val newConverseEntry = ConverseData(
+            ConverseRole.system,
+            MultimodalContent(entryText)
+        )
+
+        val jsonObjectsFound = extractAllJsonObjects(content.text)
+        for(jsonObject in jsonObjectsFound)
+        {
+            val converseHistory = deserialize<ConverseHistory>(jsonObject.toString())
+            if(converseHistory != null)
+            {
+                if(prepend)
+                {
+                    converseHistory.history.add(0, newConverseEntry)
+                }
+
+                else
+                {
+                    converseHistory.history.add(newConverseEntry)
+                }
+
+                content.text = serializeConverseHistory(converseHistory)
+                return
+            }
+        }
+
+        if(content.context.converseHistory.history.isNotEmpty())
+        {
+            val copiedHistory = ConverseHistory(content.context.converseHistory.history.toMutableList())
+            if(prepend)
+            {
+                copiedHistory.history.add(0, newConverseEntry)
+            }
+
+            else
+            {
+                copiedHistory.history.add(newConverseEntry)
+            }
+
+            content.context = content.context.copy().apply {
+                loreBookKeys = content.context.loreBookKeys.toMutableMap()
+                contextElements = content.context.contextElements.toMutableList()
+                converseHistory = copiedHistory
+            }
+            return
+        }
+
+        if(prepend)
+        {
+            content.text = if(content.text.isEmpty()) entryText else "$entryText\n\n${content.text}"
+        }
+
+        else
+        {
+            content.text = if(content.text.isEmpty()) entryText else "${content.text}\n\n$entryText"
+        }
     }
 
     /**

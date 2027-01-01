@@ -89,17 +89,67 @@ internal fun shouldIncludePumpStationContent(config: TraceConfig): Boolean = whe
     TraceDetailLevel.DEBUG -> config.includeContext
 }
 
+private val PUMP_STATION_CONTEXT_BOUNDARY_EVENTS: Set<TraceEventType> = setOf(
+    TraceEventType.PUMP_STATION_STARTED,
+    TraceEventType.PUMP_STATION_COMPLETED,
+    TraceEventType.PUMP_STATION_FAILED,
+    TraceEventType.PUMP_STATION_COMPACTION_STARTED,
+    TraceEventType.PUMP_STATION_COMPACTION_COMPLETED,
+    TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED
+)
+
 /**
  * Mirror [Pipe] / [Manifold] / [Junction] context-snapshot capture semantics:
  * [TraceEvent.contextSnapshot] is captured at [TraceDetailLevel.NORMAL] and above when
  * [TraceConfig.includeContext] is true.
+ *
+ * @param config Active tracing configuration.
+ * @return True when context snapshots are enabled for this configuration.
  */
-internal fun shouldIncludePumpStationContext(config: TraceConfig): Boolean = when (config.detailLevel)
+internal fun shouldIncludePumpStationContext(config: TraceConfig): Boolean = when(config.detailLevel)
 {
     TraceDetailLevel.MINIMAL -> false
     TraceDetailLevel.NORMAL,
     TraceDetailLevel.VERBOSE,
     TraceDetailLevel.DEBUG -> config.includeContext
+}
+
+/**
+ * Evaluate whether a [TraceEvent.contextSnapshot] should be captured for [eventType].
+ * Honors [TraceConfig.snapshotContextOnBoundariesOnly] when enabled.
+ *
+ * @param config Active tracing configuration.
+ * @param eventType Resolved trace event type being emitted.
+ * @return True when this event should carry a context snapshot.
+ */
+internal fun shouldIncludePumpStationContext(config: TraceConfig, eventType: TraceEventType): Boolean
+{
+    if(!shouldIncludePumpStationContext(config)) return false
+
+    if(!config.snapshotContextOnBoundariesOnly) return true
+
+    return eventType in PUMP_STATION_CONTEXT_BOUNDARY_EVENTS
+}
+
+private fun sanitizeBinaryForTrace(item: BinaryContent, includeBinary: Boolean): BinaryContent
+{
+    if(includeBinary) return item
+
+    return when(item)
+    {
+        is BinaryContent.Bytes -> BinaryContent.TextDocument(
+            content = "[omitted binary payload: ${item.data.size} bytes, mimeType=${item.mimeType}]",
+            mimeType = item.mimeType,
+            filename = item.filename
+        )
+        is BinaryContent.Base64String -> BinaryContent.TextDocument(
+            content = "[omitted base64 payload: ${item.data.length} chars, mimeType=${item.mimeType}]",
+            mimeType = item.mimeType,
+            filename = item.filename
+        )
+        is BinaryContent.CloudReference,
+        is BinaryContent.TextDocument -> item
+    }
 }
 
 private fun copyLoreBookForTrace(source: LoreBook): LoreBook
@@ -114,11 +164,18 @@ private fun copyLoreBookForTrace(source: LoreBook): LoreBook
     }
 }
 
-private fun copyLeafMultimodalContentForTrace(source: MultimodalContent): MultimodalContent
+private fun copyLeafMultimodalContentForTrace(
+    source: MultimodalContent,
+    includeBinary: Boolean = true
+): MultimodalContent
 {
+    val copiedBinary = source.binaryContent
+        .map { sanitizeBinaryForTrace(it, includeBinary) }
+        .toMutableList()
+
     return MultimodalContent(
         text = source.text,
-        binaryContent = source.binaryContent.toMutableList(),
+        binaryContent = copiedBinary,
         terminatePipeline = source.terminatePipeline,
         modelReasoning = source.modelReasoning
     ).apply {
@@ -132,8 +189,11 @@ private fun copyLeafMultimodalContentForTrace(source: MultimodalContent): Multim
  * [turnHistory] (stored in `snapshot.converseHistory`, mirroring how [PumpStation] assembles
  * agent context). Retries briefly on [ConcurrentModificationException] so concurrent background
  * lorebook or agent updates can never abort trace emission.
+ *
+ * @param includeBinary Whether to retain raw binary payloads inside the snapshot copy.
+ * @return Snapshot [ContextWindow], or null if concurrent mutations prevented capture.
  */
-private fun PumpStation.buildContextSnapshotForTrace(): ContextWindow?
+private fun PumpStation.buildContextSnapshotForTrace(includeBinary: Boolean = true): ContextWindow?
 {
     repeat(3) {
         try
@@ -155,7 +215,7 @@ private fun PumpStation.buildContextSnapshotForTrace(): ContextWindow?
                 snapshot.converseHistory.history.add(
                     ConverseData(
                         role = entry.role,
-                        content = copyLeafMultimodalContentForTrace(entry.content),
+                        content = copyLeafMultimodalContentForTrace(entry.content, includeBinary),
                         uuid = entry.uuid
                     )
                 )
@@ -314,7 +374,7 @@ private fun PumpStation.convertPumpStationEvent(
     val pipeId = taskState.runId
     val pipeName = "PumpStation"
     val includeContent = shouldIncludePumpStationContent(config)
-    val includeContextSnapshot = shouldIncludePumpStationContext(config)
+    val includeContextSnapshot = shouldIncludePumpStationContext(config, eventType)
     val structuralMetadata: Map<String, Any> = mapOf(
         "turnIndex" to event.turnIndex,
         "phase" to event.phase.name,
@@ -795,8 +855,8 @@ private fun PumpStation.convertPumpStationEvent(
         }
     }
 
-    val contextSnapshot = if (includeContextSnapshot) buildContextSnapshotForTrace() else null
-    val finalMetadata = if (config.includeMetadata) baseMetadata else structuralMetadata
+    val contextSnapshot = if(includeContextSnapshot) buildContextSnapshotForTrace(config.includeBinaryInTrace) else null
+    val finalMetadata = if(config.includeMetadata) baseMetadata else structuralMetadata
 
     return TraceEvent(
         timestamp = event.timestamp,
@@ -804,7 +864,7 @@ private fun PumpStation.convertPumpStationEvent(
         pipeName = pipeName,
         eventType = eventType,
         phase = mapPumpStationPhaseToTracePhase(event.phase),
-        content = if (includeContent) agentContent?.let { copyLeafMultimodalContentForTrace(it) } else null,
+        content = if(includeContent) agentContent?.let { copyLeafMultimodalContentForTrace(it, config.includeBinaryInTrace) } else null,
         contextSnapshot = contextSnapshot,
         metadata = finalMetadata
     )

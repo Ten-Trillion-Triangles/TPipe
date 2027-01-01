@@ -3085,6 +3085,31 @@ class PumpStationTracingDsl
     }
 
     /**
+     * Include raw binary payloads inside trace event content and context snapshots.
+     *
+     * @param include Whether to keep raw binary bytes/base64 in trace copies.
+     * @return This DSL for method chaining.
+     */
+    fun includeBinaryInTrace(include: Boolean = true): PumpStationTracingDsl
+    {
+        config = config.copy(includeBinaryInTrace = include)
+        return this
+    }
+
+    /**
+     * Attach [com.TTT.Debug.TraceEvent.contextSnapshot] only on lifecycle boundary events
+     * instead of duplicating history on every event.
+     *
+     * @param boundariesOnly Whether to restrict context snapshots to boundary events.
+     * @return This DSL for method chaining.
+     */
+    fun snapshotContextOnBoundariesOnly(boundariesOnly: Boolean = true): PumpStationTracingDsl
+    {
+        config = config.copy(snapshotContextOnBoundariesOnly = boundariesOnly)
+        return this
+    }
+
+    /**
      * Replace the entire configuration with a pre-built [TraceConfig].
      */
     fun config(configuration: TraceConfig): PumpStationTracingDsl

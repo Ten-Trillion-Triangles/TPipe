@@ -8,7 +8,9 @@ import com.TTT.Debug.TraceDetailLevel
 import com.TTT.Debug.TraceEventType
 import com.TTT.Debug.TraceFormat
 import com.TTT.Debug.TraceVisualizer
+import com.TTT.Debug.TracingBuilder
 import com.TTT.Enums.PumpStationForceTarget
+import com.TTT.Pipe.BinaryContent
 import com.TTT.Pipe.MultimodalContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -821,5 +823,293 @@ class PumpStationTraceConfigFidelityTest
         )
         val warnHtml = TraceVisualizer().generatePumpStationHtmlReport(PipeTracer.getTrace(warnRunId))
         assertTrue(warnHtml.contains("HARNESS_WARNING"), "Errors KPI must surface newly mapped CRITICAL events")
+    }
+
+    @Test
+    fun defaultTraceConfigPreservesBinaryAndEveryEventSnapshot()
+    {
+        val runId = "ps-default-bin-snap-${System.nanoTime()}"
+        PipeTracer.clearTrace(runId)
+        val defaultConfig = TraceConfig(enabled = true, detailLevel = TraceDetailLevel.DEBUG)
+        assertTrue(defaultConfig.includeBinaryInTrace)
+        assertFalse(defaultConfig.snapshotContextOnBoundariesOnly)
+
+        val station = PumpStation().enableTracing(defaultConfig)
+        station.setRunIdForTest(runId)
+        val pngBytes = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)
+        station.turnHistory.add(
+            ConverseRole.harness,
+            MultimodalContent(
+                text = "screenshot turn",
+                binaryContent = mutableListOf(
+                    BinaryContent.Bytes(pngBytes, "image/png", "shot.png"),
+                    BinaryContent.Base64String("iVBORw0KGgo=", "image/png", "shot2.png")
+                )
+            )
+        )
+        station.tracePumpStationEvent(
+            PathCompleted(
+                runId = runId,
+                turnIndex = 0,
+                pathName = "browser",
+                riskLevel = PathRiskLevel.Low,
+                result = MultimodalContent(
+                    text = "captured",
+                    binaryContent = mutableListOf(
+                        BinaryContent.Bytes(pngBytes, "image/png", "shot.png")
+                    )
+                )
+            )
+        )
+
+        val event = PipeTracer.getTrace(runId).single()
+        assertNotNull(event.contextSnapshot, "Default config must keep contextSnapshot on non-boundary events")
+        val contentBin = event.content?.binaryContent?.single()
+        assertTrue(contentBin is BinaryContent.Bytes, "Default config must preserve BinaryContent.Bytes verbatim")
+        val snapBins = event.contextSnapshot?.converseHistory?.history?.single()?.content?.binaryContent.orEmpty()
+        assertTrue(snapBins[0] is BinaryContent.Bytes)
+        assertTrue(snapBins[1] is BinaryContent.Base64String)
+    }
+
+    @Test
+    fun includeBinaryInTraceFalseReplacesRawPayloadsWithMetadataPlaceholders()
+    {
+        val runId = "ps-strip-bin-${System.nanoTime()}"
+        PipeTracer.clearTrace(runId)
+        val config = TraceConfig(
+            enabled = true,
+            detailLevel = TraceDetailLevel.DEBUG,
+            includeContext = true,
+            includeBinaryInTrace = false
+        )
+        val station = PumpStation().enableTracing(config)
+        station.setRunIdForTest(runId)
+
+        val pngBytes = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4)
+        val cloudRef = BinaryContent.CloudReference("s3://bucket/asset.png", "image/png", "asset.png")
+        val textDoc = BinaryContent.TextDocument("hello doc", "text/plain", "note.txt")
+        station.turnHistory.add(
+            ConverseRole.harness,
+            MultimodalContent(
+                text = "history with attachments",
+                binaryContent = mutableListOf(
+                    BinaryContent.Bytes(pngBytes, "image/png", "shot.png"),
+                    BinaryContent.Base64String("iVBORw0KGgo=", "image/png", "shot2.png"),
+                    cloudRef,
+                    textDoc
+                )
+            )
+        )
+        station.tracePumpStationEvent(
+            PathCompleted(
+                runId = runId,
+                turnIndex = 0,
+                pathName = "browser",
+                riskLevel = PathRiskLevel.Low,
+                result = MultimodalContent(
+                    text = "captured",
+                    binaryContent = mutableListOf(
+                        BinaryContent.Bytes(pngBytes, "image/png", "event-shot.png"),
+                        BinaryContent.Base64String("AAAA", "image/jpeg", "event-shot.jpg")
+                    )
+                )
+            )
+        )
+
+        val events = PipeTracer.getTrace(runId)
+        val event = events.single()
+
+        val eventBins = event.content?.binaryContent.orEmpty()
+        assertEquals(2, eventBins.size, "binaryContent.size must be preserved for display counts")
+        val eventFirst = eventBins[0] as? BinaryContent.TextDocument
+        assertNotNull(eventFirst, "Bytes payload must be replaced with TextDocument placeholder")
+        assertEquals("image/png", eventFirst?.mimeType)
+        assertEquals("event-shot.png", eventFirst?.filename)
+        assertTrue(eventFirst?.content?.contains("12 bytes") == true)
+        val eventSecond = eventBins[1] as? BinaryContent.TextDocument
+        assertNotNull(eventSecond, "Base64String payload must be replaced with TextDocument placeholder")
+        assertEquals("image/jpeg", eventSecond?.mimeType)
+        assertEquals("event-shot.jpg", eventSecond?.filename)
+        assertTrue(eventSecond?.content?.contains("4 chars") == true)
+
+        val snapBins = event.contextSnapshot?.converseHistory?.history?.single()?.content?.binaryContent.orEmpty()
+        assertEquals(4, snapBins.size)
+        assertTrue(snapBins[0] is BinaryContent.TextDocument)
+        assertTrue(snapBins[1] is BinaryContent.TextDocument)
+        assertEquals(cloudRef, snapBins[2], "CloudReference must pass through untouched")
+        assertEquals(textDoc, snapBins[3], "TextDocument must pass through untouched")
+
+        val json = PipeTracer.exportTrace(runId, TraceFormat.JSON)
+        assertFalse(json.contains("-119,80,78,71"), "JSON export must not contain raw PNG byte array")
+        assertFalse(json.contains("iVBORw0KGgo="), "JSON export must not contain raw base64 payload")
+        assertTrue(json.contains("omitted binary payload"))
+
+        val html = TraceVisualizer().generatePumpStationHtmlReport(events)
+        assertTrue(html.contains("binary content: 2 item(s)"), "HTML report must preserve binaryCount display")
+    }
+
+    @Test
+    fun snapshotContextOnBoundariesOnlyFiltersNonBoundaryEvents()
+    {
+        val runId = "ps-boundary-ctx-${System.nanoTime()}"
+        PipeTracer.clearTrace(runId)
+        val config = TraceConfig(
+            enabled = true,
+            detailLevel = TraceDetailLevel.DEBUG,
+            includeContext = true,
+            snapshotContextOnBoundariesOnly = true
+        )
+        val station = PumpStation().enableTracing(config)
+        station.setRunIdForTest(runId)
+        station.turnHistory.add(ConverseRole.user, MultimodalContent(text = "boundary test"))
+
+        // Boundary events: must carry contextSnapshot
+        station.tracePumpStationEvent(
+            HarnessStarted(runId = runId, turnIndex = 0, originalInput = MultimodalContent(text = "start"))
+        )
+        station.tracePumpStationEvent(
+            CompactionStarted(
+                runId = runId,
+                turnIndex = 0,
+                strategy = PumpStationCompactionStrategy.Chunked,
+                memoryMode = PumpStationMemoryManagementMode.Compaction
+            )
+        )
+        station.tracePumpStationEvent(
+            CompactionCompleted(
+                runId = runId,
+                turnIndex = 0,
+                strategy = PumpStationCompactionStrategy.Chunked,
+                memoryMode = PumpStationMemoryManagementMode.Compaction,
+                previousHistorySize = 10,
+                newHistorySize = 4
+            )
+        )
+        station.tracePumpStationEvent(
+            ContextBlowoutDetected(
+                runId = runId,
+                turnIndex = 0,
+                fillRatio = 0.99,
+                threshold = 0.85,
+                afterPhase = PumpStationPhase.MemoryUpdate
+            )
+        )
+        station.tracePumpStationEvent(
+            HarnessFailed(
+                runId = runId,
+                turnIndex = 0,
+                error = PumpStationError.PathExecutionException,
+                errorMessage = "failed",
+                exitReason = PumpStationExitReason.TerminateSignal
+            )
+        )
+        station.tracePumpStationEvent(
+            HarnessCompleted(
+                runId = runId,
+                turnIndex = 0,
+                exitReason = PumpStationExitReason.JudgeComplete,
+                finalOutput = MultimodalContent(text = "done")
+            )
+        )
+
+        // High-frequency non-boundary events: must NOT carry contextSnapshot
+        station.tracePumpStationEvent(
+            PathSelected(runId = runId, turnIndex = 0, pathName = "search", riskLevel = PathRiskLevel.Low)
+        )
+        station.tracePumpStationEvent(
+            PathStarted(runId = runId, turnIndex = 0, pathName = "search", riskLevel = PathRiskLevel.Low)
+        )
+        station.tracePumpStationEvent(
+            PathCompleted(
+                runId = runId,
+                turnIndex = 0,
+                pathName = "search",
+                riskLevel = PathRiskLevel.Low,
+                result = MultimodalContent(text = "res")
+            )
+        )
+        station.tracePumpStationEvent(
+            DispatchCompleted(
+                runId = runId,
+                turnIndex = 0,
+                selectedPathName = "search",
+                pathRequest = PathRequest(pathName = "search", pathSchema = "{}"),
+                result = MultimodalContent(text = "dispatch")
+            )
+        )
+        station.tracePumpStationEvent(
+            AsyncTurnAppended(
+                runId = runId,
+                turnIndex = 0,
+                source = "bg",
+                pathName = "bgPath",
+                agentName = "bgAgent",
+                seq = 1L,
+                content = MultimodalContent(text = "async")
+            )
+        )
+        station.tracePumpStationEvent(
+            MemoryUpdateCompleted(
+                runId = runId,
+                turnIndex = 0,
+                memoryMode = PumpStationMemoryManagementMode.Compaction,
+                result = MemoryActionResult(
+                    memoryMode = PumpStationMemoryManagementMode.Compaction,
+                    memoryStrategy = PumpStationCompactionStrategy.Chunked,
+                    loreBookActive = false,
+                    summaryActive = false,
+                    compactionPercent = 0.0,
+                    budgetSettings = com.TTT.Pipe.TokenBudgetSettings()
+                )
+            )
+        )
+
+        val events = PipeTracer.getTrace(runId)
+        val boundaryTypes = setOf(
+            TraceEventType.PUMP_STATION_STARTED,
+            TraceEventType.PUMP_STATION_COMPLETED,
+            TraceEventType.PUMP_STATION_FAILED,
+            TraceEventType.PUMP_STATION_COMPACTION_STARTED,
+            TraceEventType.PUMP_STATION_COMPACTION_COMPLETED,
+            TraceEventType.PUMP_STATION_CONTEXT_BLOWOUT_DETECTED
+        )
+        assertEquals(12, events.size)
+        for (ev in events)
+        {
+            if (ev.eventType in boundaryTypes)
+            {
+                assertNotNull(ev.contextSnapshot, "Boundary event ${ev.eventType} must retain contextSnapshot")
+            }
+            else
+            {
+                assertNull(ev.contextSnapshot, "Non-boundary event ${ev.eventType} must omit contextSnapshot")
+            }
+        }
+    }
+
+    @Test
+    fun tracingDslAndBuilderExposeNewFlagsWithParity()
+    {
+        val dslConfig = PumpStationTracingDsl()
+            .enabled(true)
+            .detailLevel(TraceDetailLevel.DEBUG)
+            .includeContext(true)
+            .includeMetadata(true)
+            .includeBinaryInTrace(false)
+            .snapshotContextOnBoundariesOnly(true)
+            .build()
+
+        val builderConfig = TracingBuilder()
+            .enabled(true)
+            .detailLevel(TraceDetailLevel.DEBUG)
+            .includeContext(true)
+            .includeMetadata(true)
+            .includeBinaryInTrace(false)
+            .snapshotContextOnBoundariesOnly(true)
+            .build()
+
+        assertEquals(dslConfig, builderConfig)
+        assertFalse(dslConfig.includeBinaryInTrace)
+        assertTrue(dslConfig.snapshotContextOnBoundariesOnly)
     }
 }

@@ -47,6 +47,30 @@ class TracingBuilder
         config = config.copy(includeMetadata = include)
         return this
     }
+
+    /**
+     * Include raw binary payloads inside trace events.
+     *
+     * @param include Whether to keep raw binary bytes/base64 in trace copies.
+     * @return This builder for method chaining.
+     */
+    fun includeBinaryInTrace(include: Boolean = true): TracingBuilder
+    {
+        config = config.copy(includeBinaryInTrace = include)
+        return this
+    }
+
+    /**
+     * Restrict context snapshots to lifecycle boundary events where supported.
+     *
+     * @param boundariesOnly Whether to restrict context snapshots to boundary events.
+     * @return This builder for method chaining.
+     */
+    fun snapshotContextOnBoundariesOnly(boundariesOnly: Boolean = true): TracingBuilder
+    {
+        config = config.copy(snapshotContextOnBoundariesOnly = boundariesOnly)
+        return this
+    }
     
     fun build(): TraceConfig {
         return config

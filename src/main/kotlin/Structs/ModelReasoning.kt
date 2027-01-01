@@ -706,8 +706,13 @@ fun extractReasoningStream(method: String, content: MultimodalContent) : String
     val hasExpectedSchema = when(method)
     {
         "BestIdea" -> normalizedText.contains("\"problemAnalysis\"")
-        "ComprehensivePlan" -> normalizedText.contains("\"taskAnalysis\"")
-        "RolePlay" -> normalizedText.contains("\"characterAnalysis\"")
+        "ComprehensivePlan" -> normalizedText.contains("\"analysis\"") || normalizedText.contains("\"phases\"")
+        "RolePlay" ->
+            normalizedText.contains("\"characterProfile\"") ||
+                normalizedText.contains("\"problemView\"") ||
+                normalizedText.contains("\"inCharacterThinking\"") ||
+                normalizedText.contains("\"characterSolution\"") ||
+                normalizedText.contains("\"signatureStyle\"")
         "ExplicitCot" -> normalizedText.contains("\"coreAnalysis\"")
         "StructuredCot" -> normalizedText.contains("\"componentIdentification\"")
         "processFocusedCot" -> normalizedText.contains("\"question\"")
